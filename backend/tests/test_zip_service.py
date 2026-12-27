@@ -53,6 +53,19 @@ class ZipExtractionTests(unittest.TestCase):
 
         self.assertEqual(count, 1)
 
+    def test_unwraps_a_root_folder_containing_an_entry_with_the_same_name(self) -> None:
+        for files, expected in (
+            ({"foo/foo/main.py": b"x = 1", "foo/README.md": b"# foo"}, ["README.md", "foo/main.py"]),
+            ({"foo/foo/main.py": b"x = 1"}, ["foo/main.py"]),
+            ({"foo.py/foo.py": b"x = 1"}, ["foo.py"]),
+        ):
+            with self.subTest(files=list(files)), tempfile.TemporaryDirectory() as directory:
+                dest = Path(directory) / "extracted"
+                extract_zip(UploadFile(filename="source.zip", file=make_archive(files)), dest)
+                extracted = sorted(p.relative_to(dest).as_posix() for p in dest.rglob("*") if p.is_file())
+                self.assertEqual(extracted, expected)
+                self.assertEqual(list(Path(directory).iterdir()), [dest])
+
 
 if __name__ == "__main__":
     unittest.main()

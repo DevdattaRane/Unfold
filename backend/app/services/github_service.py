@@ -240,9 +240,9 @@ def _github_api_json(url: str, not_found_ok: bool = False, token: str = "") -> d
             payload = json.loads(response.read())
     except urllib.error.HTTPError as exc:
         error_body = _read_http_error(exc)
-        if exc.code == 404:
-            if not_found_ok:
-                return None
+        # GitHub answers 422, not 404, when the repository exists but the ref does not.
+        if not_found_ok and exc.code in {404, 422}:
+            return None
         _log_github_http_error("API request", exc, error_body)
         if exc.code == 404:
             raise GitHubImportError(

@@ -5,7 +5,7 @@ import tempfile
 import socket
 import urllib.error
 from pathlib import Path
-from unittest.mock import Mock, call, patch
+from unittest.mock import MagicMock, Mock, call, patch
 
 from fastapi import HTTPException
 
@@ -80,6 +80,17 @@ class GitHubUrlTests(unittest.TestCase):
                 ),
             ],
         )
+
+    def test_resolves_a_folder_link_when_github_answers_422_for_the_full_path(self) -> None:
+        found = MagicMock()
+        found.__enter__.return_value.read.return_value = b'{"sha": "commit"}'
+        opener = Mock()
+        opener.open.side_effect = [
+            urllib.error.HTTPError("https://api.github.com", 422, "Unprocessable Entity", {}, None),
+            found,
+        ]
+        with patch("app.services.github_service.urllib.request.build_opener", return_value=opener):
+            self.assertEqual(_resolve_ref("owner", "repository", ("main", "frontend")), "main")
 
 
 class GitHubResponseTests(unittest.TestCase):
