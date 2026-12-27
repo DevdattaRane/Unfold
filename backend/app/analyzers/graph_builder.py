@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
@@ -12,6 +13,8 @@ from app.analyzers.python_parser import parse_python, resolve_python_import
 from app.services.repository_files import read_repository_text
 from app.utils.ids import file_id_for
 
+
+logger = logging.getLogger(__name__)
 
 STDLIB_HINTS = {
     "os",
@@ -69,20 +72,23 @@ def build_analysis(
                 source = read_repository_text(repository_root, file["path"])
             except OSError:
                 source = ""
-        if ext == ".py":
-            parsed[file["id"]] = parse_cached(ext, file["path"], source, parse_python)
-        elif ext in {".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"}:
-            parsed[file["id"]] = parse_cached(ext, file["path"], source, parse_javascript)
-        else:
-            parsed[file["id"]] = {
-                "imports": [],
-                "exports": [],
-                "classes": [],
-                "functions": [],
-                "inheritance": [],
-                "has_main_guard": False,
-                "parse_error": None,
-            }
+        parsed[file["id"]] = {
+            "imports": [],
+            "exports": [],
+            "classes": [],
+            "functions": [],
+            "inheritance": [],
+            "has_main_guard": False,
+            "parse_error": None,
+        }
+        try:
+            if ext == ".py":
+                parsed[file["id"]] = parse_cached(ext, file["path"], source, parse_python)
+            elif ext in {".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"}:
+                parsed[file["id"]] = parse_cached(ext, file["path"], source, parse_javascript)
+        except Exception:  # noqa: BLE001 - one unusual file must not fail the whole repository
+            logger.exception("Could not parse %s", file["path"])
+            parsed[file["id"]]["parse_error"] = "This file could not be analyzed, so its imports and symbols are missing."
         file["has_main_guard"] = parsed[file["id"]].get("has_main_guard", False)
         file["exports"] = parsed[file["id"]].get("exports", [])
         file["symbols"] = {
@@ -293,9 +299,9 @@ def _package_scripts(files: list[dict[str, Any]], root: Path | None = None) -> d
                 if not content and root:
                     content = read_repository_text(root, file["path"])
                 data = json.loads(content or "{}")
-                scripts = data.get("scripts") or {}
-                return {str(k): str(v) for k, v in scripts.items()}
-            except (OSError, json.JSONDecodeError):
+                scripts = data.get("scripts") if isinstance(data, dict) else None
+                return {str(k): str(v) for k, v in scripts.items()} if isinstance(scripts, dict) else {}
+            except (OSError, json.JSONDecodeError, RecursionError):
                 return {}
     return {}
 
