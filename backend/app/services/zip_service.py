@@ -9,6 +9,7 @@ from fastapi import HTTPException, UploadFile
 from app.analyzers.scanner import is_text_file, should_ignore_dir, should_ignore_file
 from app.config import settings
 from app.utils.filesystem import remove_tree
+from app.utils.ids import new_id
 from app.utils.secrets import is_secret_file
 
 
@@ -142,7 +143,8 @@ def _safe_join(root: Path, name: str) -> Path:
 def _unwrap_single_root(dest: Path) -> Path:
     children = [child for child in dest.iterdir() if child.name not in {".DS_Store"}]
     if len(children) == 1 and children[0].is_dir():
-        inner = children[0]
+        # The root may contain an entry with its own name, so move it out of the way first.
+        inner = children[0].rename(dest / f".root-{new_id()}")
         for item in inner.iterdir():
             shutil.move(str(item), dest / item.name)
         inner.rmdir()
