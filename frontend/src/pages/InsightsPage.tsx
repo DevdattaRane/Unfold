@@ -88,7 +88,7 @@ function InsightList({ repo, analysis, files, graph }: Loaded & { repo: Reposito
           count={found.parts.length}
           none="No part of the project imports from another one."
           why="They show which parts depend on which. Two parts that import from each other are hard to separate."
-          limits="A part is the closest folder with a package file, or else the top folder. Unfold does not know which directions you want, so it judges none."
+          limits="A part is a folder at the top of the project. The insides of a large folder count on their own, as on the folder map. Unfold does not know which directions you want, so it judges none."
         >
           <ShowMore items={found.parts} first={6}>{(link) => <PartRow key={`${link.from}>${link.to}`} link={link} files={byId} />}</ShowMore>
         </Insight>
