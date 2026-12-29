@@ -38,6 +38,8 @@ const page = () => import('./page');
         sources = {
             "repeated imports": "import a " * 40_000,
             "spaces": "import " + " " * 200_000,
+            "unclosed strings": "'\\" * 200_000,
+            "unclosed comments": "/*" * 200_000,
             "large index": "\n".join(f'export * from "./m{n}"' for n in range(8_000)),
         }
         for name, source in sources.items():

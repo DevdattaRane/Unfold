@@ -7,52 +7,15 @@ from pathlib import Path
 from typing import Any
 
 from app.analyzers.classifier import CATEGORY_COLORS, classify_file, detect_entry_points, detect_frameworks
-from app.analyzers.js_parser import parse_javascript, resolve_js_import
+from app.analyzers.js_parser import JsAliases, parse_javascript, parse_json_with_comments, resolve_js_import
 from app.analyzers.parse_cache import parse_cached
-from app.analyzers.python_parser import parse_python, resolve_python_import
+from app.analyzers.python_parser import parse_python, resolve_python_import, resolve_python_name
+from app.analyzers.symbol_graph import build_symbol_graph
 from app.services.repository_files import read_repository_text
 from app.utils.ids import file_id_for
 
 
 logger = logging.getLogger(__name__)
-
-STDLIB_HINTS = {
-    "os",
-    "sys",
-    "re",
-    "json",
-    "pathlib",
-    "typing",
-    "asyncio",
-    "datetime",
-    "collections",
-    "functools",
-    "itertools",
-    "math",
-    "http",
-    "unittest",
-    "logging",
-    "uuid",
-    "hashlib",
-    "tempfile",
-    "shutil",
-    "subprocess",
-    "argparse",
-    "copy",
-    "enum",
-    "abc",
-    "dataclasses",
-    "contextlib",
-    "inspect",
-    "ast",
-    "zipfile",
-    "io",
-    "time",
-    "random",
-}
-
-
-from .symbol_graph import build_symbol_graph
 
 
 def build_analysis(
@@ -110,6 +73,7 @@ def build_analysis(
             if name:
                 symbol_index.setdefault(name, file["id"])
 
+    js_aliases = JsAliases(_js_configs(files, repository_root), path_index)
     nodes: list[dict[str, Any]] = []
     edges: list[dict[str, Any]] = []
     inbound: dict[str, list[str]] = defaultdict(list)
@@ -126,12 +90,12 @@ def build_analysis(
             spec = item.get("module") or ""
             resolved = None
             if file["extension"] == ".py":
-                import_root = spec.split(".")[0].lstrip(".")
-                resolved = resolve_python_import(spec, file["path"], path_index)
+                if item["kind"] == "from":
+                    resolved = resolve_python_name(spec, item["name"], file["path"], path_index)
+                else:
+                    resolved = resolve_python_import(spec, file["path"], path_index)
                 if resolved:
                     pass
-                elif not spec or import_root in STDLIB_HINTS:
-                    external.append(spec or import_root)
                 elif spec.startswith("."):
                     unresolved.append(spec)
                 else:
@@ -142,7 +106,9 @@ def build_analysis(
                     if not resolved:
                         unresolved.append(spec)
                 else:
-                    external.append(spec)
+                    resolved = js_aliases.resolve(spec, file["path"])
+                    if not resolved:
+                        external.append(spec)
             if resolved:
                 target_id = path_index[resolved]
                 if target_id == file["id"]:
@@ -289,6 +255,20 @@ def _public_file(file: dict[str, Any], inbound: dict, outbound: dict, by_id: dic
         "parse_error": file.get("parse_error"),
         "analyzed": file.get("analyzed", False),
     }
+
+
+def _js_configs(files: list[dict[str, Any]], root: Path | None) -> list[tuple[str, Any]]:
+    configs = []
+    for file in files:
+        name = file["name"]
+        if name != "package.json" and not (name.startswith(("tsconfig", "jsconfig")) and name.endswith(".json")):
+            continue
+        try:
+            content = file.get("content") or (read_repository_text(root, file["path"]) if root else "")
+            configs.append((file["path"], parse_json_with_comments(content or "{}")))
+        except (OSError, ValueError, RecursionError):
+            continue
+    return configs
 
 
 def _package_scripts(files: list[dict[str, Any]], root: Path | None = None) -> dict[str, str]:

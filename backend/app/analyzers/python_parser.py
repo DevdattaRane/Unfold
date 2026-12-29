@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import ast
-
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -27,7 +27,8 @@ def parse_python(path: str, source: str) -> dict[str, Any]:
             "parse_error": f"SyntaxError: {exc.msg} (line {exc.lineno})",
         }
 
-    for node in tree.body:
+    # Imports count wherever they are: inside functions, try blocks and conditions too.
+    for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             for alias in node.names:
                 imports.append({"module": alias.name, "name": alias.asname or alias.name, "kind": "import"})
@@ -42,7 +43,9 @@ def parse_python(path: str, source: str) -> dict[str, Any]:
                         "kind": "from",
                     }
                 )
-        elif isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
+
+    for node in tree.body:
+        if isinstance(node, ast.FunctionDef | ast.AsyncFunctionDef):
             functions.append(node.name)
             exports.append(node.name)
         elif isinstance(node, ast.ClassDef):
@@ -77,6 +80,12 @@ def parse_python(path: str, source: str) -> dict[str, Any]:
     }
 
 
+def resolve_python_name(module: str, name: str, current_path: str, path_index: dict[str, str]) -> str | None:
+    """Resolve "from module import name", where the name can be a file inside the package."""
+    inner = f"{module}{name}" if module.endswith(".") else f"{module}.{name}"
+    return resolve_python_import(inner, current_path, path_index) or resolve_python_import(module, current_path, path_index)
+
+
 def resolve_python_import(module: str, current_path: str, path_index: dict[str, str]) -> str | None:
     if not module or module.startswith("."):
         current = Path(current_path).parent
@@ -93,12 +102,15 @@ def resolve_python_import(module: str, current_path: str, path_index: dict[str, 
     if resolved:
         return resolved
 
+    if module.partition(".")[0] in sys.stdlib_module_names:
+        return None
+
     current = Path(current_path).parent
-    module_path = Path(module.replace(".", "/"))
     while True:
-        resolved = _existing_python(current / module_path, path_index)
-        if resolved:
-            return resolved
+        for folder in (current, current / "src"):
+            resolved = _existing_python(folder / candidate, path_index)
+            if resolved:
+                return resolved
         if current.parent == current or str(current) in {".", ""}:
             break
         current = current.parent
@@ -113,7 +125,7 @@ def _existing_python(candidate: Path, path_index: dict[str, str]) -> str | None:
         posix,
     ]
     for option in options:
-        option = option.lstrip("./")
+        option = option.removeprefix("./")
         if option in path_index:
             return option
     return None

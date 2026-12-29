@@ -1,10 +1,16 @@
 from __future__ import annotations
 
+import json
 import re
-from pathlib import Path
+from pathlib import PurePosixPath
 from typing import Any
 
 
+# Strings are matched first, so comment marks inside them are left alone.
+# The closing quote is optional, or a long line of unclosed strings takes quadratic time.
+COMMENT_RE = re.compile(
+    r"""("(?:\\.|[^"\\\n])*+"?|'(?:\\.|[^'\\\n])*+'?|`(?:\\.|[^`\\])*+`?)|//[^\n]*|/\*.*?(?:\*/|\Z)""", re.DOTALL
+)
 IMPORT_FROM_RE = re.compile(
     # Never read past the next import/export, or a long run of them takes quadratic time.
     r"""(?:import|export)\s++(?:type\s++)?(?:(?:(?!(?:import|export)\s)[\w*\s{},$])+from\s++)?['"]([^'"]+)['"]""",
@@ -21,6 +27,7 @@ RESOLVE_EXTS = [".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".json", ""]
 
 
 def parse_javascript(path: str, source: str) -> dict[str, Any]:
+    source = _without_comments(source)
     specs: list[str] = []
     for regex in (IMPORT_FROM_RE, REQUIRE_RE, DYNAMIC_IMPORT_RE):
         specs.extend(regex.findall(source))
@@ -43,22 +50,100 @@ def parse_javascript(path: str, source: str) -> dict[str, Any]:
 def resolve_js_import(spec: str, current_path: str, path_index: dict[str, str]) -> str | None:
     if not spec.startswith("."):
         return None
-    current_dir = Path(current_path).parent
-    raw = (current_dir / spec).as_posix()
-    candidates = []
-    for ext in RESOLVE_EXTS:
-        candidates.append(raw + ext)
-        candidates.append(raw + "/index" + (ext or ".ts"))
-        candidates.append(raw + "/index" + (ext or ".js"))
-    normalized = []
-    for candidate in candidates:
-        cleaned = _normalize(candidate)
-        if cleaned:
-            normalized.append(cleaned)
-    for option in normalized:
-        if option in path_index:
-            return option
-    return None
+    return _existing_js(f"{PurePosixPath(current_path).parent}/{spec}", path_index)
+
+
+class JsAliases:
+    """Finds files imported by an alias or package name instead of a relative path."""
+
+    def __init__(self, configs: list[tuple[str, Any]], path_index: dict[str, str]) -> None:
+        self.path_index = path_index
+        self.packages: dict[str, tuple[str, str]] = {}
+        # (folder the alias applies to, text before "*", text after "*" or None for an exact name, targets)
+        self.aliases: list[tuple[str, str, str | None, list[str]]] = []
+        self._by_folder: dict[str, list[tuple[str, str | None, list[str]]]] = {}
+        for path, data in configs:
+            if not isinstance(data, dict):
+                continue
+            folder = _parent(path)
+            if path.rpartition("/")[2] == "package.json":
+                if isinstance(data.get("name"), str):
+                    entry = data.get("source") or data.get("module") or data.get("main")
+                    self.packages.setdefault(data["name"], (folder, entry if isinstance(entry, str) else ""))
+                self.aliases.append((folder, "@/", "", [f"{folder}/src/*", f"{folder}/*"]))
+                continue
+            options = data.get("compilerOptions")
+            if not isinstance(options, dict):
+                continue
+            base = options.get("baseUrl")
+            if isinstance(base, str):
+                base = f"{folder}/{base}"
+                self.aliases.append((folder, "", "", [f"{base}/*"]))
+            else:
+                base = folder
+            paths = options.get("paths")
+            for pattern, targets in (paths.items() if isinstance(paths, dict) else ()):
+                if isinstance(targets, list):
+                    before, star, after = pattern.partition("*")
+                    found = [f"{base}/{target}" for target in targets if isinstance(target, str)]
+                    self.aliases.append((folder, before, after if star else None, found))
+
+    def resolve(self, spec: str, current_path: str) -> str | None:
+        folder = _parent(current_path)
+        if folder not in self._by_folder:
+            # The closest config file wins, then the longest alias. The usual "@/" guess comes last.
+            nearby = [item for item in self.aliases if not item[0] or f"{folder}/".startswith(f"{item[0]}/")]
+            nearby.sort(key=lambda item: (len(item[0]), len(item[1])), reverse=True)
+            self._by_folder[folder] = [item[1:] for item in nearby]
+        for before, after, targets in self._by_folder[folder]:
+            if after is None:
+                if spec != before:
+                    continue
+                middle = ""
+            elif spec.startswith(before) and spec.endswith(after) and len(spec) >= len(before) + len(after):
+                middle = spec[len(before) : len(spec) - len(after)]
+            else:
+                continue
+            for target in targets:
+                if resolved := _existing_js(target.replace("*", middle), self.path_index):
+                    return resolved
+        return self._resolve_package(spec)
+
+    def _resolve_package(self, spec: str) -> str | None:
+        parts = spec.split("/")
+        size = 2 if spec.startswith("@") else 1
+        package = self.packages.get("/".join(parts[:size]))
+        if not package:
+            return None
+        folder, entry = package
+        inner = "/".join(parts[size:])
+        candidates = [inner, f"src/{inner}"] if inner else [*([entry] if entry else []), "src/index", "index"]
+        for candidate in candidates:
+            if resolved := _existing_js(f"{folder}/{candidate}", self.path_index):
+                return resolved
+        return None
+
+
+def parse_json_with_comments(text: str) -> Any:
+    return json.loads(re.sub(r",(?=\s*[}\]])", "", _without_comments(text)))
+
+
+def _without_comments(source: str) -> str:
+    return COMMENT_RE.sub(lambda match: match[1] or " ", source)
+
+
+def _parent(path: str) -> str:
+    return path.rpartition("/")[0]
+
+
+def _existing_js(raw: str, path_index: dict[str, str]) -> str | None:
+    raw = _normalize(raw.partition("?")[0])
+    candidates = [raw + ext for ext in RESOLVE_EXTS]
+    # TypeScript files are often imported by the name of the JavaScript file they become.
+    stem, dot, ext = raw.rpartition(".")
+    candidates += [f"{stem}.{typed}" for typed in {"js": ("ts", "tsx"), "jsx": ("tsx",)}.get(ext if dot else "", ())]
+    candidates += [f"{raw}/index{ext}" for ext in RESOLVE_EXTS if ext]
+    return next((candidate for candidate in candidates if candidate in path_index), None)
 
 
 def _unique(values: list[str]) -> list[str]:

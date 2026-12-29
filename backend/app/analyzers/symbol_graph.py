@@ -1,5 +1,5 @@
 """Build a static graph from Python declarations and explicit call targets."""
-from .python_parser import resolve_python_import
+from .python_parser import resolve_python_import, resolve_python_name
 
 
 def build_symbol_graph(files, parsed, path_index):
@@ -35,6 +35,9 @@ def build_symbol_graph(files, parsed, path_index):
                         module, member = imports[alias]
                         target = (resolve_python_import(module, path, path_index),
                                   (member + name[len(alias):]).strip("."))
+                        if member and target not in nodes:
+                            target = (resolve_python_name(module, member, path, path_index),
+                                      name[len(alias):].strip("."))
                         break
             if target in nodes:
                 source_id = nodes[(path, caller)]["id"]
