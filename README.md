@@ -646,7 +646,7 @@ The Python analyzer uses the built-in `ast` module to identify imports, function
 
 The lightweight parser discovers supported ES module imports, re-exports, CommonJS `require` calls, and literal dynamic imports.
 
-**UNFOLD performs static analysis.** It does not execute repository source code or guarantee resolution of dynamic runtime dependencies.
+**UNFOLD performs static analysis.** It does not execute repository source code or guarantee resolution of dynamic runtime dependencies. Every connection keeps the line that proves it, and says when its target is only a guess. See [the evidence contract](docs/evidence.md).
 
 ---
 

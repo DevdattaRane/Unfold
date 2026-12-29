@@ -38,6 +38,16 @@ export interface FileNodeData {
   [key: string]: unknown;
 }
 
+/** What proves a connection. See docs/evidence.md. */
+export interface Evidence {
+  relationship: string;
+  spec?: string;
+  /** The line in the source file. Older projects have none until they are analyzed again. */
+  line?: number;
+  /** Set when the target is only a guess, with the reason. */
+  inferred?: string;
+}
+
 export interface GraphPayload {
   packages?: Record<string, string>;
   nodes: Array<{
@@ -52,7 +62,7 @@ export interface GraphPayload {
     target: string;
     type?: string;
     label?: string;
-    data?: { relationship: string; spec?: string };
+    data?: Evidence;
   }>;
   stats: {
     nodeCount: number;
@@ -92,6 +102,8 @@ export interface FileRecord {
   internal_dependencies: string[];
   external_dependencies: string[];
   unresolved_dependencies: string[];
+  /** The lines of the imports that have no file in this project, by name. */
+  import_lines?: Record<string, number>;
   dependents: string[];
   in_degree: number;
   out_degree: number;

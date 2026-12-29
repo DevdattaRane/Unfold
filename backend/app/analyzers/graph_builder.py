@@ -9,7 +9,7 @@ from app.analyzers.classifier import CATEGORY_COLORS, classify_file, detect_entr
 from app.analyzers.description import describe_project
 from app.analyzers.js_parser import JsAliases, parse_javascript, parse_json_with_comments, resolve_js_import
 from app.analyzers.parse_cache import parse_cached
-from app.analyzers.python_parser import parse_python, resolve_python_import, resolve_python_name
+from app.analyzers.python_parser import find_python_import, parse_python
 from app.analyzers.symbol_graph import build_symbol_graph
 from app.services.repository_files import read_repository_text
 from app.utils.ids import file_id_for
@@ -87,14 +87,12 @@ def build_analysis(
         internal: list[str] = []
         external: list[str] = []
         unresolved: list[str] = []
+        lines: dict[str, int] = {}
         for item in info.get("imports", []):
             spec = item.get("module") or ""
-            resolved = None
+            guess = None
             if file["extension"] == ".py":
-                if item["kind"] == "from":
-                    resolved = resolve_python_name(spec, item["name"], file["path"], path_index)
-                else:
-                    resolved = resolve_python_import(spec, file["path"], path_index)
+                resolved, guess = find_python_import(item, file["path"], path_index)
                 if resolved:
                     pass
                 elif spec.startswith("."):
@@ -107,10 +105,12 @@ def build_analysis(
                     if not resolved:
                         unresolved.append(spec)
                 else:
-                    resolved = js_aliases.resolve(spec, file["path"])
+                    resolved, guess = js_aliases.resolve(spec, file["path"])
                     if not resolved:
                         external.append(spec)
-            if resolved:
+            if not resolved:
+                lines.setdefault(spec, item["line"])
+            else:
                 target_id = path_index[resolved]
                 if target_id == file["id"]:
                     continue
@@ -125,7 +125,7 @@ def build_analysis(
                             "target": target_id,
                             "type": "smoothstep",
                             "label": "imports",
-                            "data": {"relationship": "imports", "spec": spec},
+                            "data": _evidence("imports", spec, item["line"], guess),
                         }
                     )
                     outbound[file["id"]].append(target_id)
@@ -147,13 +147,15 @@ def build_analysis(
                             "target": target,
                             "type": "smoothstep",
                             "label": "extends",
-                            "data": {"relationship": "extends", "spec": parent},
+                            # The class was found by its name alone, unless this file also imports the other one.
+                            "data": _evidence("extends", parent, relation["line"], None if target in outbound[file["id"]] else "class-name"),
                         }
                     )
 
         file["internal_dependencies"] = sorted(set(internal))
         file["external_dependencies"] = sorted(set(external))
         file["unresolved_dependencies"] = sorted(set(unresolved))
+        file["import_lines"] = lines
         file["import_count"] = len(info.get("imports", []))
         file["export_count"] = len(file.get("exports") or [])
         external_counts[file["id"]] = len(set(external))
@@ -231,6 +233,11 @@ def build_analysis(
     }
 
 
+def _evidence(relationship: str, spec: str, line: int, guess: str | None) -> dict[str, Any]:
+    """What proves a connection: the line of the source file, and why the target is only inferred. See docs/evidence.md."""
+    return {"relationship": relationship, "spec": spec, "line": line, **({"inferred": guess} if guess else {})}
+
+
 def _public_file(file: dict[str, Any], inbound: dict, outbound: dict, by_id: dict) -> dict[str, Any]:
     dependents = [by_id[fid]["path"] for fid in sorted(set(inbound.get(file["id"], []))) if fid in by_id]
     return {
@@ -248,6 +255,8 @@ def _public_file(file: dict[str, Any], inbound: dict, outbound: dict, by_id: dic
         "internal_dependencies": file.get("internal_dependencies", []),
         "external_dependencies": file.get("external_dependencies", []),
         "unresolved_dependencies": file.get("unresolved_dependencies", []),
+        # Where the imports without a file in this project are written.
+        "import_lines": file.get("import_lines", {}),
         "dependents": dependents,
         "in_degree": file.get("in_degree", 0),
         "out_degree": file.get("out_degree", 0),
