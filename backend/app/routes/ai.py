@@ -4,6 +4,8 @@ import json
 import logging
 from pathlib import Path
 
+from anyio import CapacityLimiter
+from anyio.to_thread import run_sync
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import StreamingResponse
 
@@ -20,6 +22,13 @@ router = APIRouter(prefix="/api/repositories", tags=["ai"])
 logger = logging.getLogger(__name__)
 FILE_SUMMARY_MAX_SOURCE_BYTES = 16_000
 FILE_SUMMARY_SOURCE_CHARS = 4_000
+# AI calls wait up to a minute, so they get their own threads instead of the shared pool.
+_ai_limiter = CapacityLimiter(20)
+
+
+async def _stream(events):
+    while (event := await run_sync(next, events, None, limiter=_ai_limiter)) is not None:
+        yield event
 
 
 @router.post("/{repository_id}/summarize")
@@ -48,9 +57,9 @@ async def summarize_repo(repository_id: str, stream: bool = False):
             except Exception as exc:
                 yield json.dumps({"error": stream_error_message(exc)}) + "\n"
 
-        return StreamingResponse(events(), media_type="application/x-ndjson")
+        return StreamingResponse(_stream(events()), media_type="application/x-ndjson")
 
-    text = generate(prompt)
+    text = await run_sync(generate, prompt, limiter=_ai_limiter)
     store.update(repository_id, repo_summary=text, stage="ready")
     return {"summary": text, "cached": False, "model": settings.gemma_model}
 
@@ -117,7 +126,7 @@ async def summarize_file(repository_id: str, file_id: str):
         f"Related files:\n{json.dumps([{k: v for k, v in item.items() if k != 'snippet'} | {'snippet': item['snippet'][:1200]} for item in context], indent=2)}"
     )
     try:
-        text = generate(prompt)
+        text = await run_sync(generate, prompt, limiter=_ai_limiter)
     except HTTPException as exc:
         logger.warning(
             "File summary generation failed",
@@ -135,8 +144,10 @@ async def summarize_file(repository_id: str, file_id: str):
             extra={"repository_id": repository_id, "file_id": file_id, "model": settings.gemma_model},
         )
         raise HTTPException(502, "Gemma could not generate a summary. Please retry.") from exc
-    summaries[file_id] = text
     try:
+        # Read again: another summary may have been saved while this one was generated.
+        summaries = dict((store.get(repository_id) or {}).get("summaries") or {})
+        summaries[file_id] = text
         store.update(repository_id, summaries=summaries)
     except Exception as exc:
         logger.exception(
@@ -189,7 +200,7 @@ async def chat(repository_id: str, payload: ChatRequest):
         except Exception as exc:
             yield f"data: {json.dumps({'error': stream_error_message(exc)})}\n\n"
 
-    return StreamingResponse(event_stream(), media_type="text/event-stream")
+    return StreamingResponse(_stream(event_stream()), media_type="text/event-stream")
 
 
 @router.post("/{repository_id}/impact/explain")
@@ -213,7 +224,7 @@ async def impact_explain(repository_id: str, payload: ChatRequest):
         f"Direct dependencies: {[by_id.get(i) for i in outbound.get(file_id, [])]}\n"
         f"Question: {payload.message}"
     )
-    return {"summary": generate(prompt), "model": settings.gemma_model}
+    return {"summary": await run_sync(generate, prompt, limiter=_ai_limiter), "model": settings.gemma_model}
 
 
 def _ready(repository_id: str) -> dict:
