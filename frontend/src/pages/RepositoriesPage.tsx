@@ -94,6 +94,7 @@ export function RepositoriesPage() {
                   className="text-danger hover:underline"
                   disabled={busyId === repo.id}
                   onClick={async () => {
+                    if (!window.confirm(`Delete ${repo.name}? This cannot be undone.`)) return;
                     setBusyId(repo.id);
                     try {
                       await api.deleteRepo(repo.id);
