@@ -9,6 +9,7 @@ from pathlib import PurePosixPath
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, BackgroundTasks, File, HTTPException, Request, UploadFile
+from fastapi.encoders import jsonable_encoder
 from fastapi.responses import StreamingResponse
 from starlette.concurrency import run_in_threadpool
 
@@ -453,7 +454,8 @@ async def reset_syllabus(repository_id: str):
 
 def _stream_json(data: dict) -> StreamingResponse:
     """Vercel rejects answers over 4.5 MB unless they are streamed."""
-    body = json.dumps(data).encode()
+    # PostgreSQL returns dates as datetime objects.
+    body = json.dumps(data, default=jsonable_encoder).encode()
     size = 1024 * 1024
     return StreamingResponse((body[i : i + size] for i in range(0, len(body), size)), media_type="application/json")
 

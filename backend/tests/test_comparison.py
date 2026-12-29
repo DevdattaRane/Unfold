@@ -35,10 +35,16 @@ NEW = {
 
 
 class ComparisonTests(unittest.TestCase):
+    database_url = ""
+
+    def prepare_database(self) -> None:
+        """The PostgreSQL tests create the tables here."""
+
     def setUp(self) -> None:
         self.folder = Path(self.enterContext(TemporaryDirectory()))
         self.enterContext(patch.object(settings, "storage_dir", self.folder))
-        self.enterContext(patch.object(settings, "database_url", ""))
+        self.enterContext(patch.object(settings, "database_url", self.database_url))
+        self.prepare_database()
         self.client = TestClient(app)
 
     def project(self, name: str, files: dict[str, str], account: str | None = None) -> str:

@@ -10,6 +10,7 @@ from app.config import settings
 from app.migrate import migrate
 from app.store import store
 from tests.test_analysis_jobs import AnalysisJobTests
+from tests.test_comparison import ComparisonTests
 from tests.test_limits import LimitTests
 
 URL = os.getenv("TEST_DATABASE_URL", "")
@@ -39,7 +40,13 @@ class PostgresAnalysisJobTests(AnalysisJobTests):
             connection.execute("TRUNCATE repositories, usage_limits CASCADE")
 
 
-del AnalysisJobTests, LimitTests
+@unittest.skipUnless(URL, "TEST_DATABASE_URL is not set")
+class PostgresComparisonTests(ComparisonTests):
+    database_url = URL
+    prepare_database = PostgresAnalysisJobTests.prepare_database
+
+
+del AnalysisJobTests, ComparisonTests, LimitTests
 
 
 @unittest.skipUnless(URL, "TEST_DATABASE_URL is not set")
