@@ -361,8 +361,15 @@ def _jsonb(value: Any):
     return Jsonb(value)
 
 
-_PUBLIC_QUERY = """
-                SELECT r.id, r.name, r.owner, r.created_at, r.status, r.stage, r.error,
+# Jobs report every step. After this long without one, the server that ran the job is gone.
+_STALE = "(r.status NOT IN ('ready', 'failed') AND j.updated_at < now() - interval '30 minutes')"
+
+_PUBLIC_QUERY = f"""
+                SELECT r.id, r.name, r.owner, r.created_at,
+                       CASE WHEN {_STALE} THEN 'failed' ELSE r.status END,
+                       CASE WHEN {_STALE} THEN 'failed' ELSE r.stage END,
+                       CASE WHEN {_STALE} THEN 'The analysis was interrupted. Choose Reanalyze, or import the repository again.'
+                            ELSE r.error END,
                        m.data->>'language' AS language,
                        COALESCE((m.data->>'file_count')::integer, 0) AS file_count,
                        COALESCE((m.data->>'analyzed_files')::integer, 0) AS analyzed_files,
@@ -371,6 +378,7 @@ _PUBLIC_QUERY = """
                        m.data->>'graph_version'
                 FROM repositories r
                 JOIN repository_metadata m ON m.repository_id = r.id
+                LEFT JOIN processing_jobs j ON j.id = r.current_job_id
 """
 
 _PUBLIC_COLUMNS = (
