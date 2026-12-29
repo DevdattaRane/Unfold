@@ -23,7 +23,7 @@ from app.analyzers.scanner import (
     should_ignore_file,
 )
 from app.config import settings
-from app.services.analysis_service import run_analysis
+from app.services.analysis_service import RepositoryDeleted, report_progress, run_analysis
 from app.services.zip_service import extract_zip
 from app.store import store
 from app.utils.filesystem import remove_tree
@@ -115,9 +115,9 @@ def import_github_repository(
     if not repo:
         return
     extract_dir = Path(repo["extract_dir"])
-    store.update(repository_id, status="analyzing", stage="fetching", error=None)
     phase = "archive download"
     try:
+        report_progress(repository_id, status="analyzing", stage="fetching", error=None)
         # GitHub resolves HEAD to the repository's default branch.
         ref = "HEAD"
         if ref_path:
@@ -128,7 +128,7 @@ def import_github_repository(
         with tempfile.SpooledTemporaryFile(max_size=1024 * 1024, mode="w+b") as archive:
             _download_archive(owner, repository, ref, archive, token)
             archive.seek(0)
-            store.update(repository_id, stage="extracting")
+            report_progress(repository_id, stage="extracting")
             phase = "archive extraction"
             try:
                 extract_zip(
@@ -171,7 +171,7 @@ def import_github_repository(
             remove_tree(extract_dir.parent)
             return
 
-        store.update(repository_id, status="analyzing", stage="scanning", error=None)
+        report_progress(repository_id, status="analyzing", stage="scanning", error=None)
         phase = "static analysis and graph generation"
         run_analysis(repository_id)
         result = store.get(repository_id)
@@ -182,6 +182,9 @@ def import_github_repository(
                 repository,
                 result.get("error") or "unknown analysis error",
             )
+    except RepositoryDeleted:
+        logger.info("Repository %s was deleted during its import", repository_id)
+        remove_tree(extract_dir.parent)
     except GitHubImportError as exc:
         logger.warning(
             "GitHub import failed during %s for %s/%s: %s",

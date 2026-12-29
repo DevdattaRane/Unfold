@@ -238,11 +238,18 @@ async def delete_repository(repository_id: str, request: Request):
     if not may_delete(repo, request):
         raise HTTPException(403, "Only the browser that added this guest project can delete it.")
     extract = Path(repo["extract_dir"]).parent
+    # A running job stops at its next step once the record is gone, and removes what it wrote.
+    running = repo["status"] not in {"ready", "failed"}
     try:
         if settings.is_vercel:
             await run_in_threadpool(delete_repository_blobs, repo)
-        remove_tree(extract)
+        if running:
+            store.delete(repository_id)
+        await run_in_threadpool(remove_tree, extract)
     except OSError as exc:
+        if running:
+            logger.warning("The running job of deleted repository %s still has to remove its files", repository_id)
+            return {"ok": True}
         raise HTTPException(500, "Could not delete repository files.") from exc
     except Exception as exc:
         raise HTTPException(502, "Could not delete repository files from private storage.") from exc

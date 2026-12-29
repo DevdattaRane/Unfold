@@ -25,6 +25,15 @@ logger = logging.getLogger(__name__)
 _job_limiter = CapacityLimiter(4)
 
 
+class RepositoryDeleted(Exception):
+    pass
+
+
+def report_progress(repo_id: str, **changes: Any) -> None:
+    if store.update(repo_id, **changes) is None:
+        raise RepositoryDeleted
+
+
 async def run_job(job, *args) -> None:
     await run_sync(job, *args, limiter=_job_limiter)
 
@@ -79,12 +88,13 @@ def run_analysis(repo_id: str) -> None:
         if not repo:
             return
         root = Path(repo["extract_dir"])
+        source_shards: dict[str, str] = {}
         try:
-            store.update(repo_id, stage="scanning")
+            report_progress(repo_id, stage="scanning")
             scanned = scan_repository(root)
-            store.update(repo_id, stage="detecting_imports")
+            report_progress(repo_id, stage="detecting_imports")
             analysis = build_analysis(scanned["files"], scanned["tree"], root)
-            store.update(
+            report_progress(
                 repo_id,
                 stage="preparing_sources",
                 analyzed_files=sum(1 for file in analysis["files"] if file.get("analyzed")),
@@ -99,7 +109,7 @@ def run_analysis(repo_id: str) -> None:
             warning = scanned.get("warning")
             previous_shards = set((repo.get("source_shards") or {}).values())
             source_shards = upload_repository_sources(root, analysis["files"], repo_id)
-            store.update(
+            report_progress(
                 repo_id,
                 status="ready",
                 repo_summary=None,
@@ -119,6 +129,10 @@ def run_analysis(repo_id: str) -> None:
                     delete_blob_paths(obsolete_shards)
                 except Exception:  # noqa: BLE001 - the new analysis is already saved
                     logger.exception("Could not remove old source files for repository %s", repo_id)
+        except RepositoryDeleted:
+            logger.info("Repository %s was deleted while it was analyzed", repo_id)
+            remove_tree(root.parent)
+            delete_blob_paths(set(source_shards.values()))
         except Exception:  # noqa: BLE001 - surface analysis failures to the client
             logger.exception("Repository analysis failed for repository %s", repo_id)
             error = "Static analysis failed. Check the backend logs for details."

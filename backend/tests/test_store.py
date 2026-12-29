@@ -95,6 +95,9 @@ class LocalRepositoryStoreTests(unittest.TestCase):
         self.assertEqual(repository["status"], "analyzing")
 
     def test_import_interrupted_before_extraction_is_marked_failed(self) -> None:
+        half_extracted = settings.storage_dir / "repo-4" / "extracted"
+        half_extracted.mkdir(parents=True)
+        (half_extracted / "main.py").write_text("value = 1\n")
         self.store.create(
             {
                 "id": "repo-4",
@@ -114,6 +117,7 @@ class LocalRepositoryStoreTests(unittest.TestCase):
 
         self.assertEqual(resumed, [])
         self.assertEqual(interrupted, ["repo-4"])
+        self.assertFalse(half_extracted.parent.exists())
         repository = reopened.get("repo-4")
         self.assertEqual(repository["status"], "failed")
         self.assertIn("Import this repository again", repository["error"])

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import sqlite3
 import uuid
 from contextlib import closing
@@ -10,8 +11,10 @@ from typing import Any
 
 from app.config import settings
 from app.database import get_pool
+from app.utils.filesystem import remove_tree
 
 
+logger = logging.getLogger(__name__)
 CORE_FIELDS = {"id", "name", "owner", "created_at", "status", "stage", "error", "analysis"}
 
 
@@ -264,6 +267,11 @@ class RepositoryStore:
                     repo.update(status="analyzing", stage="scanning", error=None)
                     resumed.append(repo["id"])
                 else:
+                    if extract_dir:
+                        try:
+                            remove_tree(Path(extract_dir).parent)
+                        except OSError:
+                            logger.exception("Could not remove files of interrupted import %s", repo["id"])
                     repo.update(
                         status="failed",
                         stage="failed",
