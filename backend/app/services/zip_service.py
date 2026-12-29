@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 import shutil
 import zipfile
 from pathlib import Path
@@ -11,6 +12,9 @@ from app.config import settings
 from app.utils.filesystem import remove_tree
 from app.utils.ids import new_id
 from app.utils.secrets import is_secret_file
+
+
+logger = logging.getLogger(__name__)
 
 
 def extract_zip(upload: UploadFile, dest: Path) -> int:
@@ -50,10 +54,8 @@ def extract_zip(upload: UploadFile, dest: Path) -> int:
                 ):
                     continue
                 if info.file_size > settings.max_file_bytes:
-                    raise HTTPException(
-                        413,
-                        f"Source file {name} exceeds the {settings.max_file_size_mb} MB per-file limit.",
-                    )
+                    logger.warning("Skipped %r: it exceeds the %s MB per-file limit", name, settings.max_file_size_mb)
+                    continue
                 if extracted_files >= settings.max_files:
                     raise HTTPException(413, f"Archive exceeds the {settings.max_files} file limit.")
                 if extracted_bytes + info.file_size > settings.max_extracted_bytes:
@@ -64,20 +66,17 @@ def extract_zip(upload: UploadFile, dest: Path) -> int:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with archive.open(info) as src, target.open("wb") as out:
                     copied = 0
-                    binary = False
+                    skipped = False
                     while True:
                         chunk = src.read(1024 * 256)
                         if not chunk:
                             break
                         copied += len(chunk)
                         if copied > settings.max_file_bytes:
-                            target.unlink(missing_ok=True)
-                            raise HTTPException(
-                                413,
-                                f"Source file {name} exceeds the {settings.max_file_size_mb} MB per-file limit.",
-                            )
+                            skipped = True
+                            break
                         if b"\0" in chunk:
-                            binary = True
+                            skipped = True
                             break
                         if extracted_bytes + copied > settings.max_extracted_bytes:
                             raise HTTPException(
@@ -85,7 +84,7 @@ def extract_zip(upload: UploadFile, dest: Path) -> int:
                                 f"Extracted repository exceeds the {settings.max_extracted_mb} MB size limit.",
                             )
                         out.write(chunk)
-                if binary:
+                if skipped:
                     target.unlink(missing_ok=True)
                     continue
                 extracted_files += 1

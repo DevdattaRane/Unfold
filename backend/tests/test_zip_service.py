@@ -5,9 +5,11 @@ import tempfile
 import unittest
 import zipfile
 from pathlib import Path
+from unittest.mock import patch
 
 from fastapi import HTTPException, UploadFile
 
+from app.config import settings
 from app.services.zip_service import extract_zip
 
 
@@ -52,6 +54,17 @@ class ZipExtractionTests(unittest.TestCase):
             )
 
         self.assertEqual(count, 1)
+
+    def test_skips_a_file_over_the_size_limit(self) -> None:
+        archive = make_archive({"data.json": b"1" * (1024 * 1024 + 1), "main.py": b"value = 1"})
+        with (
+            tempfile.TemporaryDirectory() as directory,
+            patch.object(settings, "max_file_size_mb", 1),
+            self.assertLogs("app.services.zip_service", level="WARNING"),
+        ):
+            dest = Path(directory) / "extracted"
+            self.assertEqual(extract_zip(UploadFile(filename="source.zip", file=archive), dest), 1)
+            self.assertEqual([path.name for path in dest.iterdir()], ["main.py"])
 
     def test_unwraps_a_root_folder_containing_an_entry_with_the_same_name(self) -> None:
         for files, expected in (
