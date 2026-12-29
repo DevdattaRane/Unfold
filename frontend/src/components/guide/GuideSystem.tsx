@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, ArrowRight, Check, Compass, X } from "lucide-react";
 import { useLocation } from "react-router-dom";
-import { useAppStore } from "../../store/useAppStore";
+import { useWorkspace } from "../../workspace/useWorkspace";
 import { Button } from "../ui/Button";
 import { IconButton } from "../ui/IconButton";
 
@@ -74,11 +74,11 @@ const GUIDES: Record<GuideId, GuideDefinition> = {
   },
   syllabus: {
     id: "syllabus",
-    label: "Syllabus",
+    label: "Roadmap",
     steps: [
       {
         title: "Repository learning roadmap",
-        description: "This syllabus organizes analyzed repository files into a suggested order for exploring the codebase.",
+        description: "This roadmap organizes analyzed repository files into a suggested order for exploring the codebase.",
         target: "syllabus-intro",
       },
       {
@@ -93,18 +93,18 @@ const GUIDES: Record<GuideId, GuideDefinition> = {
       },
       {
         title: "Explore a file",
-        description: "Select a file link in a section to open that file in the code explorer.",
+        description: "Select a file link in a section to read its source next to the graph.",
         target: "syllabus-file",
       },
     ],
   },
   dashboard: {
     id: "dashboard",
-    label: "Repository Dashboard",
+    label: "Overview",
     steps: [
       {
         title: "Repository overview",
-        description: "This dashboard summarizes the repository that has already been analyzed; it is separate from the upload and landing page.",
+        description: "This page summarizes the repository that has already been analyzed; it is separate from the upload and landing page.",
         target: "dashboard-intro",
       },
       {
@@ -119,7 +119,7 @@ const GUIDES: Record<GuideId, GuideDefinition> = {
       },
       {
         title: "Move around Unfold",
-        description: "Use the header tabs to open the Dashboard, Syllabus, or Graph. Chat is available from the same header.",
+        description: "Switch between Overview, Graph and Roadmap here. Files shows or hides the file list. Chat is in the bar at the top.",
         target: "app-navigation",
       },
     ],
@@ -155,7 +155,7 @@ const GUIDES: Record<GuideId, GuideDefinition> = {
       },
       {
         title: "Open the source",
-        description: "Open the read-only code viewer to inspect the actual source for this file.",
+        description: "Open the read-only source of this file. The Source tab above shows the same.",
         target: "details-code-viewer",
       },
     ],
@@ -181,9 +181,7 @@ function readStatuses(): Partial<Record<GuideId, GuideStatus>> {
 
 export function GuideButton() {
   const { pathname, key: locationKey } = useLocation();
-  const chatOpen = useAppStore((state) => state.chatOpen);
-  const selectedFileId = useAppStore((state) => state.selectedFileId);
-  const selectedFile = useAppStore((state) => state.selectedFile);
+  const { fileId, panel } = useWorkspace();
   const [menuLocationKey, setMenuLocationKey] = useState<string | null>(null);
   const [activeRun, setActiveRun] = useState<ActiveGuide | null>(null);
   const [stepIndex, setStepIndex] = useState(0);
@@ -194,18 +192,12 @@ export function GuideButton() {
 
   const availableGuides = useMemo(() => {
     const guides: GuideDefinition[] = [];
-    if (chatOpen) guides.push(GUIDES.chat);
+    if (panel === "chat") guides.push(GUIDES.chat);
     if (pathname.endsWith("/syllabus")) guides.push(GUIDES.syllabus);
     if (pathname.endsWith("/dashboard")) guides.push(GUIDES.dashboard);
-    if (
-      pathname.endsWith("/graph") &&
-      selectedFileId &&
-      selectedFile?.id === selectedFileId
-    ) {
-      guides.push(GUIDES["graph-details"]);
-    }
+    if (pathname.endsWith("/graph") && fileId && panel === "details") guides.push(GUIDES["graph-details"]);
     return guides;
-  }, [chatOpen, pathname, selectedFile?.id, selectedFileId]);
+  }, [fileId, panel, pathname]);
 
   const activeGuide =
     activeRun?.locationKey === locationKey ? GUIDES[activeRun.id] : null;
@@ -343,10 +335,14 @@ export function GuideButton() {
       <Button
         aria-haspopup={availableGuides.length > 1 ? "menu" : undefined}
         aria-expanded={menuOpen}
+        variant="ghost"
+        className="max-md:px-2"
+        aria-label="Guide"
+        title="Guide"
         onClick={openGuideMenu}
       >
         <Compass size={14} />
-        Guide
+        <span className="hidden md:inline">Guide</span>
       </Button>
       {menuOpen ? (
         <div

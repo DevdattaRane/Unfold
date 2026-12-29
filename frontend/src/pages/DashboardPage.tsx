@@ -67,7 +67,7 @@ export function DashboardPage() {
 
   return (
     <div className="h-full overflow-auto bg-bg px-5 py-5">
-      <div className="mx-auto max-w-6xl space-y-5">
+      <div className="@container mx-auto max-w-6xl space-y-5">
         <div data-guide-target="dashboard-intro" className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-xl font-semibold text-text">Architecture at a glance</h1>
@@ -80,7 +80,7 @@ export function DashboardPage() {
           </Button>
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-4 @3xl:grid-cols-2">
           <section className="rounded-card border border-border bg-surface p-4">
             <h2 className="mb-3 text-[13px] font-semibold text-text">Detected technologies</h2>
             <div className="flex flex-wrap gap-2">
@@ -110,7 +110,7 @@ export function DashboardPage() {
           </section>
         </div>
 
-        <div data-guide-target="dashboard-stats" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <div data-guide-target="dashboard-stats" className="grid gap-3 @lg:grid-cols-2 @4xl:grid-cols-4">
           {cards.map((card) => (
             <div key={card.label} className="rounded-card border border-border bg-surface p-4">
               <div className="flex items-center gap-2 text-[12px] text-secondary">{card.icon}{card.label}</div>
@@ -119,8 +119,8 @@ export function DashboardPage() {
           ))}
         </div>
 
-        <div data-guide-target="dashboard-insights" className="grid gap-4 xl:grid-cols-3">
-          <section className="rounded-card border border-border bg-surface p-4 xl:col-span-2">
+        <div data-guide-target="dashboard-insights" className="grid gap-4 @4xl:grid-cols-3">
+          <section className="rounded-card border border-border bg-surface p-4 @4xl:col-span-2">
             <div className="mb-3 flex items-center justify-between">
               <h2 className="text-[13px] font-semibold text-text">Architecture summary</h2>
               {summary ? (
@@ -182,7 +182,7 @@ export function DashboardPage() {
           </section>
         </div>
 
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div className="grid gap-4 @3xl:grid-cols-2">
           <FileList title="Most connected files" files={mostConnected} metric={(file) => `connectivity ${file.rank}`} />
           <FileList title="Largest source files" files={largest} metric={(file) => `${file.lines_of_code} LOC`} getValue={(file) => file.lines_of_code} />
         </div>

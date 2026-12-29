@@ -1,0 +1,17 @@
+import { useCallback } from "react";
+import { useSearchParams } from "react-router-dom";
+import { readPlace, writePlace, type Place } from "./address";
+
+/** The open file, panel and graph view. They live in the address, so refresh, back and links keep them. */
+export function useWorkspace() {
+  const [params, setParams] = useSearchParams();
+  const show = useCallback(
+    (change: Partial<Place>) =>
+      setParams((current) => writePlace(current, change), {
+        // A new file or view, or a closed panel, is a step the back button undoes. Switching panel tabs is not.
+        replace: !("fileId" in change || "mode" in change || change.panel === null),
+      }),
+    [setParams],
+  );
+  return { ...readPlace(params), show };
+}

@@ -1,46 +1,55 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { Link, Outlet, useLocation, useParams } from "react-router-dom";
 import { api } from "../../services/api";
+import { projectKeyFor } from "../../services/projectCache";
 import { useAppStore } from "../../store/useAppStore";
-import { TopNav } from "./TopNav";
+import { EXPLORER_MIN, INSPECTOR_MIN, panelSizes } from "../../workspace/panelSizes";
+import { usePanelStore } from "../../workspace/usePanelStore";
+import { useWorkspace } from "../../workspace/useWorkspace";
+import { FileExplorer } from "../explorer/FileExplorer";
 import { buttonClass } from "../ui/buttonClass";
 import { ErrorState } from "../ui/states";
+import { ActivityRail } from "./ActivityRail";
+import { ResizeHandle } from "./ResizeHandle";
+import { StatusBar } from "./StatusBar";
+import { TopNav } from "./TopNav";
 
 const RepositoryDrawer = lazy(() =>
   import("./RepositoryDrawer").then((module) => ({ default: module.RepositoryDrawer })),
 );
 
+function onWindowResize(callback: () => void) {
+  window.addEventListener("resize", callback);
+  return () => window.removeEventListener("resize", callback);
+}
+
 export function AppShell() {
   const { repoId = "" } = useParams();
-  const layoutRef = useRef<HTMLDivElement>(null);
   const repository = useAppStore((s) => s.repo);
   const repo = repository?.id === repoId ? repository : null;
-  const graphPage = useLocation().pathname.endsWith("/graph");
   const setRepo = useAppStore((s) => s.setRepo);
-  const setSelectedFile = useAppStore((s) => s.setSelectedFile);
-  const setSelectedFileId = useAppStore((s) => s.setSelectedFileId);
-  const [drawerVisible, setDrawerVisible] = useState(false);
+  const graphPage = useLocation().pathname.endsWith("/graph");
+  const { fileId, panel, show } = useWorkspace();
+  const panels = usePanelStore();
+  const [overlayOpen, setOverlayOpen] = useState(false);
   const [loadError, setLoadError] = useState<{ repoId: string; message: string } | null>(null);
-  const chatOpen = useAppStore((s) => s.chatOpen);
-  const explorerOpen = useAppStore((s) => s.explorerOpen);
-  const selectedFileId = useAppStore((s) => s.selectedFileId);
-  const [drawerWidth, setDrawerWidth] = useState(() =>
-    Math.max(320, Math.min(420, window.innerWidth * 0.4)),
-  );
-  const drawerOpen = drawerVisible || chatOpen || explorerOpen || Boolean(selectedFileId);
+  const windowWidth = useSyncExternalStore(onWindowResize, () => window.innerWidth);
+  const sizes = panelSizes(windowWidth, {
+    explorerOpen: panels.explorerOpen,
+    explorer: panels.explorerWidth,
+    inspectorOpen: panel !== null,
+    inspector: panels.inspectorWidth,
+  });
   const error = loadError?.repoId === repoId ? loadError.message : "";
-
-  function resizeDrawer(width: number) {
-    const availableWidth = layoutRef.current?.clientWidth ?? window.innerWidth;
-    setDrawerWidth(Math.min(Math.max(320, width), Math.max(320, availableWidth - 320)));
-  }
+  const ready = repo?.status === "ready" && !error;
+  // Without room beside the main area, the file list only opens when asked for.
+  const explorerOpen = sizes.explorerBeside ? panels.explorerOpen : overlayOpen;
+  const setExplorerOpen = (open: boolean) => (sizes.explorerBeside ? panels.set({ explorerOpen: open }) : setOverlayOpen(open));
 
   useEffect(() => {
     if (!repoId) return;
     let active = true;
     let timer: ReturnType<typeof setTimeout>;
-    setSelectedFile(null);
-    setSelectedFileId(null);
     const refresh = () => api.getRepo(repoId)
       .then((repo) => {
         if (!active) return;
@@ -58,22 +67,65 @@ export function AppShell() {
       clearTimeout(timer);
       active = false;
     };
-  }, [repoId, setRepo, setSelectedFile, setSelectedFileId]);
+  }, [repoId, setRepo]);
 
   return (
-    <div className="flex h-[calc(100dvh-3.5rem)] flex-col bg-bg">
-      <TopNav repoId={repoId} />
-      <div ref={layoutRef} className="relative flex min-h-0 flex-1">
-        <main className="min-w-0 flex-1 overflow-hidden bg-bg md:min-w-[320px]">
-          {error ? (
-            <ErrorState message={error} action={<Link to="/repositories" className={buttonClass()}>Return to repositories</Link>} />
-          ) : repo?.status === "ready" || (graphPage && repo?.stage === "preparing_sources") ? <Outlet /> : <p role="status" className="p-4 text-sm text-secondary">{repo?.stage_label || "Loading repository"}…</p>}
-        </main>
-        <Suspense fallback={null}>
-          {drawerOpen && repo?.status !== "ready" && !error ? <p className="p-4 text-sm text-secondary">Preparing source files…</p> : null}
-          {drawerOpen && repo?.status === "ready" ? <RepositoryDrawer repoId={repoId} width={drawerWidth} onResize={resizeDrawer} onKeepOpen={() => setDrawerVisible(true)} onClose={() => setDrawerVisible(false)} /> : null}
-        </Suspense>
+    <div className="flex h-dvh flex-col bg-bg">
+      <TopNav key={repoId} repoId={repoId} repo={repo} />
+      <div className="relative flex min-h-0 flex-1 flex-col md:flex-row">
+        <ActivityRail repoId={repoId} explorerOpen={explorerOpen} onToggleExplorer={() => setExplorerOpen(!explorerOpen)} />
+        <div className="relative flex min-h-0 min-w-0 flex-1">
+          {explorerOpen && !sizes.explorerBeside ? <div aria-hidden="true" className="absolute inset-0 z-30 bg-(--overlay)" onClick={() => setOverlayOpen(false)} /> : null}
+          {explorerOpen ? (
+            <aside
+              id="file-explorer"
+              aria-label="Files"
+              style={{ width: sizes.explorerBeside ? sizes.explorer : 280 }}
+              onKeyDown={(event) => {
+                if (event.key === "Escape" && !sizes.explorerBeside) setOverlayOpen(false);
+              }}
+              className={`flex min-h-0 shrink-0 flex-col border-r border-border bg-surface ${sizes.explorerBeside ? "relative" : "absolute inset-y-0 left-0 z-30 shadow-floating"}`}
+            >
+              {ready ? (
+                <FileExplorer
+                  key={projectKeyFor(repoId, repo.graph_version)}
+                  repoId={repoId}
+                  projectKey={projectKeyFor(repoId, repo.graph_version)}
+                  selectedId={fileId}
+                  onSelect={(id) => {
+                    show({ fileId: id, panel: "source" });
+                    setOverlayOpen(false);
+                  }}
+                  onClose={() => setExplorerOpen(false)}
+                />
+              ) : <p className="p-3 text-[12px] text-secondary">{error ? "No files to show." : "Preparing source files…"}</p>}
+              {sizes.explorerBeside ? (
+                <ResizeHandle label="Resize files panel" side="right" width={sizes.explorer} min={EXPLORER_MIN} max={sizes.explorerMax} onResize={(explorerWidth) => panels.set({ explorerWidth })} />
+              ) : null}
+            </aside>
+          ) : null}
+          <main className="min-w-0 flex-1 overflow-hidden bg-bg">
+            {error ? (
+              <ErrorState message={error} action={<Link to="/repositories" className={buttonClass()}>Return to repositories</Link>} />
+            ) : ready || (graphPage && repo?.stage === "preparing_sources") ? <Outlet /> : <p role="status" className="p-4 text-sm text-secondary">{repo?.stage_label || "Loading repository"}…</p>}
+          </main>
+          {panel && !error ? (
+            <aside
+              aria-label="Repository panel"
+              style={sizes.inspectorBeside ? { width: sizes.inspector } : undefined}
+              className={`flex min-h-0 flex-col bg-surface ${sizes.inspectorBeside ? "relative shrink-0 border-l border-border" : "absolute inset-0 z-20"}`}
+            >
+              <Suspense fallback={null}>
+                {ready ? <RepositoryDrawer key={repoId} repoId={repoId} /> : <p className="p-4 text-sm text-secondary">Preparing source files…</p>}
+              </Suspense>
+              {sizes.inspectorBeside ? (
+                <ResizeHandle label="Resize repository panel" side="left" width={sizes.inspector} min={INSPECTOR_MIN} max={sizes.inspectorMax} onResize={(inspectorWidth) => panels.set({ inspectorWidth })} />
+              ) : null}
+            </aside>
+          ) : null}
+        </div>
       </div>
+      <StatusBar repo={repo} error={error} />
     </div>
   );
 }

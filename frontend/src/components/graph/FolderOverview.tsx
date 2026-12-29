@@ -52,11 +52,11 @@ export function FolderOverview({ repoId, projectKey, graph, openFile }: { repoId
   );
 
   return <div className="h-full overflow-auto bg-bg p-5 text-text">
-    <div className="mx-auto max-w-4xl space-y-4">
+    <div className="@container mx-auto max-w-4xl space-y-4">
       {current ? <>
         <Button variant="accent" className="-ml-3" onClick={() => choose("")}><ArrowLeft size={14}/> All folders</Button>
         <h2 className="text-xl font-semibold">{current.data.name}</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 @lg:grid-cols-2">
           {connections(targets, "Depends on these folders")}
           {connections(sources, "Used by these folders")}
         </div>
@@ -64,7 +64,7 @@ export function FolderOverview({ repoId, projectKey, graph, openFile }: { repoId
       </> : <>
         <h2 className="text-xl font-semibold">Repository folders</h2>
         <Input aria-label="Find a folder" placeholder="Find a folder" value={query} onChange={event => setQuery(event.target.value)} />
-        <div className="grid gap-2 sm:grid-cols-2">
+        <div className="grid gap-2 @lg:grid-cols-2">
           {folders.filter(folder => folder.data.name.toLowerCase().includes(query.trim().toLowerCase())).map(folder =>
             <button key={folder.id} onClick={() => choose(folder.id)} className="flex items-center gap-3 rounded-card border border-border bg-surface px-4 py-3 text-left text-[13px] transition-colors hover:bg-surface-hover">
               <Folder size={18} className="shrink-0 text-accent" /><span className="min-w-0 flex-1 truncate">{folder.data.name}</span>

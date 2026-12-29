@@ -14,10 +14,11 @@ import {
   type Node,
 } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Maximize2, MoreHorizontal, RotateCcw, Scan } from "lucide-react";
 import { useTheme } from "../../context/ThemeContext";
 import { useAppStore } from "../../store/useAppStore";
+import { useWorkspace } from "../../workspace/useWorkspace";
 import type { GraphPayload } from "../../types";
 import { FileNode } from "./FileNode";
 import { layoutGraph } from "./layout";
@@ -33,24 +34,20 @@ const TYPE_FILTERS_COLLAPSED_KEY = "unfold:graph-type-filters-collapsed";
 export function ArchitectureGraph({
   repoId,
   graph,
+  symbols,
 }: {
   repoId: string;
   graph: GraphPayload;
+  symbols: boolean;
 }) {
   const hidden = useAppStore((s) => s.hiddenCategories);
-  const fileSelection = useAppStore((s) => s.selectedFileId);
+  const { fileId, panel, show } = useWorkspace();
   const [symbolId, setSymbolId] = useState<string | null>(null);
-  const symbols = useAppStore((s) => s.graphMode === "symbols");
-  const selectedFileId = symbols ? (fileSelection ? symbolId : null) : fileSelection;
-  const chatOpen = useAppStore((s) => s.chatOpen);
-  const explorerOpen = useAppStore((s) => s.explorerOpen);
-  const setSelectedFileId = useAppStore((s) => s.setSelectedFileId);
   const resetFilters = useAppStore((s) => s.resetFilters);
   const { theme } = useTheme();
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [layoutVersion, setLayoutVersion] = useState(0);
-  const [focusNodeId, setFocusNodeId] = useState<string | null>(null);
   const [hoveredEdgeId, setHoveredEdgeId] = useState<string | null>(null);
   const [includeIsolated, setShowIsolated] = useState(symbols);
   const noInternalEdges = graph.edges.length === 0;
@@ -58,7 +55,8 @@ export function ArchitectureGraph({
   const [hideHubEdges, setHideHubEdges] = useState(false);
   const [filtersCollapsed, setFiltersCollapsed] = useState(() => {
     try {
-      return window.localStorage.getItem(TYPE_FILTERS_COLLAPSED_KEY) === "true";
+      const saved = window.localStorage.getItem(TYPE_FILTERS_COLLAPSED_KEY);
+      return saved ? saved === "true" : window.innerWidth < 1024;
     } catch (error) {
       console.warn("Could not load the graph filter panel preference.", error);
       return false;
@@ -123,6 +121,24 @@ export function ArchitectureGraph({
     return new Set<string>([...highInDegree, ...top3]);
   }, [graph.edges]);
 
+  const visibleIds = useMemo(() => {
+    return new Set(
+      laidOut.nodes
+        .filter((node) => {
+          const category = String(node.data.category);
+          const hay = `${node.data.name} ${node.data.path}`.toLowerCase();
+          const matchesSearch = !query || hay.includes(query.toLowerCase());
+          const includeIsolated = showIsolated || connectedIds.has(node.id);
+          return matchesSearch && !hidden.includes(category) && includeIsolated;
+        })
+        .map((node) => node.id),
+    );
+  }, [connectedIds, hidden, laidOut.nodes, query, showIsolated]);
+
+  // A file outside this graph (a README, for example) is open but selects nothing here.
+  const wantedId = symbols ? (fileId ? symbolId : null) : fileId;
+  const selectedFileId = wantedId && visibleIds.has(wantedId) ? wantedId : null;
+
   // Direct connections for selected node (memoized for O(1) checks without re-rendering on hover)
   const directlyConnectedNodeIds = useMemo(() => {
     if (!selectedFileId) return null;
@@ -145,20 +161,6 @@ export function ArchitectureGraph({
     }
     return set;
   }, [edges, selectedFileId]);
-
-  const visibleIds = useMemo(() => {
-    return new Set(
-      laidOut.nodes
-        .filter((node) => {
-          const category = String(node.data.category);
-          const hay = `${node.data.name} ${node.data.path}`.toLowerCase();
-          const matchesSearch = !query || hay.includes(query.toLowerCase());
-          const includeIsolated = showIsolated || connectedIds.has(node.id);
-          return matchesSearch && !hidden.includes(category) && includeIsolated;
-        })
-        .map((node) => node.id),
-    );
-  }, [connectedIds, hidden, laidOut.nodes, query, showIsolated]);
 
   const displayNodes = useMemo(
     () =>
@@ -233,24 +235,21 @@ export function ArchitectureGraph({
       .slice(0, 8);
   }, [graph.nodes, search]);
 
-  const onNodeClick = useCallback(
-    (_: unknown, node: Node) => {
-      if (typeof node.data.fileId === "string") setSymbolId(node.id);
-      setSelectedFileId(typeof node.data.fileId === "string" ? node.data.fileId : node.id);
-      setFocusNodeId(node.id);
-    },
-    [setSelectedFileId],
-  );
+  function openNode(node: { id: string; data: Record<string, unknown> }) {
+    const symbolFile = typeof node.data.fileId === "string" ? node.data.fileId : null;
+    if (symbolFile) setSymbolId(node.id);
+    show({ fileId: symbolFile ?? node.id });
+  }
 
   return (
     <ReactFlowProvider>
-    <div className="relative h-full min-h-[70vh] w-full bg-graph-bg">
+    <div className="@container relative h-full w-full bg-graph-bg">
       <ReactFlow
         nodes={displayNodes}
         edges={displayEdges}
         onNodesChange={onNodesChange}
         onEdgesChange={onEdgesChange}
-        onNodeClick={onNodeClick}
+        onNodeClick={(_, node) => openNode(node)}
         onEdgeMouseEnter={(_, edge) => setHoveredEdgeId(edge.id)}
         onEdgeMouseLeave={() => setHoveredEdgeId(null)}
         nodeTypes={nodeTypes}
@@ -270,9 +269,10 @@ export function ArchitectureGraph({
       </ReactFlow>
 
       <div className="pointer-events-none absolute inset-0 p-3">
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex flex-col gap-3">
-            <div className="pointer-events-auto relative w-[min(260px,calc(100vw-32px))] rounded-card border border-border bg-surface p-2.5 shadow-floating">
+        {/* Leaves room at the bottom for the zoom buttons and the numbers. */}
+        <div className="flex h-[calc(100%-6.5rem)] flex-col-reverse items-start justify-end gap-3 @4xl:flex-row @4xl:justify-between">
+          <div className="flex min-h-0 max-w-full flex-col gap-3 @4xl:max-h-full">
+            <div className="pointer-events-auto relative w-[min(260px,calc(100vw-32px))] shrink-0 rounded-card border border-border bg-surface p-2.5 shadow-floating">
               <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -282,9 +282,7 @@ export function ArchitectureGraph({
                     const match = suggestions[0];
                     if (match) {
                       resetFilters();
-                      if (typeof match.data.fileId === "string") setSymbolId(match.id);
-                      setSelectedFileId(typeof match.data.fileId === "string" ? match.data.fileId : match.id);
-                      setFocusNodeId(match.id);
+                      openNode(match);
                     }
                   }
                 }}
@@ -299,9 +297,7 @@ export function ArchitectureGraph({
                       className="block w-full truncate px-3 py-2 text-left font-mono text-[11px] text-secondary hover:bg-surface-hover"
                       onClick={() => {
                         resetFilters();
-                        if (typeof node.data.fileId === "string") setSymbolId(node.id);
-                        setSelectedFileId(typeof node.data.fileId === "string" ? node.data.fileId : node.id);
-                        setFocusNodeId(node.id);
+                        openNode(node);
                         setSearch(String(node.data.name));
                         setQuery("");
                       }}
@@ -352,15 +348,14 @@ export function ArchitectureGraph({
           </div>
           <GraphTools
             onRegenerate={() => setLayoutVersion((v) => v + 1)}
-            focusNodeId={focusNodeId}
-            onFocused={() => setFocusNodeId(null)}
-            fitKey={`${repoId}:${visibleIds.size}:${graph.nodes.length}:${graph.nodes[0]?.id || ""}:${chatOpen || explorerOpen || selectedFileId ? "drawer" : "canvas"}`}
+            focusNodeId={selectedFileId}
+            fitKey={`${repoId}:${visibleIds.size}:${graph.nodes.length}:${graph.nodes[0]?.id || ""}:${panel ? "drawer" : "canvas"}`}
             hideHubEdges={hideHubEdges}
             onToggleHideHubEdges={() => setHideHubEdges((v) => !v)}
             hubCount={hubNodeIds.size}
           />
         </div>
-        <div className="absolute bottom-3 left-16 right-[220px] flex items-end justify-center gap-3">
+        <div className="absolute bottom-6 left-16 right-3 hidden items-end @lg:flex @4xl:bottom-3 @4xl:right-[220px] justify-center gap-3">
           <StatsBar
             stats={graph.stats}
             visibleNodes={displayNodes.length}
@@ -387,7 +382,6 @@ export function ArchitectureGraph({
 function GraphTools({
   onRegenerate,
   focusNodeId,
-  onFocused,
   fitKey,
   hideHubEdges,
   onToggleHideHubEdges,
@@ -395,7 +389,6 @@ function GraphTools({
 }: {
   onRegenerate: () => void;
   focusNodeId: string | null;
-  onFocused: () => void;
   fitKey: string;
   hideHubEdges: boolean;
   onToggleHideHubEdges: () => void;
@@ -410,22 +403,25 @@ function GraphTools({
     if (node) void setCenter(node.position.x + 110, node.position.y + 41, { zoom: 0.85 });
   }, [getNodes, setCenter]);
 
+  const fitted = useRef("");
   useEffect(() => {
-    const frame = requestAnimationFrame(() => {
-      if (getNodes().length > 500) centerOnNode();
-      else void fitView({ padding: 0.16, duration: 300 });
+    // Two frames: when a panel opens, the graph first has to take its new width.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        const large = getNodes().length > 500;
+        const refit = fitted.current !== fitKey;
+        fitted.current = fitKey;
+        if (focusNodeId && (large || !refit)) {
+          void fitView({ nodes: [{ id: focusNodeId }], padding: 0.35, duration: 300, maxZoom: 1 });
+        } else if (refit && large) centerOnNode();
+        else if (refit) void fitView({ padding: 0.16, duration: 300 });
+      });
     });
     return () => cancelAnimationFrame(frame);
-  }, [fitKey, fitView, getNodes, centerOnNode]);
-
-  useEffect(() => {
-    if (!focusNodeId) return;
-    fitView({ nodes: [{ id: focusNodeId }], padding: 0.35, duration: 300, maxZoom: 1 });
-    onFocused();
-  }, [fitView, focusNodeId, onFocused]);
+  }, [fitKey, focusNodeId, fitView, getNodes, centerOnNode]);
 
   return (
-    <div className="pointer-events-auto flex items-center gap-0.5 rounded-card border border-border bg-surface p-1 shadow-floating">
+    <div className="pointer-events-auto flex max-w-full shrink-0 flex-wrap items-center gap-0.5 rounded-card border border-border bg-surface p-1 shadow-floating">
       <Tool
         icon={<Scan size={14} />}
         label="Fit"
@@ -444,6 +440,7 @@ function GraphTools({
       <Button
         variant="ghost"
         size="sm"
+        aria-label="Hide hub edges"
         aria-pressed={hideHubEdges}
         onClick={onToggleHideHubEdges}
         title={
@@ -457,7 +454,7 @@ function GraphTools({
             hideHubEdges ? "bg-accent" : "bg-muted"
           }`}
         />
-        <span>Hide hub edges</span>
+        <span className="hidden @lg:inline">Hide hub edges</span>
         {hideHubEdges && hubCount > 0 ? (
           <span>
             {hubCount} {hubCount === 1 ? "hub file hidden" : "hub files hidden"}
@@ -474,11 +471,12 @@ function Tool({ icon, label, onClick }: { icon: React.ReactNode; label: string; 
     <Button
       variant="ghost"
       size="sm"
+      aria-label={label}
       onClick={onClick}
       title={label === "More" ? "Fit the graph with extra canvas padding" : `${label} graph view`}
     >
       {icon}
-      {label}
+      <span className="hidden @lg:inline">{label}</span>
     </Button>
   );
 }

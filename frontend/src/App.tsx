@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { AppShell } from "./components/layout/AppShell";
 import { ProfilePage } from "./pages/ProfilePage";
 import { AccountPage } from "./pages/AccountPage";
@@ -18,25 +18,24 @@ const GraphPage = lazy(() =>
 
 export default function App() {
   return (
-    <>
-    <PublicSearchBar />
     <Routes>
-      <Route path="/profile/:username" element={<ProfilePage />} />
-      <Route path="/search" element={<PublicSearchPage />} />
-      <Route path="/" element={<AccountPage />} />
-      <Route path="/login" element={<AccountPage />} />
-      <Route path="/dashboard" element={<AccountPage />} />
-      <Route path="/import" element={<AccountPage />} />
-      <Route path="/repositories" element={<Suspense fallback={<LoadingView />}><RepositoriesPage /></Suspense>} />
       <Route path="/r/:repoId" element={<AppShell />}>
         <Route index element={<Navigate to="graph" replace />} />
         <Route path="dashboard" element={<DashboardPage />} />
         <Route path="syllabus" element={<SyllabusPage />} />
         <Route path="graph" element={<Suspense fallback={<LoadingView />}><GraphPage /></Suspense>} />
       </Route>
+      <Route element={<><PublicSearchBar /><Outlet /></>}>
+        <Route path="/profile/:username" element={<ProfilePage />} />
+        <Route path="/search" element={<PublicSearchPage />} />
+        <Route path="/" element={<AccountPage />} />
+        <Route path="/login" element={<AccountPage />} />
+        <Route path="/dashboard" element={<AccountPage />} />
+        <Route path="/import" element={<AccountPage />} />
+        <Route path="/repositories" element={<Suspense fallback={<LoadingView />}><RepositoriesPage /></Suspense>} />
+      </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
-    </>
   );
 }
 

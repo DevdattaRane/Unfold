@@ -1,24 +1,24 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../services/api";
-import { useAppStore } from "../../store/useAppStore";
+import type { FileRecord } from "../../types";
+import { useWorkspace } from "../../workspace/useWorkspace";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
 import { EmptyState } from "../ui/states";
 
 export function NodeDetails({ repoId }: { repoId: string }) {
-  const selectedFileId = useAppStore((s) => s.selectedFileId);
-  if (!selectedFileId) {
+  const { fileId } = useWorkspace();
+  if (!fileId) {
     return (
-      <EmptyState title="Select a file to explore">Choose a node in the graph to view its imports, exports, and summary.</EmptyState>
+      <EmptyState title="Select a file to explore">Choose a file in the graph or the Files panel to view its imports, exports, and summary.</EmptyState>
     );
   }
-  return <SelectedFileDetails key={`${repoId}:${selectedFileId}`} repoId={repoId} fileId={selectedFileId} />;
+  return <SelectedFileDetails key={`${repoId}:${fileId}`} repoId={repoId} fileId={fileId} />;
 }
 
 function SelectedFileDetails({ repoId, fileId }: { repoId: string; fileId: string }) {
-  const selectedFile = useAppStore((s) => s.selectedFile);
-  const setSelectedFile = useAppStore((s) => s.setSelectedFile);
-  const setExplorerOpen = useAppStore((s) => s.setExplorerOpen);
+  const { show } = useWorkspace();
+  const [file, setFile] = useState<FileRecord | null>(null);
   const [viewState, setViewState] = useState({
     summary: "",
     busy: false,
@@ -34,7 +34,7 @@ function SelectedFileDetails({ repoId, fileId }: { repoId: string; fileId: strin
       .file(repoId, fileId)
       .then((file) => {
         if (!active) return;
-        setSelectedFile(file);
+        setFile(file);
         setViewState({
           summary: file.summary || "",
           busy: false,
@@ -55,9 +55,8 @@ function SelectedFileDetails({ repoId, fileId }: { repoId: string; fileId: strin
     return () => {
       active = false;
     };
-  }, [fileId, repoId, setSelectedFile]);
+  }, [fileId, repoId]);
 
-  const file = selectedFile?.id === fileId ? selectedFile : null;
   if (!file) {
     return (
       <div role={viewState.error ? "alert" : "status"} className={`grid min-h-48 place-items-center text-[13px] ${viewState.error ? "text-danger" : "text-secondary"}`}>
@@ -146,8 +145,8 @@ function SelectedFileDetails({ repoId, fileId }: { repoId: string; fileId: strin
           </div>
         ) : null}
       </div>
-      <Button data-guide-target="details-code-viewer" className="w-full" onClick={() => setExplorerOpen(true)}>
-        Open in code viewer
+      <Button data-guide-target="details-code-viewer" className="w-full" onClick={() => show({ panel: "source" })}>
+        Open source
       </Button>
     </section>
   );

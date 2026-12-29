@@ -2,6 +2,8 @@
 let openProject = "";
 const requests = new Map<string, Promise<unknown>>();
 
+export const projectKeyFor = (repoId: string, version?: string | null) => `${repoId}:${version ?? "original"}`;
+
 /** projectKey changes when another project is opened or the project is analyzed again. */
 export function cached<T>(projectKey: string, name: string, load: () => Promise<T>): Promise<T> {
   if (projectKey !== openProject) {

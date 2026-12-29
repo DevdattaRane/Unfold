@@ -1,108 +1,69 @@
 import { useState } from "react";
+import { Bookmark, MessageSquare } from "lucide-react";
+import { Link } from "react-router-dom";
 import { api } from "../../services/api";
-import { Bookmark, ArrowLeft, BookOpen, GitBranch, LayoutDashboard, MessageSquare, Network } from "lucide-react";
-import { NavLink, useNavigate } from "react-router-dom";
 import { useAppStore } from "../../store/useAppStore";
+import type { Repository } from "../../types";
+import { useWorkspace } from "../../workspace/useWorkspace";
 import { GuideButton } from "../guide/GuideSystem";
+import { ThemeToggle } from "../theme/ThemeToggle";
 import { Button } from "../ui/Button";
-import { buttonClass } from "../ui/buttonClass";
-import { IconButton } from "../ui/IconButton";
+import { RepositorySwitcher } from "./RepositorySwitcher";
 
-export function TopNav({ repoId }: { repoId: string }) {
-  const repo = useAppStore((s) => s.repo);
-  const currentRepo = repo?.id === repoId ? repo : null;
-  const setChatOpen = useAppStore((s) => s.setChatOpen);
-  const setExplorerOpen = useAppStore((s) => s.setExplorerOpen);
-  const navigate = useNavigate();
-
+export function TopNav({ repoId, repo }: { repoId: string; repo: Repository | null }) {
+  const { panel, fileId, show } = useWorkspace();
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
+  const saveLabel = repo?.saved ? "Remove from saved projects" : "Save project";
 
-  const tab = (to: string, label: string, Icon: typeof Network) => (
-    <NavLink
-      to={to}
-      aria-label={label}
-      title={label}
-      className={({ isActive }) =>
-        `flex h-14 items-center gap-1.5 border-b-2 px-2 text-[12px] transition-colors sm:px-3 sm:text-[13px] ${
-          isActive
-            ? "border-accent text-accent"
-            : "border-transparent text-secondary hover:border-border hover:text-text"
-        }`
-      }
-    >
-      <Icon size={14} />
-      <span className="hidden sm:inline">{label}</span>
-    </NavLink>
-  );
+  async function toggleSaved() {
+    if (!repo) return;
+    setSaving(true);
+    setSaveError("");
+    try {
+      const { saved } = await api.saveRepo(repoId, !repo.saved);
+      const state = useAppStore.getState();
+      if (state.repo?.id === repoId) state.setRepo({ ...state.repo, saved });
+    } catch (error) {
+      setSaveError(error instanceof Error ? error.message : "Could not update saved projects.");
+    } finally {
+      setSaving(false);
+    }
+  }
 
   return (
-    <header data-guide-target="app-navigation" className="z-20 flex h-14 shrink-0 items-center justify-between border-b border-border bg-surface px-3">
-      <div className="flex min-w-0 items-center gap-3">
-        <IconButton label="Back to home" onClick={() => navigate("/")}>
-          <ArrowLeft size={16} />
-        </IconButton>
-        <div className="flex items-center gap-2">
-          <img src="/unfold-logo.png" width="32" height="32" alt="" className="shrink-0" />
-          <div className="min-w-0">
-            <div className="truncate text-[13px] font-medium">{currentRepo?.name || "Repository"}</div>
-            <div className="truncate font-mono text-[11px] text-muted">
-              {currentRepo?.owner || "local"}/{currentRepo?.name || "—"}
-            </div>
-          </div>
-        </div>
+    <header className="relative z-40 flex h-12 shrink-0 items-center justify-between gap-2 border-b border-border bg-surface px-3">
+      <div className="flex min-w-0 items-center gap-1">
+        <Link to="/" aria-label="Unfold home" title="Unfold home" className="shrink-0 rounded-control p-0.5">
+          <img src="/unfold-logo.png" width="28" height="28" alt="" />
+        </Link>
+        <RepositorySwitcher repoId={repoId} current={repo} />
       </div>
-      <nav className="flex h-full items-center gap-0.5 sm:gap-1">
-        {tab(`/r/${repoId}/dashboard`, "Dashboard", LayoutDashboard)}
-        {tab(`/r/${repoId}/syllabus`, "Syllabus", BookOpen)}
-        {tab(`/r/${repoId}/graph`, "Graph", Network)}
-      </nav>
-      <div className="flex items-center gap-2">
-        {currentRepo?.status === "ready" && <Button
-          variant="ghost"
-          title={currentRepo.saved ? "Remove from saved projects" : "Save project"}
-          aria-label={currentRepo.saved ? "Remove from saved projects" : "Save project"}
-          disabled={saving}
-          onClick={async () => {
-            setSaving(true);
-            setSaveError("");
-            try {
-              const { saved } = await api.saveRepo(repoId, !currentRepo.saved);
-              const state = useAppStore.getState();
-              if (state.repo?.id === repoId) state.setRepo({ ...state.repo, saved });
-            } catch (error) {
-              setSaveError(error instanceof Error ? error.message : "Could not update saved projects.");
-            } finally {
-              setSaving(false);
-            }
-          }}
-        >
-          <Bookmark size={14} fill={currentRepo.saved ? "currentColor" : "none"} />
-          <span className="hidden sm:inline">{saving ? "Saving…" : currentRepo.saved ? "Saved" : "Save project"}</span>
-        </Button>}
-        {saveError && <span role="alert" className="text-xs text-danger">{saveError}</span>}
-        <NavLink
-          to="/repositories"
-          aria-label="Repositories"
-          title="Repositories"
-          className={buttonClass("ghost")}
-        >
-          <GitBranch size={14} />
-          <span className="hidden sm:inline">Repositories</span>
-        </NavLink>
+      <div className="flex shrink-0 items-center gap-1 md:gap-2">
+        {repo?.status === "ready" ? (
+          <Button variant="ghost" className="max-md:px-2" title={saveLabel} aria-label={saveLabel} disabled={saving} onClick={toggleSaved}>
+            <Bookmark size={14} fill={repo.saved ? "currentColor" : "none"} />
+            <span className="hidden md:inline">{saving ? "Saving…" : repo.saved ? "Saved" : "Save"}</span>
+          </Button>
+        ) : null}
         <Button
-          aria-label="Open Unfold AI chat"
-          title="Chat"
-          onClick={() => {
-            setExplorerOpen(false);
-            setChatOpen(true);
-          }}
+          variant="ghost"
+          className="max-md:px-2"
+          aria-label="AI chat"
+          title="AI chat"
+          aria-pressed={panel === "chat"}
+          // Closing the chat goes back to the open file, if there is one.
+          onClick={() => show({ panel: panel !== "chat" ? "chat" : fileId ? "details" : null })}
         >
           <MessageSquare size={14} />
-          <span className="hidden sm:inline">Chat</span>
+          <span className="hidden md:inline">Chat</span>
         </Button>
         <GuideButton />
+        <ThemeToggle />
       </div>
+      {saveError ? (
+        <p role="alert" className="absolute right-3 top-full mt-2 max-w-80 rounded-card border border-border bg-surface px-3 py-2 text-[12px] text-danger shadow-floating">{saveError}</p>
+      ) : null}
     </header>
   );
 }

@@ -85,7 +85,7 @@ export function PackageMap({ repoId, projectKey, openFile }: { repoId: string; p
   const matches = options.filter(o => o.label.toLowerCase().includes(query.trim().toLowerCase()));
   if (loadError) return <ErrorState message={loadError} action={<Button onClick={() => { setLoadError(""); retry(attempt + 1); }}>Try again</Button>} />;
   if (!counts || (browsing && !graph)) return <p role="status" className="p-5 text-sm text-secondary">{browsing ? "Loading package files…" : "Loading packages…"}</p>;
-  return <div className="h-full overflow-auto bg-bg p-5 text-text"><div className="mx-auto max-w-4xl space-y-4">
+  return <div className="h-full overflow-auto bg-bg p-5 text-text"><div className="@container mx-auto max-w-4xl space-y-4">
     {group && <nav aria-label="Architecture path" className="flex flex-wrap items-center gap-2 text-sm">
       <button className="text-accent" onClick={() => go("")}>Packages</button><ArrowRight size={14}/>
       <button className="text-accent" onClick={() => go(group)}>{group === "." ? "Repository root" : group}</button>
@@ -94,7 +94,7 @@ export function PackageMap({ repoId, projectKey, openFile }: { repoId: string; p
     {current && <div className="rounded-card border border-accent bg-surface p-4"><h2 className="font-semibold">{current.node.data.name}</h2><p className="break-all text-xs text-secondary">{current.node.data.path}</p><Button size="sm" className="mt-3" onClick={() => openFile(String(current.node.data.fileId ?? current.node.id))}>Open source</Button></div>}
     <h2 className="text-lg font-semibold">{heading}</h2>
     {options.length > 6 && <Input aria-label={`Search ${heading.toLowerCase()}`} placeholder="Filter by name or path" value={query} onChange={e => {setQuery(e.target.value); setLimit(6);}}/>}
-    <div className="grid gap-2 sm:grid-cols-2">{matches.slice(0,limit).map((o,i) => <button key={i} className={row} onClick={o.select}>
+    <div className="grid gap-2 @lg:grid-cols-2">{matches.slice(0,limit).map((o,i) => <button key={i} className={row} onClick={o.select}>
       {!group && <Folder size={15} className="mr-2 inline text-accent"/>}<span className="break-all">{o.label}</span>{o.detail && <span className="block text-xs text-secondary">{o.detail}</span>}
     </button>)}</div>
     {python && !symbols && <p className="text-sm text-secondary">{error || "Loading Python symbols…"}</p>}

@@ -1,0 +1,41 @@
+import { BookOpen, FolderTree, LayoutDashboard, Network, type LucideIcon } from "lucide-react";
+import { NavLink, useLocation } from "react-router-dom";
+
+const VIEWS: [path: string, label: string, icon: LucideIcon][] = [
+  ["dashboard", "Overview", LayoutDashboard],
+  ["graph", "Graph", Network],
+  ["syllabus", "Roadmap", BookOpen],
+];
+
+const item = "flex h-13 flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-control text-[11px] transition-colors md:w-full md:flex-none";
+const active = "bg-surface-active font-medium text-text";
+const idle = "text-secondary hover:bg-surface-hover hover:text-text";
+
+/** Views of the open project. On the left, and at the bottom on phones. */
+export function ActivityRail({ repoId, explorerOpen, onToggleExplorer }: {
+  repoId: string;
+  explorerOpen: boolean;
+  onToggleExplorer: () => void;
+}) {
+  // Keeps the open file and panel when the view changes.
+  const { search } = useLocation();
+  return (
+    <nav
+      aria-label="Project"
+      data-guide-target="app-navigation"
+      className="order-last flex shrink-0 gap-1 border-t border-border bg-surface p-1 md:order-first md:w-16 md:flex-col md:border-r md:border-t-0"
+    >
+      {VIEWS.map(([path, label, Icon]) => (
+        <NavLink key={path} to={{ pathname: `/r/${repoId}/${path}`, search }} className={({ isActive }) => `${item} ${isActive ? active : idle}`}>
+          <Icon size={17} />
+          {label}
+        </NavLink>
+      ))}
+      <span className="my-1 w-px bg-border md:mx-2 md:my-0 md:h-px md:w-auto" />
+      <button type="button" aria-expanded={explorerOpen} aria-controls="file-explorer" onClick={onToggleExplorer} className={`${item} ${explorerOpen ? active : idle}`}>
+        <FolderTree size={17} />
+        Files
+      </button>
+    </nav>
+  );
+}

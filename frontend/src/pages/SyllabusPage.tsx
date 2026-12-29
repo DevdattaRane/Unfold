@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { ArrowRight, Check, Circle, ExternalLink } from "lucide-react";
 import { useNavigate, useParams } from "react-router-dom";
 import { api } from "../services/api";
-import { useAppStore } from "../store/useAppStore";
 import type { SyllabusSection } from "../types";
 import { LoadingSkeleton } from "../components/layout/LoadingSkeleton";
 import { Button } from "../components/ui/Button";
@@ -11,8 +10,6 @@ import { EmptyState, ErrorState } from "../components/ui/states";
 export function SyllabusPage() {
   const { repoId = "" } = useParams();
   const navigate = useNavigate();
-  const setSelectedFileId = useAppStore((state) => state.setSelectedFileId);
-  const setExplorerOpen = useAppStore((state) => state.setExplorerOpen);
   const [sections, setSections] = useState<SyllabusSection[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -45,9 +42,7 @@ export function SyllabusPage() {
   }
 
   function openFile(fileId: string) {
-    setSelectedFileId(fileId);
-    setExplorerOpen(true);
-    navigate(`/r/${repoId}/graph`);
+    navigate(`/r/${repoId}/graph?${new URLSearchParams({ file: fileId, panel: "source" })}`);
   }
 
   if (loading) return <div className="grid h-full place-items-center bg-bg p-6"><LoadingSkeleton label="Building your repository roadmap" /></div>;

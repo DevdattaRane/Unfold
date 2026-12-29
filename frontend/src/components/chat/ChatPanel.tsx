@@ -5,6 +5,7 @@ import { Send, Trash2 } from "lucide-react";
 import { useAppStore } from "../../store/useAppStore";
 import { api, apiUrl } from "../../services/api";
 import type { ChatMessage } from "../../types";
+import { useWorkspace } from "../../workspace/useWorkspace";
 import { Button } from "../ui/Button";
 import { IconButton } from "../ui/IconButton";
 import { Input } from "../ui/Input";
@@ -21,10 +22,7 @@ const SUGGESTIONS = [
 const EMPTY_MESSAGES: ChatMessage[] = [];
 
 export function ChatPanel({ repoId }: { repoId: string }) {
-  const selectedFileId = useAppStore((s) => s.selectedFileId);
-  const setSelectedFileId = useAppStore((s) => s.setSelectedFileId);
-  const setExplorerOpen = useAppStore((s) => s.setExplorerOpen);
-  const setChatOpen = useAppStore((s) => s.setChatOpen);
+  const { fileId: selectedFileId, show } = useWorkspace();
   const messages = useAppStore((s) => s.conversations[repoId] || EMPTY_MESSAGES);
   const setConversation = useAppStore((s) => s.setConversation);
   const clearConversation = useAppStore((s) => s.clearConversation);
@@ -165,11 +163,7 @@ export function ChatPanel({ repoId }: { repoId: string }) {
                         return (
                           <button
                             className="font-mono text-accent hover:underline"
-                            onClick={() => {
-                              setChatOpen(false);
-                              setSelectedFileId(fileId);
-                              setExplorerOpen(true);
-                            }}
+                            onClick={() => show({ fileId, panel: "source" })}
                           >
                             {text}
                           </button>

@@ -41,16 +41,16 @@ export function TypeFilters({
   const categories = Object.keys(counts).sort();
 
   return (
-    <div className="pointer-events-auto relative w-[220px]">
+    <div className="pointer-events-auto relative flex min-h-9 w-[220px] flex-col">
       <div
         aria-hidden={collapsed}
-        className={`overflow-hidden transition-[max-height] duration-200 ease-in-out ${
+        className={`flex min-h-0 flex-col overflow-hidden transition-[max-height] duration-200 ease-in-out ${
           collapsed ? "max-h-0" : "max-h-[min(70vh,500px)]"
         }`}
       >
         <aside
           inert={collapsed}
-          className={`w-[220px] overflow-y-auto rounded-card border border-border bg-surface p-3 shadow-floating transition-transform duration-200 ease-in-out ${
+          className={`min-h-0 w-[220px] overflow-y-auto rounded-card border border-border bg-surface p-3 shadow-floating transition-transform duration-200 ease-in-out ${
             collapsed ? "-translate-x-[232px]" : "translate-x-0"
           }`}
         >

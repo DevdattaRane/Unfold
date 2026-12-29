@@ -272,7 +272,8 @@
   }
 }
 
-@media (max-width: 1024px) {
+/* The graph's own width counts, because side panels take room too. */
+@container (max-width: 56rem) {
   .react-flow__minimap {
     display: none;
   }
