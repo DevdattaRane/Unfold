@@ -245,7 +245,7 @@ flowchart TB
     subgraph DATA["04  DATA LAYER"]
         direction LR
         FILES[("Extracted Repository Files")]
-        STORE[("In-Memory Repository Store")]
+        STORE[("SQLite or PostgreSQL Store")]
         METADATA[("Graph & Repository Metadata")]
 
         FILES --> METADATA
@@ -347,9 +347,9 @@ flowchart TB
         <li>Parsed code structures and metadata</li>
         <li>Dependency and graph representations</li>
         <li>Repository analysis results</li>
-        <li>Temporary in-memory repository storage</li>
+        <li>Repository storage in SQLite or PostgreSQL</li>
       </ul>
-      <sub>Local development uses in-memory metadata by default. PostgreSQL deployments persist analysis results across restarts.</sub>
+      <sub>Local development keeps projects in a SQLite file by default; deployments use PostgreSQL. Both keep analysis results across restarts.</sub>
     </td>
   </tr>
 </table>
@@ -646,7 +646,7 @@ The lightweight parser discovers supported ES module imports, re-exports, Common
 | Repository input | ZIP upload, public GitHub URLs, and bundled sample |
 | Runtime call graph | Not implemented |
 | Dynamic module resolution | Limited |
-| Persistence | Local mode uses in-memory metadata; deployments can use PostgreSQL and private Vercel Blob storage |
+| Persistence | Local mode uses SQLite; deployments can use PostgreSQL and private Vercel Blob storage |
 | Authentication | Google and GitHub OAuth with account-scoped repository access |
 | AI integration | Optional hosted Google service |
 | Dependency analysis | Primarily Python and JS/TS |
