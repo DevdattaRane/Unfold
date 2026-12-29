@@ -22,7 +22,7 @@ Every connection that Unfold shows can say which line of source code proves it, 
 | `line` | The line in the **source** file, counted from 1. Missing in projects analyzed before this field existed. "Analyze again" adds it. |
 | `inferred` | Only set when the target is a guess. The value says why. |
 
-The steps of `GET /exploration` and the imports of `GET /compare` carry the same object as `evidence`. In a comparison, the line belongs to the version that has the import. The JSON export of the graph has `spec`, `line` and `inferred`, there as a sentence.
+The steps of `GET /api/repositories/{id}/syllabus` and the imports of `GET /api/repositories/{id}/compare` carry the same object as `evidence`. In a comparison, the line belongs to the version that has the import. The JSON export of the graph has `spec`, `line` and `inferred`, there as a sentence.
 
 ## Three kinds of answers
 
