@@ -6,7 +6,7 @@ import { panelSizes, RAIL_WIDTH } from "../src/workspace/panelSizes.ts";
 const read = (query: string) => readPlace(new URLSearchParams(query));
 const change = (query: string, next: Partial<Place>) => writePlace(new URLSearchParams(query), next).toString();
 
-const nothing: Place = { fileId: null, panel: null, mode: null, section: "relations", focus: null, depth: null, from: null, to: null, anyDirection: false };
+const nothing: Place = { fileId: null, panel: null, line: null, full: false, mode: null, section: "relations", focus: null, depth: null, from: null, to: null, anyDirection: false };
 
 test("reads the address and ignores values it does not know", () => {
   assert.deepEqual(read(""), nothing);
@@ -32,6 +32,18 @@ test("opening a file keeps the panel tab that is open", () => {
   assert.equal(change("file=a&panel=source", { fileId: "b" }), "file=b&panel=source");
   assert.equal(change("panel=chat", { fileId: "b" }), "panel=chat&file=b");
   assert.equal(change("file=a", { fileId: "b", panel: "source" }), "file=b&panel=source");
+});
+
+test("a line belongs to its file, and only source can use the full width", () => {
+  assert.equal(read("file=a&panel=source&line=12").line, 12);
+  assert.equal(read("file=a&line=0").line, null);
+  assert.equal(read("file=a&line=1e9").line, null);
+  assert.equal(change("file=a&panel=source&line=12", { fileId: "b" }), "file=b&panel=source");
+  assert.equal(change("file=a&panel=source", { fileId: "b", line: 3 }), "file=b&panel=source&line=3");
+  assert.equal(read("file=a&full=1").full, false);
+  assert.equal(change("file=a&panel=source&full=1", { panel: "details" }), "file=a");
+  assert.equal(change("file=a&panel=source", { full: true }), "file=a&panel=source&full=1");
+  assert.equal(change("file=a&panel=source&line=4&full=1", { panel: null }), "");
 });
 
 test("closing the panel also closes the file", () => {

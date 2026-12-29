@@ -1,5 +1,6 @@
-import { BookOpen, FolderTree, LayoutDashboard, Network, type LucideIcon } from "lucide-react";
+import { BookOpen, FolderTree, LayoutDashboard, Network, Search, type LucideIcon } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
+import { useAppStore } from "../../store/useAppStore";
 
 const VIEWS: [path: string, label: string, icon: LucideIcon][] = [
   ["dashboard", "Overview", LayoutDashboard],
@@ -19,6 +20,7 @@ export function ActivityRail({ repoId, explorerOpen, onToggleExplorer }: {
 }) {
   // Keeps the open file and panel when the view changes.
   const { search } = useLocation();
+  const setPalette = useAppStore((state) => state.setPalette);
   return (
     <nav
       aria-label="Project"
@@ -35,6 +37,10 @@ export function ActivityRail({ repoId, explorerOpen, onToggleExplorer }: {
       <button type="button" aria-expanded={explorerOpen} aria-controls="file-explorer" onClick={onToggleExplorer} className={`${item} ${explorerOpen ? active : idle}`}>
         <FolderTree size={17} />
         Files
+      </button>
+      <button type="button" onClick={() => setPalette("")} className={`${item} ${idle} md:hidden`}>
+        <Search size={17} />
+        Search
       </button>
     </nav>
   );

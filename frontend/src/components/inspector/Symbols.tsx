@@ -1,30 +1,18 @@
-import { useEffect, useState } from "react";
-import { api } from "../../services/api";
-import { cached } from "../../services/projectCache";
-import type { FileRecord, GraphPayload } from "../../types";
+import type { FileRecord } from "../../types";
+import { useFileActions } from "../graph/useFileActions";
 import { Listing } from "./lists";
+import { useSymbols } from "./useSymbols";
 
 export function Symbols({ repoId, projectKey, file }: { repoId: string; projectKey: string; file: FileRecord }) {
-  const python = file.extension === ".py";
-  const [graph, setGraph] = useState<GraphPayload | null>(null);
-  const [error, setError] = useState("");
-  useEffect(() => {
-    if (!python) return;
-    let active = true;
-    cached(projectKey, "symbols", () => api.graph(repoId, "symbols"))
-      .then((result) => { if (active) setGraph(result); })
-      .catch((reason: Error) => { if (active) setError(reason.message); });
-    return () => { active = false; };
-  }, [projectKey, python, repoId]);
-
-  const symbols = (graph?.nodes ?? []).filter((node) => node.data.fileId === file.id).sort((a, b) => Number(a.data.line) - Number(b.data.line));
+  const { openSource } = useFileActions();
+  const { python, symbols, error } = useSymbols(repoId, projectKey, file);
   return (
     <>
       {!python ? (
         <p className="text-secondary">Functions and classes are only listed for Python files.</p>
       ) : error ? (
         <p role="alert" className="text-danger">{error}</p>
-      ) : !graph ? (
+      ) : !symbols ? (
         <p role="status" className="text-secondary">Loading functions and classes…</p>
       ) : (
         <Listing
@@ -33,9 +21,11 @@ export function Symbols({ repoId, projectKey, file }: { repoId: string; projectK
           empty="None found in this file."
           limit={40}
           render={(node) => (
-            <li key={node.id} className="flex items-baseline gap-2 px-2 py-0.5">
-              <span className="min-w-0 flex-1 break-all font-mono text-[12px]">{node.data.name}</span>
-              <span className="shrink-0 text-[11px] text-secondary">{node.data.category} · line {String(node.data.line)}</span>
+            <li key={node.id}>
+              <button type="button" onClick={() => openSource(file.id, Number(node.data.line))} className="flex w-full cursor-pointer items-baseline gap-2 rounded-control px-2 py-1 text-left hover:bg-surface-hover">
+                <span className="min-w-0 flex-1 break-all font-mono text-[12px] text-accent">{node.data.name}</span>
+                <span className="shrink-0 text-[11px] text-secondary">{node.data.category} · line {String(node.data.line)}</span>
+              </button>
             </li>
           )}
         />

@@ -12,7 +12,7 @@ const TABS: [Panel, string, LucideIcon][] = [
   ["chat", "Chat", MessageSquare],
 ];
 
-export function RepositoryDrawer({ repoId }: { repoId: string }) {
+export function RepositoryDrawer({ repoId, projectKey }: { repoId: string; projectKey: string }) {
   const { fileId, panel, show } = useWorkspace();
   return (
     <>
@@ -43,7 +43,7 @@ export function RepositoryDrawer({ repoId }: { repoId: string }) {
         {panel === "chat" ? (
           <ChatPanel repoId={repoId} />
         ) : panel === "source" ? (
-          <SourceView repoId={repoId} fileId={fileId} />
+          <SourceView repoId={repoId} projectKey={projectKey} fileId={fileId} />
         ) : (
           <div className="min-h-0 flex-1 overflow-auto p-4">
             <FilePanel repoId={repoId} />

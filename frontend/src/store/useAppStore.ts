@@ -18,6 +18,9 @@ interface AppState {
   filters: GraphFilters;
   mapPlace: MapPlace;
   conversations: Record<string, ChatMessage[]>;
+  /** The text the search window starts with, or null when it is closed. */
+  palette: string | null;
+  setPalette: (query: string | null) => void;
   setRepo: (repo: Repository) => void;
   setFilters: (change: Partial<GraphFilters>) => void;
   setMapPlace: (place: MapPlace) => void;
@@ -30,6 +33,8 @@ export const useAppStore = create<AppState>((set) => ({
   filters: NO_FILTERS,
   mapPlace: { projectKey: "", group: "", steps: [] },
   conversations: {},
+  palette: null,
+  setPalette: (palette) => set({ palette }),
   // Filters belong to one project, so another project starts without them.
   setRepo: (repo) => set((state) => (state.repo?.id === repo.id ? { repo } : { repo, filters: NO_FILTERS })),
   setFilters: (change) => set((state) => ({ filters: { ...state.filters, ...change } })),

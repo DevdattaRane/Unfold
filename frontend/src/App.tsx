@@ -1,5 +1,6 @@
 import { lazy, Suspense } from "react";
 import { Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { CommandPalette } from "./components/palette/CommandPalette";
 import { AppShell } from "./components/layout/AppShell";
 import { ProfilePage } from "./pages/ProfilePage";
 import { AccountPage } from "./pages/AccountPage";
@@ -25,7 +26,7 @@ export default function App() {
         <Route path="syllabus" element={<SyllabusPage />} />
         <Route path="graph" element={<Suspense fallback={<LoadingView />}><GraphPage /></Suspense>} />
       </Route>
-      <Route element={<><PublicSearchBar /><Outlet /></>}>
+      <Route element={<><PublicSearchBar /><Outlet /><CommandPalette /></>}>
         <Route path="/profile/:username" element={<ProfilePage />} />
         <Route path="/search" element={<PublicSearchPage />} />
         <Route path="/" element={<AccountPage />} />

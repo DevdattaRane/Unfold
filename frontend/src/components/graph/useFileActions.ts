@@ -15,7 +15,7 @@ export function useFileActions() {
   };
   return {
     inGraph,
-    openSource: (id: string) => show({ fileId: id, panel: "source" }),
+    openSource: (id: string, line?: number) => show({ fileId: id, panel: "source", line: line ?? null }),
     focus: (id: string) => inGraph({ fileId: id, focus: 1 }),
     showImpact: (id: string) => show({ fileId: id, panel: "details", section: "impact" }),
     traceFrom: (id: string) => show({ fileId: id, panel: "details", section: "trace", from: id, to: to === id ? null : to }),

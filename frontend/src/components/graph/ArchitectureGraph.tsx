@@ -221,7 +221,7 @@ export function ArchitectureGraph({ projectKey, graph, symbols }: { projectKey: 
               clickedId.current = node.id;
               open(node);
             }}
-            onNodeDoubleClick={(_, node) => open(node, { panel: "source" })}
+            onNodeDoubleClick={(_, node) => open(node, { panel: "source", line: Number(node.data.line) || null })}
             onNodeContextMenu={(event, node) => {
               event.preventDefault();
               // The menu key has no mouse position, so the menu then opens at the file.

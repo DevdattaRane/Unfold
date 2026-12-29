@@ -9,7 +9,7 @@ export function useWorkspace() {
     (change: Partial<Place>, replace?: boolean) =>
       setParams((current) => writePlace(current, change), {
         // A new file or view, or a closed panel, is a step the back button undoes. Switching panel tabs is not.
-        replace: replace ?? (!["fileId", "mode", "focus", "from", "to"].some((name) => name in change) && change.panel !== null),
+        replace: replace ?? (!["fileId", "line", "mode", "focus", "from", "to"].some((name) => name in change) && change.panel !== null),
       }),
     [setParams],
   );

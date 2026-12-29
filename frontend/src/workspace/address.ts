@@ -6,6 +6,10 @@ export interface Place {
   fileId: string | null;
   /** null when the panel on the right is closed. */
   panel: Panel | null;
+  /** The line of the source to show. */
+  line: number | null;
+  /** The source covers the page instead of standing beside it. */
+  full: boolean;
   /** null when the address does not say; the project's size then decides. */
   mode: GraphMode | null;
   /** The part of the file panel that is open. */
@@ -26,6 +30,10 @@ const MODES: readonly string[] = ["files", "overview", "symbols"];
 const SECTIONS: readonly string[] = ["relations", "symbols", "impact", "trace", "about"];
 const CLOSED = "none";
 
+function readLine(value: string | null) {
+  return value && /^[1-9]\d{0,6}$/.test(value) ? Number(value) : null;
+}
+
 function readSteps(value: string | null) {
   return value && /^[1-3]$/.test(value) ? Number(value) : null;
 }
@@ -39,6 +47,8 @@ export function readPlace(params: URLSearchParams): Place {
   return {
     fileId,
     panel: PANELS.includes(panel) ? (panel as Panel) : fileId && panel !== CLOSED ? "details" : null,
+    line: readLine(params.get("line")),
+    full: params.get("full") === "1" && panel === "source" && Boolean(fileId),
     mode: MODES.includes(mode) ? (mode as GraphMode) : null,
     section: SECTIONS.includes(section) ? (section as Section) : "relations",
     focus: readSteps(params.get("focus")),
@@ -53,16 +63,20 @@ export function readPlace(params: URLSearchParams): Place {
 export function writePlace(params: URLSearchParams, change: Partial<Place>): URLSearchParams {
   const place = { ...readPlace(params), ...change };
   if (change.fileId && change.panel === undefined) place.panel ??= "details";
+  // A line belongs to one file.
+  if (change.fileId !== undefined && change.line === undefined) place.line = null;
   // A focused or traced graph needs its file, so closing the panel then only gives the room back.
   const keepsFile = Boolean(place.focus || (place.section === "trace" && place.from && place.to));
   if (change.panel === null && !keepsFile) place.fileId = null;
   // Without a file only the chat has something to show.
   if (change.fileId === null && place.panel !== "chat") place.panel = null;
-  if (!place.fileId) Object.assign(place, { section: "relations", focus: null, depth: null, from: null, to: null, anyDirection: false });
+  if (!place.fileId) Object.assign(place, { line: null, section: "relations", focus: null, depth: null, from: null, to: null, anyDirection: false });
   const next = new URLSearchParams(params);
   const set = (name: string, value: string | null) => (value ? next.set(name, value) : next.delete(name));
   set("file", place.fileId);
   set("panel", !place.fileId ? place.panel : place.panel === "details" ? null : place.panel ?? CLOSED);
+  set("line", place.line ? String(place.line) : null);
+  set("full", place.full && place.fileId && place.panel === "source" ? "1" : null);
   set("view", place.mode);
   set("tab", place.section === "relations" ? null : place.section);
   set("focus", place.focus ? String(place.focus) : null);

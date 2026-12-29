@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Bookmark, MessageSquare } from "lucide-react";
+import { Bookmark, MessageSquare, Search } from "lucide-react";
 import { Link } from "react-router-dom";
 import { api } from "../../services/api";
 import { useAppStore } from "../../store/useAppStore";
@@ -12,6 +12,7 @@ import { RepositorySwitcher } from "./RepositorySwitcher";
 
 export function TopNav({ repoId, repo }: { repoId: string; repo: Repository | null }) {
   const { panel, fileId, show } = useWorkspace();
+  const setPalette = useAppStore((state) => state.setPalette);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const saveLabel = repo?.saved ? "Remove from saved projects" : "Save project";
@@ -39,6 +40,16 @@ export function TopNav({ repoId, repo }: { repoId: string; repo: Repository | nu
         </Link>
         <RepositorySwitcher repoId={repoId} current={repo} />
       </div>
+      <button
+        type="button"
+        aria-label="Search files, functions and actions"
+        onClick={() => setPalette("")}
+        className="hidden h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-control border border-input px-2.5 text-[13px] text-secondary hover:bg-surface-hover md:flex md:max-w-80"
+      >
+        <Search size={13} className="shrink-0" />
+        <span className="min-w-0 flex-1 truncate text-left">Search</span>
+        <kbd className="shrink-0 text-[11px]">{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</kbd>
+      </button>
       <div className="flex shrink-0 items-center gap-1 md:gap-2">
         {repo?.status === "ready" ? (
           <Button variant="ghost" className="max-md:px-2" title={saveLabel} aria-label={saveLabel} disabled={saving} onClick={toggleSaved}>

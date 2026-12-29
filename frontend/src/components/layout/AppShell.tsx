@@ -6,6 +6,7 @@ import { useAppStore } from "../../store/useAppStore";
 import { EXPLORER_MIN, INSPECTOR_MIN, panelSizes } from "../../workspace/panelSizes";
 import { usePanelStore } from "../../workspace/usePanelStore";
 import { useWorkspace } from "../../workspace/useWorkspace";
+import { CommandPalette } from "../palette/CommandPalette";
 import { FileExplorer } from "../explorer/FileExplorer";
 import { buttonClass } from "../ui/buttonClass";
 import { ErrorState } from "../ui/states";
@@ -29,19 +30,23 @@ export function AppShell() {
   const repo = repository?.id === repoId ? repository : null;
   const setRepo = useAppStore((s) => s.setRepo);
   const graphPage = useLocation().pathname.endsWith("/graph");
-  const { fileId, panel, focus, section, from, to, show } = useWorkspace();
+  const { fileId, panel, full, focus, section, from, to, show } = useWorkspace();
   const special = Boolean(focus || (section === "trace" && from && to));
   const panels = usePanelStore();
+  const { noteFile } = panels;
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [loadError, setLoadError] = useState<{ repoId: string; message: string } | null>(null);
   const windowWidth = useSyncExternalStore(onWindowResize, () => window.innerWidth);
   const sizes = panelSizes(windowWidth, {
     explorerOpen: panels.explorerOpen,
     explorer: panels.explorerWidth,
-    inspectorOpen: panel !== null,
+    inspectorOpen: panel !== null && !full,
     inspector: panels.inspectorWidth,
   });
   const error = loadError?.repoId === repoId ? loadError.message : "";
+  const analyzing = Boolean(repo && repo.status !== "ready" && repo.status !== "failed");
+  // The panel lies on top of the page, on small screens and when the source uses the full width.
+  const covered = panel !== null && !error && (full || !sizes.inspectorBeside);
   const ready = repo?.status === "ready" && !error;
   // Without room beside the main area, the file list only opens when asked for.
   const explorerOpen = sizes.explorerBeside ? panels.explorerOpen : overlayOpen;
@@ -55,6 +60,7 @@ export function AppShell() {
       .then((repo) => {
         if (!active) return;
         setRepo(repo);
+        setLoadError(null);
         if (repo.status === "failed") setLoadError({ repoId, message: repo.error || "Analysis failed." });
         else if (repo.status !== "ready") timer = setTimeout(refresh, 700);
       })
@@ -68,16 +74,23 @@ export function AppShell() {
       clearTimeout(timer);
       active = false;
     };
-  }, [repoId, setRepo]);
+  }, [repoId, setRepo, analyzing]);
 
-  // Escape goes back one step: first out of a focused or traced graph, then out of the panel.
   useEffect(() => {
-    if (!panel && !special) return;
+    if (ready && fileId) noteFile(repoId, fileId);
+  }, [ready, repoId, fileId, noteFile]);
+
+  const listOnTop = explorerOpen && !sizes.explorerBeside;
+  // Escape goes back one step: first out of the file list on small screens, then out of a focused or traced graph, then out of the panel.
+  useEffect(() => {
+    if (!panel && !special && !listOnTop) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (document.querySelector("dialog[open], [role=dialog], [role=menu], :popover-open")) return;
+      if (listOnTop) return setOverlayOpen(false);
       if ((event.target as Element).closest?.("input, textarea, #file-explorer, .monaco-editor")) return;
-      if (document.querySelector("[role=dialog], [role=menu], :popover-open")) return;
-      if (special) show({ focus: null, from: null, to: null, ...(section === "trace" ? { section: "relations" } : {}) });
+      if (full) show({ full: false });
+      else if (special) show({ focus: null, from: null, to: null, ...(section === "trace" ? { section: "relations" } : {}) });
       else {
         show({ panel: null });
         document.querySelector<HTMLElement>(`.react-flow__node[data-id="${CSS.escape(fileId ?? "")}"]`)?.focus();
@@ -85,7 +98,7 @@ export function AppShell() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [panel, special, section, fileId, show]);
+  }, [panel, listOnTop, full, special, section, fileId, show]);
 
   return (
     <div className="flex h-dvh flex-col bg-bg">
@@ -93,15 +106,12 @@ export function AppShell() {
       <div className="relative flex min-h-0 flex-1 flex-col md:flex-row">
         <ActivityRail repoId={repoId} explorerOpen={explorerOpen} onToggleExplorer={() => setExplorerOpen(!explorerOpen)} />
         <div className="relative flex min-h-0 min-w-0 flex-1">
-          {explorerOpen && !sizes.explorerBeside ? <div aria-hidden="true" className="absolute inset-0 z-30 bg-(--overlay)" onClick={() => setOverlayOpen(false)} /> : null}
+          {listOnTop ? <div aria-hidden="true" className="absolute inset-0 z-30 bg-(--overlay)" onClick={() => setOverlayOpen(false)} /> : null}
           {explorerOpen ? (
             <aside
               id="file-explorer"
               aria-label="Files"
               style={{ width: sizes.explorerBeside ? sizes.explorer : 280 }}
-              onKeyDown={(event) => {
-                if (event.key === "Escape" && !sizes.explorerBeside) setOverlayOpen(false);
-              }}
               className={`flex min-h-0 shrink-0 flex-col border-r border-border bg-surface ${sizes.explorerBeside ? "relative" : "absolute inset-y-0 left-0 z-30 shadow-floating"}`}
             >
               {ready ? (
@@ -122,7 +132,7 @@ export function AppShell() {
               ) : null}
             </aside>
           ) : null}
-          <main className="min-w-0 flex-1 overflow-hidden bg-bg">
+          <main inert={covered} className="min-w-0 flex-1 overflow-hidden bg-bg">
             {error ? (
               <ErrorState message={error} action={<Link to="/repositories" className={buttonClass()}>Return to repositories</Link>} />
             ) : ready || (graphPage && repo?.stage === "preparing_sources") ? <Outlet /> : <p role="status" className="p-4 text-sm text-secondary">{repo?.stage_label || "Loading repository"}…</p>}
@@ -130,13 +140,13 @@ export function AppShell() {
           {panel && !error ? (
             <aside
               aria-label="Repository panel"
-              style={sizes.inspectorBeside ? { width: sizes.inspector } : undefined}
-              className={`flex min-h-0 flex-col bg-surface ${sizes.inspectorBeside ? "relative shrink-0 border-l border-border" : "absolute inset-0 z-20"}`}
+              style={covered ? { left: explorerOpen && sizes.explorerBeside ? sizes.explorer : 0 } : { width: sizes.inspector }}
+              className={`flex min-h-0 flex-col bg-surface ${covered ? "absolute inset-y-0 right-0 z-20" : "relative shrink-0 border-l border-border"}`}
             >
               <Suspense fallback={null}>
-                {ready ? <RepositoryDrawer key={repoId} repoId={repoId} /> : <p className="p-4 text-sm text-secondary">Preparing source files…</p>}
+                {ready ? <RepositoryDrawer key={repoId} repoId={repoId} projectKey={projectKeyFor(repoId, repo.graph_version)} /> : <p className="p-4 text-sm text-secondary">Preparing source files…</p>}
               </Suspense>
-              {sizes.inspectorBeside ? (
+              {!covered ? (
                 <ResizeHandle label="Resize repository panel" side="left" width={sizes.inspector} min={INSPECTOR_MIN} max={sizes.inspectorMax} onResize={(inspectorWidth) => panels.set({ inspectorWidth })} />
               ) : null}
             </aside>
@@ -144,6 +154,7 @@ export function AppShell() {
         </div>
       </div>
       <StatusBar repo={repo} error={error} />
+      <CommandPalette repo={ready ? repo : null} onToggleFiles={() => setExplorerOpen(!explorerOpen)} />
     </div>
   );
 }

@@ -24,6 +24,10 @@ export function defineEditorThemes(monaco: Monaco) {
         "editorLineNumber.foreground": color("--text-muted"),
         "editorLineNumber.activeForeground": color("--text"),
         focusBorder: color("--focus-ring"),
+        // The colors of the editor for nested brackets are too pale on the marked line.
+        "editorBracketHighlight.foreground1": color("--text"),
+        "editorBracketHighlight.foreground2": color("--accent"),
+        "editorBracketHighlight.foreground3": color("--info"),
       },
     });
     probe.remove();

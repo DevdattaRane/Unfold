@@ -35,6 +35,10 @@ export function Popover({ label, icon, text, active, width = 256, children }: {
           panel.current.style.left = `${Math.max(8, Math.min(box.left, window.innerWidth - width - 8))}px`;
           panel.current.style.maxHeight = `${window.innerHeight - top - 12}px`;
         }}
+        // Entries marked with data-close do their work and close the panel.
+        onClick={(event) => {
+          if ((event.target as Element).closest("[data-close]")) panel.current?.hidePopover();
+        }}
         className="fixed m-0 max-w-[calc(100vw-16px)] overflow-auto rounded-card border border-border bg-surface p-3 text-[12px] text-text shadow-floating"
       >
         {children}
