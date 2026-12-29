@@ -1,38 +1,8 @@
-import { ArrowLeft, Search } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api, type GitHubRepo } from "../services/api";
-import { ThemeToggle } from "../components/theme/ThemeToggle";
 import { Button } from "../components/ui/Button";
-import { Input } from "../components/ui/Input";
-
-export function PublicSearchBar() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const query = location.pathname === "/search" ? new URLSearchParams(location.search).get("q") ?? "" : "";
-  return <header className="flex h-14 items-center justify-center gap-3 border-b border-border bg-surface px-4">
-    <form key={query} role="search" className="flex w-full max-w-3xl items-center gap-2" onSubmit={event => {
-      event.preventDefault();
-      const value = String(new FormData(event.currentTarget).get("query") ?? "").trim();
-      if (/^\/profile(?:\s|$)/i.test(value)) {
-        const username = value.replace(/^\/profile\s*/i, "").replace(/^@/, "");
-        if (!/^[a-z\d]+(?:-[a-z\d]+)*$/i.test(username) || username.length > 39) {
-          const input = event.currentTarget.elements.namedItem("query") as HTMLInputElement;
-          input.setCustomValidity("Enter a GitHub username, for example /profile octocat.");
-          input.reportValidity();
-          return;
-        }
-        navigate(`/profile/${username}`);
-        return;
-      }
-      if (value) navigate("/search?" + new URLSearchParams({ q: value }));
-    }}>
-      <Input icon={<Search size={15} />} name="query" type="search" defaultValue={query} required maxLength={240} onInput={event => event.currentTarget.setCustomValidity("")} aria-label="Search repositories or open a GitHub profile with /profile username" placeholder="Search repositories or type /profile username" />
-      <Button type="submit">Search</Button>
-    </form>
-    <ThemeToggle />
-  </header>;
-}
 
 type Result = GitHubRepo & { description: string | null; stargazers_count: number };
 
@@ -45,15 +15,13 @@ function SearchResults() {
   const [params, setParams] = useSearchParams();
   const query = params.get("q")?.trim() ?? "";
   const page = Math.max(1, Math.min(50, Number.parseInt(params.get("page") ?? "1", 10) || 1));
-  const analysis = params.get("analysis");
   const navigate = useNavigate();
   const [result, setResult] = useState<{items: Result[]; total_count: number} | null>(null);
   const [error, setError] = useState("");
-  const [status, setStatus] = useState("");
   const [opening, setOpening] = useState(false);
   useEffect(() => {
     const controller = new AbortController();
-    if (!query || analysis) return;
+    if (!query) return;
     async function search() {
       try {
         const args = new URLSearchParams({ q: query + " is:public", page: String(page), per_page: "20" });
@@ -67,43 +35,23 @@ function SearchResults() {
     }
     void search();
     return () => controller.abort();
-  }, [query, page, analysis]);
+  }, [query, page]);
 
-  useEffect(() => {
-    if (!analysis) return;
-    let active = true;
-    let timer: ReturnType<typeof setTimeout>;
-    async function poll(id: string) {
-      try {
-        const repo = await api.getRepo(id);
-        if (!active) return;
-        if (repo.status === "ready" || repo.stage === "preparing_sources") return navigate(`/r/${id}/graph`, { replace: true });
-        if (repo.status === "failed") throw new Error(repo.error || "Analysis failed.");
-        setStatus(repo.stage_label || "Analyzing repository…");
-        timer = setTimeout(() => void poll(id), 1000);
-      } catch (err) {
-        if (active) setError(err instanceof Error ? err.message : "Could not open repository.");
-      }
-    }
-    void poll(analysis);
-    return () => { active = false; clearTimeout(timer); };
-  }, [analysis, navigate]);
   async function open(repo: Result) {
     setOpening(true); setError("");
     try {
       const {user} = await api.session();
       const imported = await api.importGithub(repo.html_url, !!user);
-      setParams({q: query, page: String(page), analysis: imported.id});
+      void navigate(`/?import=${imported.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not import repository.");
     } finally { setOpening(false); }
   }
   return <main className="mx-auto max-w-3xl p-5">
     <Button variant="accent" className="-ml-3 mb-4" onClick={() => navigate("/")}><ArrowLeft size={14} /> Unfold home</Button>
-    <h1 className="mb-4 text-xl font-semibold">{analysis ? "Opening architecture" : "Public GitHub repositories"}</h1>
+    <h1 className="mb-4 text-xl font-semibold">Public GitHub repositories</h1>
     {error && <p role="alert" className="mb-4 text-danger">{error}</p>}
-    {analysis ? <><p role="status">{!error && (status || "Fetching repository…")}</p><Button className="mt-4" onClick={() => setParams({q: query,page:String(page)})}>Back to results</Button></> :
-      !result ? <p role="status">{!error && (query ? "Searching GitHub…" : "Enter a repository name, owner, or keyword above.")}</p> :
+    {!result ? <p role="status">{!error && (query ? "Searching GitHub…" : "Enter a repository name, owner, or keyword above.")}</p> :
       <>{!result.items.length && <p>No public repositories matched your search.</p>}
         <ul className="divide-y divide-border">{result.items.map(repo => <li key={repo.id} className="py-3">
           <button disabled={opening} onClick={() => void open(repo)} className="break-all text-left font-semibold text-accent hover:underline">{repo.full_name}</button>

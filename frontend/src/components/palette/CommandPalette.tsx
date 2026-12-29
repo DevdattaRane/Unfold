@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useTheme } from "../../context/ThemeContext";
 import { api } from "../../services/api";
 import { cached, projectKeyFor } from "../../services/projectCache";
+import { githubFileUrl } from "../../services/repository";
 import { useAppStore } from "../../store/useAppStore";
 import type { FileRecord, GraphPayload, Repository } from "../../types";
 import { usePanelStore } from "../../workspace/usePanelStore";
@@ -82,6 +83,7 @@ function Palette({ initial, repo, onToggleFiles }: { initial: string; repo: Repo
     const action = (text: string, run: Entry["run"], note?: string): Entry => ({ key: `action:${text}`, text, note, run });
     const go = (to: string) => () => void navigate(to);
     const current = files?.find((item) => item.id === fileId);
+    const github = current ? githubFileUrl(repo, current.path) : null;
     const actions = [
       ...(repo && current ? [
         action("Open source", () => file.openSource(current.id), current.name),
@@ -89,6 +91,7 @@ function Palette({ initial, repo, onToggleFiles }: { initial: string; repo: Repo
         action("Focus in graph", () => file.focus(current.id), current.name),
         action("Show impact", () => file.showImpact(current.id), current.name),
         action("Trace from this file", () => file.traceFrom(current.id), current.name),
+        ...(github ? [action("Open on GitHub", () => void window.open(github, "_blank", "noopener"), current.name)] : []),
       ] : []),
       ...(repo ? [
         action("Go to graph", go(`/r/${repo.id}/graph`)),
@@ -104,7 +107,7 @@ function Palette({ initial, repo, onToggleFiles }: { initial: string; repo: Repo
       action("Light theme", () => setPreference("light")),
       action("Dark theme", () => setPreference("dark")),
       action("System theme", () => setPreference("system")),
-      action("Add a repository", go("/import")),
+      action("Add a repository", go("/")),
       action("All repositories", go("/repositories")),
       action("Search GitHub", go("/search")),
     ];

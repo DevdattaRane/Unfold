@@ -1,224 +1,292 @@
-import { useEffect, useState } from "react";
-import { ArrowRight, Boxes, FileCode2, GitBranch, Languages } from "lucide-react";
-import { useNavigate, useParams } from "react-router-dom";
-import { api } from "../services/api";
-import type { AnalysisOverview, FileRecord } from "../types";
+import { ArrowRight, BookOpen, Folder, Network } from "lucide-react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { useFileActions } from "../components/graph/useFileActions";
 import { LoadingSkeleton } from "../components/layout/LoadingSkeleton";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
+import { buttonClass } from "../components/ui/buttonClass";
+import { IconButton } from "../components/ui/IconButton";
 import { ErrorState } from "../components/ui/states";
+import { api } from "../services/api";
+import { cached, projectKeyFor } from "../services/projectCache";
+import { ago, fullName, githubUrl, revisionOf, sourceOf } from "../services/repository";
+import { useAppStore } from "../store/useAppStore";
+import type { AnalysisOverview, FileRecord, GraphPayload, Repository } from "../types";
+
+const LANGUAGE_COLORS = ["var(--accent)", "var(--file-page)", "var(--file-api)", "var(--file-config)", "var(--file-data)", "var(--file-other)"];
+const SKIPPED: Record<string, string> = {
+  ignored: "in folders such as node_modules, dist or .git",
+  unsupported: "images, lock files and other files that are not source text",
+  large: "over the size limit",
+  secret: "that may hold passwords or keys",
+};
+const plural = (count: number, word: string) => `${count.toLocaleString("en")} ${word}${count === 1 ? "" : "s"}`;
+
+interface Loaded {
+  projectKey: string;
+  analysis: AnalysisOverview;
+  files: FileRecord[];
+  folders: GraphPayload;
+}
 
 export function DashboardPage() {
   const { repoId = "" } = useParams();
-  const navigate = useNavigate();
-  const [analysis, setAnalysis] = useState<AnalysisOverview | null>(null);
-  const [files, setFiles] = useState<FileRecord[]>([]);
-  const [summary, setSummary] = useState("");
-  const [loading, setLoading] = useState(true);
-  const [busy, setBusy] = useState(false);
+  const repo = useAppStore((state) => (state.repo?.id === repoId ? state.repo : null));
+  const version = repo?.graph_version;
+  const known = Boolean(repo);
+  const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState("");
+  const key = projectKeyFor(repoId, version);
 
   useEffect(() => {
+    if (!known) return;
     let active = true;
-    Promise.all([api.analysis(repoId), api.files(repoId)])
-      .then(([overview, result]) => {
-        if (!active) return;
-        setAnalysis(overview);
-        setFiles(result.files);
-        setSummary(overview.repo_summary || "");
-      })
-      .catch((reason: unknown) => {
-        if (active) setError(reason instanceof Error ? reason.message : "Could not load repository analysis.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [repoId]);
+    Promise.all([api.analysis(repoId), cached(key, "tree", () => api.files(repoId)), cached(key, "overview", () => api.graph(repoId, "overview"))])
+      .then(([analysis, { files }, folders]) => { if (active) setLoaded({ projectKey: key, analysis, files, folders }); })
+      .catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : "Could not load repository analysis."); });
+    return () => { active = false; };
+  }, [repoId, key, known]);
 
-  async function generateSummary() {
-    const previous = summary;
-    setBusy(true);
-    setError("");
-    try {
-      await api.summarizeRepo(repoId, Boolean(previous), setSummary);
-    } catch (reason) {
-      setSummary(previous);
-      setError(reason instanceof Error ? reason.message : "Could not generate repository summary.");
-    } finally {
-      setBusy(false);
-    }
-  }
+  if (error) return <ErrorState message={error} action={<Button onClick={() => window.location.reload()}>Try again</Button>} />;
+  if (!repo || loaded?.projectKey !== key) return <div className="grid h-full place-items-center bg-bg p-6"><LoadingSkeleton label="Loading repository analysis" /></div>;
+  return <Overview key={key} repo={repo} {...loaded} />;
+}
 
-  if (loading) return <div className="grid h-full place-items-center bg-bg p-6"><LoadingSkeleton label="Loading repository analysis" /></div>;
-  if (!analysis) return <ErrorState message={error || "No analysis is available."} action={<Button onClick={() => window.location.reload()}>Try again</Button>} />;
-
-  const mostConnected = [...files].sort((a, b) => b.rank - a.rank).slice(0, 5);
-  const largest = [...files].sort((a, b) => b.lines_of_code - a.lines_of_code).slice(0, 5);
-  const moduleCount = Object.keys(analysis.categories).length;
-  const cards = [
-    { label: "Repository files", value: analysis.file_count, icon: <FileCode2 size={15} /> },
-    { label: "Analyzed files", value: files.filter((file) => file.analyzed).length, icon: <Boxes size={15} /> },
-    { label: "Internal dependencies", value: analysis.stats.edgeCount, icon: <GitBranch size={15} /> },
-    { label: "Languages", value: Object.keys(analysis.languages).length, icon: <Languages size={15} /> },
-  ];
+function Overview({ repo, analysis, files, folders, projectKey }: Loaded & { repo: Repository }) {
+  const url = githubUrl(repo);
+  const byId = useMemo(() => new Map(files.map((file) => [file.id, file])), [files]);
+  const byPath = useMemo(() => new Map(files.map((file) => [file.path, file])), [files]);
+  const readme = files.find((file) => !file.path.includes("/") && /^readme\./i.test(file.name));
+  // First what a script really starts, then the files that pull in the most.
+  const entries = analysis.entry_points
+    .flatMap((entry) => ({ entry, file: byId.get(entry.file_id) }))
+    .sort((a, b) => Number(b.entry.confidence === "confirmed") - Number(a.entry.confidence === "confirmed") || (b.file?.out_degree ?? 0) - (a.file?.out_degree ?? 0));
+  const connected = files.filter((file) => file.in_degree).sort((a, b) => b.in_degree - a.in_degree || b.out_degree - a.out_degree).slice(0, 8);
+  const largest = files.filter((file) => file.analyzed).sort((a, b) => b.lines_of_code - a.lines_of_code).slice(0, 8);
+  const technologies = [...analysis.frameworks, ...analysis.libraries];
 
   return (
-    <div className="h-full overflow-auto bg-bg px-5 py-5">
-      <div className="@container mx-auto max-w-6xl space-y-5">
-        <div data-guide-target="dashboard-intro" className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-semibold text-text">Architecture at a glance</h1>
-            <p className="mt-1 text-[13px] text-secondary">
-              Static analysis identifies files and imports; runtime behavior is not inferred.
-            </p>
+    <div className="relative h-full overflow-auto bg-bg px-5 py-6">
+      <div className="@container mx-auto max-w-5xl space-y-6 text-[13px]">
+        <header data-guide-target="dashboard-intro">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="min-w-0">
+              <h1 className="break-all text-xl font-semibold text-text">{fullName(repo)}</h1>
+              <p className="mt-0.5 text-secondary">
+                {url ? <a href={repo.commit ? `${url}/tree/${repo.commit}` : url} target="_blank" rel="noreferrer" className="text-accent hover:underline">{revisionOf(repo)}</a> : revisionOf(repo)}
+                {" · "}{repo.analyzed_at ? `analyzed ${ago(repo.analyzed_at)}` : `added ${ago(repo.created_at)}`}
+              </p>
+            </div>
+            <Link to={`/r/${repo.id}/graph`} className={buttonClass("primary")}>Explore graph <ArrowRight size={14} /></Link>
           </div>
-          <Button variant="primary" onClick={() => navigate(`/r/${repoId}/graph`)}>
-            Explore graph <ArrowRight size={14} />
-          </Button>
-        </div>
-
-        <div className="grid gap-4 @3xl:grid-cols-2">
-          <section className="rounded-card border border-border bg-surface p-4">
-            <h2 className="mb-3 text-[13px] font-semibold text-text">Detected technologies</h2>
-            <div className="flex flex-wrap gap-2">
-              {analysis.frameworks.concat(analysis.libraries).slice(0, 18).length ? (
-                analysis.frameworks.concat(analysis.libraries).slice(0, 18).map((technology) => (
-                  <Badge key={technology}>{technology}</Badge>
-                ))
-              ) : <p className="text-[13px] text-secondary">No framework or library signals were detected.</p>}
-            </div>
-          </section>
-          <section className="rounded-card border border-border bg-surface p-4">
-            <h2 className="mb-3 text-[13px] font-semibold text-text">Likely application entry points</h2>
-            {analysis.entry_points.length ? (
-              <div className="space-y-2">
-                {analysis.entry_points.map((entry) => (
-                  <div key={entry.file_id} className="flex flex-wrap items-center justify-between gap-2 text-[12px]">
-                    <span className="font-mono text-accent">{entry.path}</span>
-                    <span className="text-secondary">{entry.confidence} · {entry.reason}</span>
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <div className="rounded-control bg-surface-raised px-3 py-2.5 text-[13px] text-secondary">
-                No likely entry point was detected. Explore the file graph to identify the modules with the most connections.
-              </div>
-            )}
-          </section>
-        </div>
-
-        <div data-guide-target="dashboard-stats" className="grid gap-3 @lg:grid-cols-2 @4xl:grid-cols-4">
-          {cards.map((card) => (
-            <div key={card.label} className="rounded-card border border-border bg-surface p-4">
-              <div className="flex items-center gap-2 text-[12px] text-secondary">{card.icon}{card.label}</div>
-              <div className="mt-2 text-2xl font-semibold tabular-nums text-text">{card.value}</div>
-            </div>
-          ))}
-        </div>
-
-        <div data-guide-target="dashboard-insights" className="grid gap-4 @4xl:grid-cols-3">
-          <section className="rounded-card border border-border bg-surface p-4 @4xl:col-span-2">
-            <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-[13px] font-semibold text-text">Architecture summary</h2>
-              {summary ? (
-                <Button variant="accent" size="sm" onClick={generateSummary} disabled={busy}>
-                  {busy ? "Generating…" : "Refresh with Gemma"}
-                </Button>
-              ) : null}
-            </div>
-            {summary ? (
-              <p className="whitespace-pre-wrap text-[14px] leading-6 text-secondary">{summary}</p>
-            ) : (
-              <div className="rounded-control bg-surface-raised p-3">
-                <p className="text-[13px] leading-5 text-secondary">
-                  {analysis.frameworks.length
-                    ? `Detected technologies include ${analysis.frameworks.join(", ")}. Generate a repository-specific overview with hosted Gemma.`
-                    : "Generate a repository-specific architecture overview with hosted Gemma."}
-                </p>
-                <Button onClick={generateSummary} disabled={busy} className="mt-3">
-                  {busy ? "Generating…" : "Generate with Gemma"}
-                </Button>
-              </div>
-            )}
-            {error ? <p role="alert" className="mt-2 text-[12px] text-danger">{error}</p> : null}
-          </section>
-          <section className="rounded-card border border-border bg-surface p-4">
-            <h2 className="mb-3 text-[13px] font-semibold text-text">Languages</h2>
-            {Object.entries(analysis.languages).length ? (
-              <div>
-                {(() => {
-                  const languages = Object.entries(analysis.languages).sort((a, b) => b[1] - a[1]);
-                  const total = languages.reduce((sum, [, count]) => sum + count, 0);
-                  const colors = ["var(--accent)", "var(--file-page)", "var(--file-api)", "var(--file-config)", "var(--file-data)", "var(--file-other)"];
-                  return (
-                    <>
-                      <div className="mb-4 flex h-2.5 overflow-hidden rounded-pill bg-surface-raised" aria-label="Language proportions">
-                        {languages.map(([language, count], index) => (
-                          <span key={language} style={{ width: `${total ? count / total * 100 : 0}%`, backgroundColor: colors[index % colors.length] }} title={`${language}: ${count} files`} />
-                        ))}
-                      </div>
-                      <ul className="space-y-2">
-                        {languages.map(([language, count], index) => (
-                          <li key={language} className="flex items-center justify-between text-[12px]">
-                            <span className="flex items-center gap-2 text-secondary">
-                              <span className="h-2 w-2 rounded-pill" style={{ backgroundColor: colors[index % colors.length] }} />
-                              {language}
-                            </span>
-                            <span className="text-secondary">{count} files · {total ? Math.round(count / total * 100) : 0}%</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </>
-                  );
-                })()}
-              </div>
-            ) : <p className="text-[13px] text-secondary">No supported source languages found.</p>}
-            <p className="mt-4 border-t border-border pt-3 text-[12px] text-muted">
-              {moduleCount} file categories · graph density {analysis.stats.density.toFixed(3)}
+          {analysis.description ? (
+            <p className="mt-3 max-w-3xl text-[15px] leading-6 text-text">
+              {analysis.description.text} <Source path={analysis.description.path} files={byPath} />
             </p>
-          </section>
+          ) : <p className="mt-3 text-secondary">This project has no README text or package description that says what it is.</p>}
+        </header>
+
+        <Section title="Where to start" note="Found by file names, start scripts and main blocks. A likely entry point is a good guess, not a fact." target="dashboard-start">
+          <ul className="divide-y divide-border">
+            {readme ? <FileRow file={readme} note="What the authors say about the project" icon={<BookOpen size={14} />} /> : null}
+            {entries.map(({ entry, file }) => file ? (
+              <FileRow key={entry.file_id} file={file} note={entry.reason} badge={entry.confidence === "confirmed" ? <Badge tone="success">Confirmed entry</Badge> : <Badge>Likely entry</Badge>} />
+            ) : null)}
+          </ul>
+          {!entries.length ? <p className="py-2 text-secondary">No entry point was found. The files that others use most, below, are a good place to start.</p> : null}
+        </Section>
+
+        <div data-guide-target="dashboard-insights" className="grid items-start gap-6 @3xl:grid-cols-2">
+          <Folders repo={repo} graph={folders} projectKey={projectKey} />
+          <Section title="Technologies" note="From the packages that the project lists.">
+            {technologies.length ? (
+              <ul className="divide-y divide-border">
+                {technologies.map((name) => (
+                  <li key={name} className="flex flex-wrap items-baseline justify-between gap-x-3 py-1.5">
+                    <span className="text-text">{name}</span>
+                    <span className="flex min-w-0 flex-wrap gap-x-3">{analysis.technology_files?.[name]?.slice(0, 3).map((path) => <Source key={path} path={path} files={byPath} />)}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : <p className="py-2 text-secondary">None of the frameworks and libraries that Unfold knows are listed.</p>}
+          </Section>
+          <Section title="Files that others use most" note="A change here can reach many other files.">
+            <ul className="divide-y divide-border">
+              {connected.map((file) => <FileRow key={file.id} file={file} note={`Used by ${plural(file.in_degree, "file")} · imports ${file.out_degree}`} />)}
+            </ul>
+            {!connected.length ? <p className="py-2 text-secondary">No file imports another one.</p> : null}
+          </Section>
+          <Section title="Largest source files" note="Lines with text. Large is not the same as bad.">
+            <ul className="divide-y divide-border">
+              {largest.map((file) => <FileRow key={file.id} file={file} note={plural(file.lines_of_code, "line")} />)}
+            </ul>
+            {!largest.length ? <p className="py-2 text-secondary">No Python, JavaScript or TypeScript files.</p> : null}
+          </Section>
         </div>
 
-        <div className="grid gap-4 @3xl:grid-cols-2">
-          <FileList title="Most connected files" files={mostConnected} metric={(file) => `connectivity ${file.rank}`} />
-          <FileList title="Largest source files" files={largest} metric={(file) => `${file.lines_of_code} LOC`} getValue={(file) => file.lines_of_code} />
-        </div>
+        <Limits repo={repo} files={files} skipped={analysis.skipped} />
+        <Statistics analysis={analysis} />
+        <AiExplanation repoId={repo.id} saved={analysis.repo_summary ?? ""} />
       </div>
     </div>
   );
 }
 
-function FileList({
-  title,
-  files,
-  metric = (file) => `rank ${file.rank}`,
-  getValue = (file) => file.rank,
-}: {
-  title: string;
-  files: FileRecord[];
-  metric?: (file: FileRecord) => string;
-  getValue?: (file: FileRecord) => number;
-}) {
-  const maxValue = Math.max(1, ...files.map(getValue));
+function Section({ title, note, target, children }: { title: string; note?: string; target?: string; children: ReactNode }) {
   return (
-    <section className="rounded-card border border-border bg-surface p-4">
-      <h2 className="mb-3 text-[13px] font-semibold text-text">{title}</h2>
-      {files.length ? (
-        <div className="space-y-2">
-          {files.map((file) => (
-            <div key={file.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1 text-[12px]">
-              <span className="truncate font-mono text-secondary" title={file.path}>{file.path}</span>
-              <span className="shrink-0 text-muted" title={title === "Most connected files" ? "Higher connectivity rank means this file is more connected in the dependency graph" : undefined}>{metric(file)}</span>
-              <div className="col-span-2 h-1 overflow-hidden rounded-pill bg-surface-raised">
-                <div className="h-full rounded-pill bg-accent" style={{ width: `${Math.min(100, getValue(file) / maxValue * 100)}%` }} />
-              </div>
-            </div>
-          ))}
-        </div>
-      ) : <p className="text-[13px] text-secondary">No source files found.</p>}
+    <section data-guide-target={target} className="min-w-0 rounded-card border border-border bg-surface px-4 py-3">
+      <h2 className="text-[14px] font-semibold text-text">{title}</h2>
+      {note ? <p className="mb-1 text-[12px] text-secondary">{note}</p> : null}
+      {children}
     </section>
+  );
+}
+
+function FileRow({ file, note, icon, badge }: { file: FileRecord; note: string; icon?: ReactNode; badge?: ReactNode }) {
+  const { openSource, focus } = useFileActions();
+  return (
+    <li className="flex items-center gap-2 py-1">
+      <button type="button" title={`Open ${file.path}`} onClick={() => openSource(file.id)} className="-mx-1 min-w-0 flex-1 cursor-pointer rounded-control px-1 py-0.5 text-left hover:bg-surface-hover">
+        <span className="flex items-center gap-1.5 font-mono text-[12px] text-accent">{icon}<span className="min-w-0 break-all">{file.path}</span></span>
+        <span className="text-[12px] text-secondary">{note}</span>
+      </button>
+      {badge}
+      {file.in_degree + file.out_degree ? <IconButton label={`Show the connections of ${file.name}`} onClick={() => focus(file.id)}><Network size={14} /></IconButton> : null}
+    </li>
+  );
+}
+
+/** The file that proves a statement. */
+function Source({ path, files }: { path: string; files: Map<string, FileRecord> }) {
+  const { openSource } = useFileActions();
+  const file = files.get(path);
+  return file ? <button type="button" onClick={() => openSource(file.id)} className="cursor-pointer break-all text-left font-mono text-[12px] text-accent hover:underline">{path}</button> : null;
+}
+
+function Folders({ repo, graph, projectKey }: { repo: Repository; graph: GraphPayload; projectKey: string }) {
+  const navigate = useNavigate();
+  const setMapPlace = useAppStore((state) => state.setMapPlace);
+  const setPalette = useAppStore((state) => state.setPalette);
+  const [all, setAll] = useState(false);
+  const names = new Map(graph.nodes.map((node) => [node.id, node.data.name]));
+  const folders = [...graph.nodes].sort((a, b) => (b.data.fileIds?.length ?? 0) - (a.data.fileIds?.length ?? 0));
+  return (
+    <Section title="Main parts" note="The folders at the top of the project and what they import from each other.">
+      <ul className="divide-y divide-border">
+        {(all ? folders : folders.slice(0, 8)).map((node) => {
+          const uses = [...new Set(graph.edges.filter((edge) => edge.source === node.id).map((edge) => names.get(edge.target)))];
+          return (
+            <li key={node.id}>
+              <button
+                type="button"
+                onClick={() => {
+                  // Very large projects have a package map in place of the folder view, so there the files are listed by search.
+                  if (repo.analyzed_files > 500 && node.data.path !== "/") return setPalette(`${node.data.path}/`);
+                  setMapPlace({ projectKey, group: repo.analyzed_files > 500 ? "" : node.id, steps: [] });
+                  void navigate(`/r/${repo.id}/graph?view=overview`);
+                }}
+                className="flex w-full cursor-pointer items-start gap-2 rounded-control py-1.5 text-left hover:bg-surface-hover"
+              >
+                <Folder size={14} className="mt-0.5 shrink-0 text-muted" />
+                <span className="min-w-0 flex-1">
+                  <span className="break-all text-text">{node.data.path === "/" ? "Files at the top" : node.data.name}</span>
+                  {uses.length ? <span className="block text-[12px] text-secondary">Imports from {uses.slice(0, 4).join(", ")}{uses.length > 4 ? ` and ${uses.length - 4} more` : ""}</span> : null}
+                </span>
+                <span className="shrink-0 text-[12px] tabular-nums text-secondary">{plural(node.data.fileIds?.length ?? 0, "file")}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      {folders.length > 8 ? <Button variant="accent" size="sm" className="-ml-2" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${folders.length}`}</Button> : null}
+    </Section>
+  );
+}
+
+function Limits({ repo, files, skipped }: { repo: Repository; files: FileRecord[]; skipped?: Record<string, number> | null }) {
+  const analyzed = files.filter((file) => file.analyzed && !file.parse_error);
+  const broken = files.filter((file) => file.parse_error);
+  const unresolved = files.filter((file) => file.unresolved_dependencies.length);
+  const kinds = new Map<string, number>();
+  for (const file of files) if (!file.analyzed) kinds.set(file.extension || file.name, (kinds.get(file.extension || file.name) ?? 0) + 1);
+  const listed = [...kinds].sort((a, b) => b[1] - a[1]);
+  return (
+    <Section title="What Unfold understood, and what not">
+      <ul className="mt-1 list-disc space-y-1 pl-4 text-secondary marker:text-muted">
+        <li><span className="text-text">{analyzed.length} of {files.length} files</span> were read for imports.</li>
+        {listed.length ? <li>{plural(files.length - analyzed.length - broken.length, "file")} can be read but {files.length - analyzed.length - broken.length === 1 ? "is" : "are"} not analyzed: {listed.slice(0, 6).map(([kind, count]) => `${count} ${kind}`).join(", ")}{listed.length > 6 ? " and others" : ""}.</li> : null}
+        {repo.warning ? <li className="text-warning">{repo.warning}</li> : null}
+        {skipped && Object.keys(skipped).length ? (
+          <li>Left out during import: {Object.entries(skipped).map(([reason, count]) => `${count.toLocaleString("en")} ${SKIPPED[reason] ?? reason}`).join("; ")}.</li>
+        ) : skipped === null && sourceOf(repo) !== "sample" ? <li>Files left out during import were not counted for this older project.</li> : null}
+        {broken.length ? <li>These files could not be parsed, so their connections are missing:<Few files={broken} note={(file) => file.parse_error ?? ""} /></li> : null}
+        {unresolved.length ? <li>These files import something that was not found in the project:<Few files={unresolved} note={(file) => file.unresolved_dependencies.join(", ")} /></li> : null}
+        <li>The code was read, not run. Connections made only while the program runs, such as imports by a computed name, are not shown.</li>
+      </ul>
+    </Section>
+  );
+}
+
+function Few({ files, note }: { files: FileRecord[]; note: (file: FileRecord) => string }) {
+  const [all, setAll] = useState(false);
+  return (
+    <>
+      <ul className="mt-1 divide-y divide-border">{(all ? files : files.slice(0, 5)).map((file) => <FileRow key={file.id} file={file} note={note(file)} />)}</ul>
+      {files.length > 5 ? <Button variant="accent" size="sm" className="-ml-2" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${files.length}`}</Button> : null}
+    </>
+  );
+}
+
+function Statistics({ analysis }: { analysis: AnalysisOverview }) {
+  const languages = Object.entries(analysis.languages).sort((a, b) => b[1] - a[1]);
+  const total = languages.reduce((sum, [, count]) => sum + count, 0);
+  const color = (index: number) => LANGUAGE_COLORS[Math.min(index, LANGUAGE_COLORS.length - 1)];
+  return (
+    <section data-guide-target="dashboard-stats" className="border-t border-border pt-4 text-[12px] text-secondary">
+      <h2 className="sr-only">Numbers</h2>
+      <p>{plural(analysis.file_count, "file")} · {plural(analysis.stats.edgeCount, "connection")} between them · {plural(languages.length, "language")}</p>
+      {total ? (
+        <>
+          <div aria-hidden="true" className="mt-3 flex h-1.5 max-w-xl overflow-hidden rounded-pill bg-surface-raised">
+            {languages.map(([language, count], index) => <span key={language} style={{ width: `${count / total * 100}%`, backgroundColor: color(index) }} />)}
+          </div>
+          <ul aria-label="Languages by number of files" className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+            {languages.map(([language, count], index) => (
+              <li key={language} className="flex items-center gap-1.5"><span className="size-2 rounded-pill" style={{ backgroundColor: color(index) }} />{language} {Math.round(count / total * 100)}%</li>
+            ))}
+            <li>by number of files</li>
+          </ul>
+        </>
+      ) : null}
+    </section>
+  );
+}
+
+function AiExplanation({ repoId, saved }: { repoId: string; saved: string }) {
+  const [text, setText] = useState(saved);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+
+  async function generate() {
+    const previous = text;
+    setBusy(true);
+    setError("");
+    try {
+      await api.summarizeRepo(repoId, Boolean(previous), setText);
+    } catch (reason) {
+      setText(previous);
+      setError(reason instanceof Error ? reason.message : "Could not write the explanation.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Section title="Explanation by AI" note="Optional. Everything above comes from the code itself. This text is written by AI from the analysis and can be wrong.">
+      {text ? <p className="mt-2 whitespace-pre-wrap text-[14px] leading-6 text-text">{text}</p> : null}
+      {error ? <p role="alert" className="mt-2 text-danger">{error}</p> : null}
+      <Button className="mt-2" onClick={generate} disabled={busy}>{busy ? "Writing…" : text ? "Write again" : "Explain this project"}</Button>
+    </Section>
   );
 }

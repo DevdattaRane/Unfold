@@ -39,7 +39,8 @@ async def run_job(job, *args) -> None:
     await run_sync(job, *args, limiter=_job_limiter)
 
 
-def create_repository(name: str, extract_dir: Path, owner: str = "local", repo_id: str | None = None, account_id: str | None = None, guest_id: str | None = None) -> dict[str, Any]:
+def create_repository(name: str, extract_dir: Path, owner: str = "local", repo_id: str | None = None, account_id: str | None = None, guest_id: str | None = None, **details: Any) -> dict[str, Any]:
+    """details: source, source_url, ref, commit and skipped, as far as they are known."""
     repo = {
         "id": repo_id or new_id(),
         "name": name,
@@ -60,6 +61,7 @@ def create_repository(name: str, extract_dir: Path, owner: str = "local", repo_i
         "analyzed_files": 0,
         "language": None,
         "warning": None,
+        **details,
     }
     store.create(repo)
     return repo
@@ -123,6 +125,7 @@ def run_analysis(repo_id: str) -> None:
                 analyzed_files=sum(1 for file in analysis["files"] if file.get("analyzed")),
                 language=primary,
                 warning=warning,
+                analyzed_at=datetime.now(timezone.utc).isoformat(),
                 source_shards=source_shards,
             )
             obsolete_shards = previous_shards - set(source_shards.values())

@@ -397,6 +397,7 @@ class RepositoryStore:
             "analyzed_files": repo.get("analyzed_files", 0),
             "warning": repo.get("warning"),
             "saved": bool(repo.get("saved")),
+            **{key: repo.get(key) for key in _ORIGIN_FIELDS},
         }
 
 
@@ -405,6 +406,9 @@ def _jsonb(value: Any):
 
     return Jsonb(value)
 
+
+# Where a project comes from. Projects added before these were stored have none of them.
+_ORIGIN_FIELDS = ("source", "source_url", "ref", "commit", "analyzed_at")
 
 # Jobs report every step. After this long without one, the server that ran the job is gone.
 _STALE = "(r.status NOT IN ('ready', 'failed') AND j.updated_at < now() - interval '30 minutes')"
@@ -420,7 +424,8 @@ _PUBLIC_QUERY = f"""
                        COALESCE((m.data->>'analyzed_files')::integer, 0) AS analyzed_files,
                        m.data->>'warning' AS warning,
                        COALESCE((m.data->>'saved')::boolean, false) AS saved,
-                       m.data->>'graph_version'
+                       m.data->>'graph_version',
+                       {", ".join(f"m.data->>'{key}'" for key in _ORIGIN_FIELDS)}
                 FROM repositories r
                 JOIN repository_metadata m ON m.repository_id = r.id
                 LEFT JOIN processing_jobs j ON j.id = r.current_job_id
@@ -440,6 +445,7 @@ _PUBLIC_COLUMNS = (
     "warning",
     "saved",
     "graph_version",
+    *_ORIGIN_FIELDS,
 )
 
 

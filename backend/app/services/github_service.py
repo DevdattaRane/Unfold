@@ -9,6 +9,7 @@ import ssl
 import tempfile
 import urllib.error
 import urllib.request
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import quote, unquote, urlsplit
@@ -24,7 +25,7 @@ from app.analyzers.scanner import (
 )
 from app.config import settings
 from app.services.analysis_service import RepositoryDeleted, report_progress, run_analysis
-from app.services.zip_service import extract_zip
+from app.services.zip_service import archive_commit, extract_zip
 from app.store import store
 from app.utils.filesystem import remove_tree
 from app.utils.secrets import is_secret_file
@@ -33,6 +34,8 @@ from app.utils.secrets import is_secret_file
 logger = logging.getLogger(__name__)
 OWNER_PATTERN = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$")
 REPOSITORY_PATTERN = re.compile(r"^[A-Za-z0-9_.-]{1,100}$")
+# What Git allows in the name of a branch or tag, or the letters and digits of a commit.
+REF_PATTERN = re.compile(r"^(?![-/.])(?!.*(\.\.|//|@\{))[^\s~^:?*\[\\\x00-\x1f\x7f]+(?<![/.])$")
 SUPPORTED_EXTENSIONS = SOURCE_EXTS | {".mjs", ".cjs"}
 
 
@@ -47,13 +50,22 @@ class GitHubRepositoryTarget:
     ref_path: tuple[str, ...] = ()
 
 
-def parse_github_url(value: str) -> GitHubRepositoryTarget:
+def parse_github_url(value: str, ref: str = "") -> GitHubRepositoryTarget:
+    """ref: a branch, tag or commit that was chosen outside the link."""
+    value, ref = value.strip(), ref.strip()
+    if "://" not in value:
+        # People paste "github.com/owner/repository", "owner/repository" and the SSH address too.
+        value = value.removeprefix("git@github.com:")
+        value = "https://" + value if re.match(r"(www\.)?github\.com/", value, re.I) else "https://github.com/" + value
     try:
-        parsed = urlsplit(value.strip())
+        parsed = urlsplit(value)
+        host = (parsed.hostname or "").removeprefix("www.")
+        if host and host != "github.com" and "." in host:
+            raise HTTPException(400, "Only GitHub repositories can be imported by link. For other sites, download the project as a ZIP and upload it.")
         parts = [unquote(part) for part in parsed.path.split("/") if part]
         if (
-            parsed.scheme != "https"
-            or parsed.hostname != "github.com"
+            parsed.scheme not in {"https", "http"}
+            or host != "github.com"
             or parsed.username
             or parsed.password
             or parsed.port
@@ -77,6 +89,12 @@ def parse_github_url(value: str) -> GitHubRepositoryTarget:
             ref_path = tuple(route[1:])
             if any(part in {"", ".", ".."} for part in ref_path):
                 raise ValueError
+        if ref:
+            if ref_path:
+                raise HTTPException(400, "The link already names a branch or file. Remove it from the link, or leave the branch field empty.")
+            if not REF_PATTERN.fullmatch(ref):
+                raise HTTPException(400, "This is not a valid name for a branch, tag or commit.")
+            ref_path = (ref,)
         return GitHubRepositoryTarget(owner, repository, ref_path)
     except ValueError as exc:
         raise HTTPException(
@@ -128,12 +146,20 @@ def import_github_repository(
         with tempfile.SpooledTemporaryFile(max_size=1024 * 1024, mode="w+b") as archive:
             _download_archive(owner, repository, ref, archive, token)
             archive.seek(0)
-            report_progress(repository_id, stage="extracting")
+            report_progress(
+                repository_id,
+                stage="extracting",
+                source_url=f"https://github.com/{owner}/{repository}",
+                ref=None if ref == "HEAD" else ref,
+                commit=archive_commit(archive),
+            )
+            skipped: Counter[str] = Counter()
             phase = "archive extraction"
             try:
                 extract_zip(
                     UploadFile(filename=f"{repository}.zip", file=archive),
                     extract_dir,
+                    skipped,
                 )
             except HTTPException as exc:
                 logger.warning(
@@ -171,7 +197,7 @@ def import_github_repository(
             remove_tree(extract_dir.parent)
             return
 
-        report_progress(repository_id, status="analyzing", stage="scanning", error=None)
+        report_progress(repository_id, status="analyzing", stage="scanning", error=None, skipped=dict(skipped))
         phase = "static analysis and graph generation"
         run_analysis(repository_id)
         result = store.get(repository_id)
@@ -226,7 +252,7 @@ def _resolve_ref(owner: str, repository: str, ref_path: tuple[str, ...], token: 
     _github_api_json(
         f"https://api.github.com/repos/{quote(owner)}/{quote(repository)}", **({"token": token} if token else {})
     )
-    raise GitHubImportError("The branch, tag, or commit in this GitHub URL was not found.")
+    raise GitHubImportError(f"The branch, tag or commit “{'/'.join(ref_path)}” was not found in this repository.")
 
 
 def _github_api_json(url: str, not_found_ok: bool = False, token: str = "") -> dict | None:

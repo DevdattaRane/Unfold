@@ -20,6 +20,8 @@ class ImpactRequest(BaseModel):
 
 class GitHubImportRequest(BaseModel):
     url: str = Field(min_length=1, max_length=500)
+    # A branch, tag or commit. Empty means the default branch.
+    ref: str = Field(default="", max_length=255)
 
 
 class BlobUploadRequest(BaseModel):

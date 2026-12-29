@@ -68,7 +68,7 @@ export const api = {
   githubRepos: (kind: "owned" | "starred", page: number, signal: AbortSignal) =>
     json<{ items: GitHubRepo[]; next: number | null }>(fetchApi(apiUrl(`/api/auth/github/repositories?kind=${kind}&page=${page}`), { signal })),
   health: () =>
-    json<{ gemma_configured: boolean; model: string; max_upload_mb: number; blob_upload: boolean }>(fetchApi(apiUrl("/api/health"))),
+    json<{ gemma_configured: boolean; model: string; max_upload_mb: number; max_files: number; blob_upload: boolean }>(fetchApi(apiUrl("/api/health"))),
   saveRepo: (id: string, saved: boolean) => json<{ saved: boolean }>(fetchApi(apiUrl(`/api/repositories/${id}/saved?saved=${saved}`), { method: "PUT" })),
   listRepos: () => json<Repository[]>(fetchApi(apiUrl("/api/repositories"))),
   getRepo: (id: string) => json<Repository>(fetchApi(apiUrl(`/api/repositories/${id}`))),
@@ -126,12 +126,12 @@ export const api = {
     });
   },
   loadSample: (signedIn = false) => json<Repository>(fetchApi(apiUrl("/api/repositories/sample"), { method: "POST", headers: workspaceHeaders(signedIn) })),
-  importGithub: (url: string, signedIn = false) =>
+  importGithub: (url: string, signedIn = false, ref = "") =>
     json<Repository>(
       fetchApi(apiUrl("/api/repositories/import-github"), {
         method: "POST",
         headers: { "Content-Type": "application/json", ...workspaceHeaders(signedIn) },
-        body: JSON.stringify({ url }),
+        body: JSON.stringify({ url, ref }),
       }),
     ),
   analysis: (id: string) => json<AnalysisOverview>(fetchApi(apiUrl(`/api/repositories/${id}/analysis`))),

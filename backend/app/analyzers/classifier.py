@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import re
 import tomllib
+from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
@@ -169,32 +170,40 @@ def detect_frameworks(files: list[dict], packages: list[tuple[str, Any]], root: 
     dependencies = _dependencies(files, packages, root)
     return {
         "languages": languages,
-        "frameworks": sorted(label for label, names in FRAMEWORKS.items() if names & dependencies),
-        "libraries": sorted(label for label, names in LIBRARIES.items() if names & dependencies),
+        "frameworks": sorted(label for label, names in FRAMEWORKS.items() if names & dependencies.keys()),
+        "libraries": sorted(label for label, names in LIBRARIES.items() if names & dependencies.keys()),
+        # The manifests that prove it.
+        "technology_files": {
+            label: sorted({path for name in names & dependencies.keys() for path in dependencies[name]})
+            for label, names in (FRAMEWORKS | LIBRARIES).items()
+            if names & dependencies.keys()
+        },
     }
 
 
-def _dependencies(files: list[dict], packages: list[tuple[str, Any]], root: Path | None) -> set[str]:
-    found: set[str] = set()
-    for _, package in packages:
+def _dependencies(files: list[dict], packages: list[tuple[str, Any]], root: Path | None) -> dict[str, set[str]]:
+    """Every listed package with the manifests that list it."""
+    found: dict[str, set[str]] = defaultdict(set)
+    for path, package in packages:
         for section in ("dependencies", "devDependencies", "peerDependencies"):
             listed = package.get(section) if isinstance(package, dict) else None
             if isinstance(listed, dict):
-                found.update(listed)
+                for dependency in listed:
+                    found[dependency].add(path)
 
-    requirements: list[Any] = []
     for file in files:
         name = file["name"].lower()
+        requirements: list[Any] = []
         try:
             if name.startswith("requirements") and name.endswith(".txt"):
-                requirements += read_source(file, root).splitlines()
+                requirements = read_source(file, root).splitlines()
             elif name == "pyproject.toml":
-                requirements += _pyproject_requirements(tomllib.loads(read_source(file, root)))
+                requirements = _pyproject_requirements(tomllib.loads(read_source(file, root)))
         except (OSError, ValueError, RecursionError):
             continue
-    for requirement in requirements:
-        if isinstance(requirement, str) and (match := REQUIREMENT.match(requirement)):
-            found.add(re.sub(r"[-_.]+", "-", match[1]).lower())
+        for requirement in requirements:
+            if isinstance(requirement, str) and (match := REQUIREMENT.match(requirement)):
+                found[re.sub(r"[-_.]+", "-", match[1]).lower()].add(file["path"])
     return found
 
 

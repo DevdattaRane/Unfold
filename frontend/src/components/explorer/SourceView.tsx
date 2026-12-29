@@ -5,6 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { useTheme } from "../../context/ThemeContext";
 import { api } from "../../services/api";
 import { cached } from "../../services/projectCache";
+import { githubFileUrl } from "../../services/repository";
 import { useAppStore } from "../../store/useAppStore";
 import type { FileRecord } from "../../types";
 import { FONT_SIZES, usePanelStore } from "../../workspace/usePanelStore";
@@ -12,6 +13,7 @@ import { useWorkspace } from "../../workspace/useWorkspace";
 import { useFileActions } from "../graph/useFileActions";
 import { useSymbols } from "../inspector/useSymbols";
 import { Button } from "../ui/Button";
+import { buttonClass } from "../ui/buttonClass";
 import { CopyButton } from "../ui/CopyButton";
 import { IconButton } from "../ui/IconButton";
 import { Popover } from "../ui/Popover";
@@ -111,7 +113,9 @@ export function SourceView({ repoId, projectKey, fileId }: { repoId: string; pro
 
 function SourceHeader({ repoId, projectKey, file, editor }: { repoId: string; projectKey: string; file: FileRecord | null; editor: CodeEditor | null }) {
   const navigate = useNavigate();
-  const { full, show } = useWorkspace();
+  const { full, line, show } = useWorkspace();
+  const repo = useAppStore((state) => (state.repo?.id === repoId ? state.repo : null));
+  const github = file ? githubFileUrl(repo, file.path, line) : null;
   const { fontSize, wrapLines, set } = usePanelStore();
   const setPalette = useAppStore((state) => state.setPalette);
   const actions = useFileActions();
@@ -167,6 +171,7 @@ function SourceHeader({ repoId, projectKey, file, editor }: { repoId: string; pr
               <Button variant="ghost" size="sm" className={item} data-close onClick={() => actions.inGraph({ fileId: file.id, full: false })}>Show in graph</Button>
               <Button variant="ghost" size="sm" className={item} data-close onClick={() => show({ panel: "details", section: "relations" })}>Show connections</Button>
               <Button variant="ghost" size="sm" className={item} data-close onClick={() => actions.showImpact(file.id)}>Show impact</Button>
+              {github ? <a href={github} target="_blank" rel="noreferrer" data-close className={`${buttonClass("ghost", "sm")} ${item}`}>Open on GitHub</a> : null}
               <hr className="my-1 border-border" />
               <label className="flex h-7 cursor-pointer items-center justify-between gap-2 rounded-control px-2 hover:bg-surface-hover">
                 Wrap long lines

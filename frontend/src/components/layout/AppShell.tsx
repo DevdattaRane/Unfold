@@ -33,7 +33,7 @@ export function AppShell() {
   const { fileId, panel, full, focus, section, from, to, show } = useWorkspace();
   const special = Boolean(focus || (section === "trace" && from && to));
   const panels = usePanelStore();
-  const { noteFile } = panels;
+  const { noteFile, noteOpened } = panels;
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [loadError, setLoadError] = useState<{ repoId: string; message: string } | null>(null);
   const windowWidth = useSyncExternalStore(onWindowResize, () => window.innerWidth);
@@ -79,6 +79,10 @@ export function AppShell() {
   useEffect(() => {
     if (ready && fileId) noteFile(repoId, fileId);
   }, [ready, repoId, fileId, noteFile]);
+
+  useEffect(() => {
+    if (ready) noteOpened(repoId);
+  }, [ready, repoId, noteOpened]);
 
   const listOnTop = explorerOpen && !sizes.explorerBeside;
   // Escape goes back one step: first out of the file list on small screens, then out of a focused or traced graph, then out of the panel.

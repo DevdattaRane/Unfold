@@ -1,9 +1,12 @@
 from __future__ import annotations
 
 import logging
+import re
 import shutil
 import zipfile
+from collections import Counter
 from pathlib import Path
+from typing import BinaryIO
 
 from fastapi import HTTPException, UploadFile
 
@@ -17,7 +20,22 @@ from app.utils.secrets import is_secret_file
 logger = logging.getLogger(__name__)
 
 
-def extract_zip(upload: UploadFile, dest: Path) -> int:
+def archive_commit(archive: BinaryIO) -> str | None:
+    """Git writes the exact commit into the comment of the ZIP files it makes, and so does GitHub."""
+    try:
+        archive.seek(0)
+        with zipfile.ZipFile(archive) as opened:
+            comment = opened.comment.decode("ascii", errors="replace")
+    except (OSError, ValueError, zipfile.BadZipFile):
+        return None
+    finally:
+        archive.seek(0)
+    return comment if re.fullmatch(r"[0-9a-f]{40}|[0-9a-f]{64}", comment) else None
+
+
+def extract_zip(upload: UploadFile, dest: Path, skipped: Counter[str] | None = None) -> int:
+    """Returns the number of extracted files. skipped counts the files left out, by reason."""
+    skipped = Counter() if skipped is None else skipped
     dest.mkdir(parents=True, exist_ok=True)
     size = 0
     try:
@@ -43,17 +61,20 @@ def extract_zip(upload: UploadFile, dest: Path) -> int:
                 if info.is_dir():
                     continue
                 relative_path = Path(name)
-                if name.startswith("__MACOSX/") or any(should_ignore_dir(part) for part in relative_path.parts[:-1]):
+                if name.startswith("__MACOSX/") or relative_path.name.lower() == ".ds_store":
                     continue
-                if relative_path.name.lower() != ".ds_store":
-                    archive_has_files = True
-                if (
-                    should_ignore_file(relative_path)
-                    or not is_text_file(relative_path)
-                    or is_secret_file(relative_path)
-                ):
+                if any(should_ignore_dir(part) for part in relative_path.parts[:-1]):
+                    skipped["ignored"] += 1
+                    continue
+                archive_has_files = True
+                if is_secret_file(relative_path):
+                    skipped["secret"] += 1
+                    continue
+                if should_ignore_file(relative_path) or not is_text_file(relative_path):
+                    skipped["unsupported"] += 1
                     continue
                 if info.file_size > settings.max_file_bytes:
+                    skipped["large"] += 1
                     logger.warning("Skipped %r: it exceeds the %s MB per-file limit", name, settings.max_file_size_mb)
                     continue
                 if extracted_files >= settings.max_files:
@@ -66,17 +87,17 @@ def extract_zip(upload: UploadFile, dest: Path) -> int:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 with archive.open(info) as src, target.open("wb") as out:
                     copied = 0
-                    skipped = False
+                    reason = ""
                     while True:
                         chunk = src.read(1024 * 256)
                         if not chunk:
                             break
                         copied += len(chunk)
                         if copied > settings.max_file_bytes:
-                            skipped = True
+                            reason = "large"
                             break
                         if b"\0" in chunk:
-                            skipped = True
+                            reason = "unsupported"
                             break
                         if extracted_bytes + copied > settings.max_extracted_bytes:
                             raise HTTPException(
@@ -84,7 +105,8 @@ def extract_zip(upload: UploadFile, dest: Path) -> int:
                                 f"Extracted repository exceeds the {settings.max_extracted_mb} MB size limit.",
                             )
                         out.write(chunk)
-                if skipped:
+                if reason:
+                    skipped[reason] += 1
                     target.unlink(missing_ok=True)
                     continue
                 extracted_files += 1

@@ -1,6 +1,6 @@
 import { lazy, Suspense } from "react";
-import { Navigate, Outlet, Route, Routes } from "react-router-dom";
-import { CommandPalette } from "./components/palette/CommandPalette";
+import { Navigate, Route, Routes } from "react-router-dom";
+import { SiteLayout } from "./components/layout/SiteLayout";
 import { AppShell } from "./components/layout/AppShell";
 import { ProfilePage } from "./pages/ProfilePage";
 import { AccountPage } from "./pages/AccountPage";
@@ -8,7 +8,7 @@ import { DashboardPage } from "./pages/DashboardPage";
 import { SyllabusPage } from "./pages/SyllabusPage";
 import { LoadingSkeleton } from "./components/layout/LoadingSkeleton";
 
-import { PublicSearchBar, PublicSearchPage } from "./pages/PublicSearch";
+import { PublicSearchPage } from "./pages/PublicSearch";
 
 const RepositoriesPage = lazy(() =>
   import("./pages/RepositoriesPage").then((module) => ({ default: module.RepositoriesPage })),
@@ -26,7 +26,7 @@ export default function App() {
         <Route path="syllabus" element={<SyllabusPage />} />
         <Route path="graph" element={<Suspense fallback={<LoadingView />}><GraphPage /></Suspense>} />
       </Route>
-      <Route element={<><PublicSearchBar /><Outlet /><CommandPalette /></>}>
+      <Route element={<SiteLayout />}>
         <Route path="/profile/:username" element={<ProfilePage />} />
         <Route path="/search" element={<PublicSearchPage />} />
         <Route path="/" element={<AccountPage />} />

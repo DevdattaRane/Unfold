@@ -17,10 +17,19 @@ interface PanelState {
   /** Per project: the open source tabs in their order, and the files opened last, newest first. */
   tabs: Record<string, string[]>;
   recent: Record<string, string[]>;
+  /** When each project was last opened in this browser. */
+  opened: Record<string, number>;
+  noteOpened: (repoId: string) => void;
+  /** Drops what was kept about a deleted project. */
+  forget: (repoId: string) => void;
   openTab: (repoId: string, fileId: string) => void;
   closeTab: (repoId: string, fileId: string) => void;
   noteFile: (repoId: string, fileId: string) => void;
-  set: (change: Partial<Omit<PanelState, "set" | "openTab" | "closeTab" | "noteFile">>) => void;
+  set: (change: Partial<Omit<PanelState, "set" | "openTab" | "closeTab" | "noteFile" | "noteOpened" | "forget">>) => void;
+}
+
+function without<T>(record: Record<string, T>, key: string): Record<string, T> {
+  return Object.fromEntries(Object.entries(record).filter(([name]) => name !== key));
 }
 
 /** Panel choices, kept in this browser. */
@@ -36,6 +45,14 @@ export const usePanelStore = create<PanelState>()(
       wrapLines: false,
       tabs: {},
       recent: {},
+      opened: {},
+      noteOpened: (repoId) => set(({ opened }) => ({ opened: { ...opened, [repoId]: Date.now() } })),
+      forget: (repoId) => set(({ tabs, recent, opened, graphViews }) => ({
+        tabs: without(tabs, repoId),
+        recent: without(recent, repoId),
+        opened: without(opened, repoId),
+        graphViews: without(graphViews, repoId),
+      })),
       openTab: (repoId, fileId) => set(({ tabs }) => {
         const open = tabs[repoId] ?? [];
         return open.includes(fileId) ? {} : { tabs: { ...tabs, [repoId]: [...open, fileId].slice(-TABS_MAX) } };

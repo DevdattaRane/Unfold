@@ -1,7 +1,7 @@
 import { useId, useRef, type ReactNode } from "react";
 import { Button } from "./Button";
 
-/** A button that opens a small panel below it. Escape or a click elsewhere closes it. */
+/** A button that opens a small panel below it, or above it near the bottom of the window. Escape or a click elsewhere closes it. */
 export function Popover({ label, icon, text, active, width = 256, children }: {
   label: string;
   icon: ReactNode;
@@ -30,10 +30,12 @@ export function Popover({ label, icon, text, active, width = 256, children }: {
         onBeforeToggle={(event) => {
           if (event.newState !== "open" || !button.current || !panel.current) return;
           const box = button.current.getBoundingClientRect();
-          const top = box.bottom + 6;
-          panel.current.style.top = `${top}px`;
+          const below = window.innerHeight - box.bottom;
+          const above = below < 260 && box.top > below;
+          panel.current.style.top = above ? "auto" : `${box.bottom + 6}px`;
+          panel.current.style.bottom = above ? `${window.innerHeight - box.top + 6}px` : "auto";
           panel.current.style.left = `${Math.max(8, Math.min(box.left, window.innerWidth - width - 8))}px`;
-          panel.current.style.maxHeight = `${window.innerHeight - top - 12}px`;
+          panel.current.style.maxHeight = `${(above ? box.top : below) - 18}px`;
         }}
         // Entries marked with data-close do their work and close the panel.
         onClick={(event) => {

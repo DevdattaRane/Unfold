@@ -103,18 +103,18 @@ const GUIDES: Record<GuideId, GuideDefinition> = {
     label: "Overview",
     steps: [
       {
-        title: "Repository overview",
-        description: "This page summarizes the repository that has already been analyzed; it is separate from the upload and landing page.",
+        title: "What this project is",
+        description: "The name, the exact version that was analyzed, and what the project says about itself.",
         target: "dashboard-intro",
       },
       {
-        title: "Repository statistics",
-        description: "These cards show the file count, analyzed files, detected internal dependencies, and languages found.",
-        target: "dashboard-stats",
+        title: "Where to start",
+        description: "The README and the files that most likely start the program. Select one to read it next to this page.",
+        target: "dashboard-start",
       },
       {
-        title: "Architecture insights",
-        description: "Explore the architecture summary, detected technologies, and the repository's language breakdown.",
+        title: "Parts, technologies and important files",
+        description: "Main folders, the packages the project lists, and the files that others use most. Everything here opens.",
         target: "dashboard-insights",
       },
       {

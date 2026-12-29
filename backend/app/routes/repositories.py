@@ -3,8 +3,10 @@ from __future__ import annotations
 import json
 import logging
 import tempfile
+from collections import Counter
 from pathlib import Path
 from pathlib import PurePosixPath
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, BackgroundTasks, File, HTTPException, Request, UploadFile
 from fastapi.responses import StreamingResponse
@@ -24,7 +26,7 @@ from app.services.blob_storage import (
 )
 from app.services.github_service import import_github_repository, parse_github_url
 from app.services.repository_files import read_repository_text
-from app.services.zip_service import extract_sample, extract_zip
+from app.services.zip_service import archive_commit, extract_sample, extract_zip
 from app.store import store
 from app.utils.filesystem import remove_tree
 from app.utils.ids import new_id
@@ -65,8 +67,10 @@ async def upload_repository(
     repo_id = new_id()
     extract_dir = settings.storage_dir / repo_id / "extracted"
     extract_dir.parent.mkdir(parents=True, exist_ok=True)
+    skipped: Counter[str] = Counter()
     try:
-        extracted_files = await run_in_threadpool(extract_zip, file, extract_dir)
+        extracted_files = await run_in_threadpool(extract_zip, file, extract_dir, skipped)
+        commit = await run_in_threadpool(archive_commit, file.file)
         if not extracted_files:
             raise HTTPException(400, "No supported source or configuration text files were found.")
     except Exception:
@@ -75,7 +79,9 @@ async def upload_repository(
     finally:
         await file.close()
     name = Path(filename).stem
-    repo = create_repository(name=name, extract_dir=extract_dir, repo_id=repo_id, **created_by)
+    repo = create_repository(
+        name=name, extract_dir=extract_dir, repo_id=repo_id, source="zip", commit=commit, skipped=dict(skipped), **created_by
+    )
     background_tasks.add_task(run_job, run_analysis, repo["id"])
     public = store.public(repo["id"])
     public["stage_label"] = STAGE_LABELS.get(public.get("stage") or "", public.get("stage"))
@@ -106,6 +112,7 @@ async def upload_blob_repository(
     repo_id = new_id()
     extract_dir = settings.storage_dir / repo_id / "extracted"
     extract_dir.parent.mkdir(parents=True, exist_ok=True)
+    skipped: Counter[str] = Counter()
     try:
         with tempfile.SpooledTemporaryFile(max_size=1024 * 1024, mode="w+b") as archive:
             await run_in_threadpool(
@@ -116,7 +123,8 @@ async def upload_blob_repository(
             )
             upload = UploadFile(filename=filename, file=archive)
             try:
-                extracted_files = await run_in_threadpool(extract_zip, upload, extract_dir)
+                extracted_files = await run_in_threadpool(extract_zip, upload, extract_dir, skipped)
+                commit = await run_in_threadpool(archive_commit, archive)
             finally:
                 await upload.close()
         if not extracted_files:
@@ -124,7 +132,11 @@ async def upload_blob_repository(
         repo = create_repository(
             name=Path(filename).stem,
             extract_dir=extract_dir,
-            repo_id=repo_id, **created_by,
+            repo_id=repo_id,
+            source="zip",
+            commit=commit,
+            skipped=dict(skipped),
+            **created_by,
         )
         store.update(repo_id, upload_blob_path=str(pathname))
         try:
@@ -164,14 +176,18 @@ async def import_from_github(
     created_by=Depends(creator),
     user=Depends(session),
 ):
-    target = parse_github_url(payload.url)
+    target = parse_github_url(payload.url, payload.ref)
     repo_id = new_id()
     extract_dir = settings.storage_dir / repo_id / "extracted"
     create_repository(
         name=target.repository,
         owner=target.owner,
         extract_dir=extract_dir,
-        repo_id=repo_id, **created_by,
+        repo_id=repo_id,
+        source="github",
+        # Enough to try again if the import fails. The import replaces it with the plain link and the branch.
+        source_url="/".join(["https://github.com", target.owner, target.repository, *(["tree", *map(quote, target.ref_path)] if target.ref_path else [])]),
+        **created_by,
     )
     store.update(repo_id, status="analyzing", stage="fetching")
     background_tasks.add_task(
@@ -193,7 +209,7 @@ async def load_sample(background_tasks: BackgroundTasks, created_by=Depends(crea
     repo_id = new_id()
     extract_dir = settings.storage_dir / repo_id / "extracted"
     extract_sample(settings.sample_dir, extract_dir)
-    repo = create_repository(name="HelixBoard", extract_dir=extract_dir, owner="unfold-demo", repo_id=repo_id, **created_by)
+    repo = create_repository(name="HelixBoard", extract_dir=extract_dir, owner="unfold-demo", repo_id=repo_id, source="sample", **created_by)
     background_tasks.add_task(run_job, run_analysis, repo["id"])
     public = store.public(repo["id"])
     public["stage_label"] = STAGE_LABELS.get(public.get("stage") or "")
@@ -291,6 +307,10 @@ async def analysis(repository_id: str):
         "stats": data.get("graph", {}).get("stats"),
         "file_count": len(data.get("files") or []),
         "repo_summary": repo.get("repo_summary"),
+        # Older projects have none of these until they are analyzed or imported again.
+        "technology_files": data.get("technology_files") or {},
+        "description": data.get("description"),
+        "skipped": repo.get("skipped"),
     }
 
 

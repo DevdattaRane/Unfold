@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from app.analyzers.classifier import CATEGORY_COLORS, classify_file, detect_entry_points, detect_frameworks, read_source
+from app.analyzers.description import describe_project
 from app.analyzers.js_parser import JsAliases, parse_javascript, parse_json_with_comments, resolve_js_import
 from app.analyzers.parse_cache import parse_cached
 from app.analyzers.python_parser import parse_python, resolve_python_import, resolve_python_name
@@ -223,6 +224,8 @@ def build_analysis(
         "languages": tech["languages"],
         "frameworks": tech["frameworks"],
         "libraries": tech["libraries"],
+        "technology_files": tech["technology_files"],
+        "description": describe_project(files, packages, repository_root),
         "inbound": {key: sorted(set(val)) for key, val in inbound.items()},
         "outbound": {key: sorted(set(val)) for key, val in outbound.items()},
     }

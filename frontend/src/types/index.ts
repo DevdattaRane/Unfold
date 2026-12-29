@@ -13,6 +13,13 @@ export interface Repository {
   file_count: number;
   analyzed_files: number;
   warning?: string | null;
+  /** Older projects have none of these. */
+  source?: "github" | "zip" | "sample" | null;
+  source_url?: string | null;
+  /** The branch, tag or commit that was asked for. Empty means the default branch. */
+  ref?: string | null;
+  commit?: string | null;
+  analyzed_at?: string | null;
 }
 
 export interface FileNodeData {
@@ -116,6 +123,11 @@ export interface AnalysisOverview {
   stats: GraphPayload["stats"];
   file_count: number;
   repo_summary?: string | null;
+  /** The manifests that list each framework and library. */
+  technology_files?: Record<string, string[]>;
+  description?: { text: string; path: string } | null;
+  /** Files left out during the import, by reason. null when they were not counted. */
+  skipped?: Record<string, number> | null;
 }
 
 export interface SyllabusSection {

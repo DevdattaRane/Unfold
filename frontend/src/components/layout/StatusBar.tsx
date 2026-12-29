@@ -1,4 +1,5 @@
 import { CircleAlert, CircleCheck, LoaderCircle, TriangleAlert } from "lucide-react";
+import { revisionOf } from "../../services/repository";
 import type { Repository } from "../../types";
 
 export function StatusBar({ repo, error }: { repo: Repository | null; error: string }) {
@@ -10,6 +11,7 @@ export function StatusBar({ repo, error }: { repo: Repository | null; error: str
         {failed ? <CircleAlert size={12} className="text-danger" /> : ready ? <CircleCheck size={12} className="text-success" /> : <LoaderCircle size={12} className="motion-safe:animate-spin" />}
         {failed ? "Not available" : ready ? `Analysis ready · ${repo.analyzed_files} of ${repo.file_count} files analyzed` : `${repo?.stage_label || "Loading repository"}…`}
       </span>
+      {ready ? <span className="max-md:hidden">{revisionOf(repo)}</span> : null}
       {repo?.warning ? (
         <span className="flex items-center gap-1.5 text-warning">
           <TriangleAlert size={12} className="shrink-0" /> {repo.warning}
