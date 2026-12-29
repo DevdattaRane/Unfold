@@ -11,7 +11,7 @@ from starlette.concurrency import run_in_threadpool
 from app.config import settings
 from app.sessions import session
 from app.models.schemas import BlobUploadRequest, GitHubImportRequest, ImpactRequest
-from app.services.analysis_service import create_repository, get_analysis, package_counts, run_analysis
+from app.services.analysis_service import create_repository, get_analysis, package_counts, run_analysis, run_job
 from app.services.blob_storage import (
     BlobArchiveTooLargeError,
     delete_blob_paths,
@@ -69,7 +69,7 @@ async def upload_repository(
         await file.close()
     name = Path(filename).stem
     repo = create_repository(name=name, extract_dir=extract_dir, account_id=user["account"] if user else None, repo_id=repo_id)
-    background_tasks.add_task(run_analysis, repo["id"])
+    background_tasks.add_task(run_job, run_analysis, repo["id"])
     public = store.public(repo["id"])
     public["stage_label"] = STAGE_LABELS.get(public.get("stage") or "", public.get("stage"))
     return public
@@ -144,7 +144,7 @@ async def upload_blob_repository(
         logger.exception("Could not retrieve or extract uploaded ZIP blob")
         raise HTTPException(502, "Could not retrieve or extract the uploaded ZIP archive.") from None
 
-    background_tasks.add_task(run_analysis, repo["id"])
+    background_tasks.add_task(run_job, run_analysis, repo["id"])
     public = store.public(repo["id"])
     public["stage_label"] = STAGE_LABELS.get(public.get("stage") or "", public.get("stage"))
     return public
@@ -167,6 +167,7 @@ async def import_from_github(
     )
     store.update(repo_id, status="analyzing", stage="fetching")
     background_tasks.add_task(
+        run_job,
         import_github_repository,
         repo_id,
         target.owner,
@@ -185,7 +186,7 @@ async def load_sample(background_tasks: BackgroundTasks, user=Depends(session)):
     extract_dir = settings.storage_dir / repo_id / "extracted"
     extract_sample(settings.sample_dir, extract_dir)
     repo = create_repository(name="HelixBoard", extract_dir=extract_dir, owner="unfold-demo", account_id=user["account"] if user else None, repo_id=repo_id)
-    background_tasks.add_task(run_analysis, repo["id"])
+    background_tasks.add_task(run_job, run_analysis, repo["id"])
     public = store.public(repo["id"])
     public["stage_label"] = STAGE_LABELS.get(public.get("stage") or "")
     return public
@@ -255,7 +256,7 @@ async def reanalyze(repository_id: str, background_tasks: BackgroundTasks):
         except Exception as exc:
             raise HTTPException(502, "Could not restore repository source files from private storage.") from exc
     store.update(repository_id, status="analyzing", stage="scanning", error=None)
-    background_tasks.add_task(run_analysis, repository_id)
+    background_tasks.add_task(run_job, run_analysis, repository_id)
     return store.public(repository_id)
 
 

@@ -68,6 +68,33 @@ class ConcurrencyTests(unittest.TestCase):
         self.assertEqual([response.status_code for response in responses], [200, 200])
         self.assertEqual(store.get(repo_id)["summaries"], {"a": "Summary.", "b": "Summary."})
 
+    def test_many_waiting_imports_do_not_block_other_requests(self) -> None:
+        started_import = threading.Event()
+
+        def slow_import(*_args):
+            started_import.set()
+            self.release.wait(5)
+
+        with patch("app.routes.repositories.import_github_repository", side_effect=slow_import):
+            imports = [
+                self.threads.submit(
+                    self.client.post, "/api/repositories/import-github", json={"url": "https://github.com/octo/example"}
+                )
+                for _ in range(45)
+            ]
+            started_import.wait(5)
+            time.sleep(0.5)
+            started = time.monotonic()
+            listed = self.client.get("/api/repositories")
+            waited = time.monotonic() - started
+            self.release.set()
+            responses = [item.result(20) for item in imports]
+
+        for response in responses:
+            self.addCleanup(store.delete, response.json()["id"])
+        self.assertEqual(listed.status_code, 200)
+        self.assertLess(waited, 2)
+
 
 if __name__ == "__main__":
     unittest.main()

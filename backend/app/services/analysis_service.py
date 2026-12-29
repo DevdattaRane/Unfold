@@ -6,6 +6,9 @@ from pathlib import Path
 from threading import BoundedSemaphore
 from typing import Any
 
+from anyio import CapacityLimiter
+from anyio.to_thread import run_sync
+
 from app.analyzers.graph_builder import build_analysis
 from app.analyzers.scanner import scan_repository
 from app.analyzers.syllabus import build_syllabus
@@ -18,6 +21,12 @@ from app.utils.filesystem import remove_tree
 
 _analysis_slots = BoundedSemaphore(max(1, settings.max_concurrent_analyses))
 logger = logging.getLogger(__name__)
+# Imports and analyses take minutes, so they must not use up the threads that serve normal pages.
+_job_limiter = CapacityLimiter(4)
+
+
+async def run_job(job, *args) -> None:
+    await run_sync(job, *args, limiter=_job_limiter)
 
 
 def create_repository(name: str, extract_dir: Path, owner: str = "local", repo_id: str | None = None, account_id: str | None = None) -> dict[str, Any]:
