@@ -4,7 +4,6 @@ import { Bookmark, ArrowLeft, BookOpen, GitBranch, LayoutDashboard, MessageSquar
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAppStore } from "../../store/useAppStore";
 import { GuideButton } from "../guide/GuideSystem";
-import { ThemeToggle } from "../theme/ThemeToggle";
 
 export function TopNav({ repoId }: { repoId: string }) {
   const repo = useAppStore((s) => s.repo);
@@ -106,7 +105,6 @@ export function TopNav({ repoId }: { repoId: string }) {
           <MessageSquare size={14} />
           <span className="hidden sm:inline">Chat</span>
         </button>
-        <ThemeToggle />
         <GuideButton />
       </div>
     </header>

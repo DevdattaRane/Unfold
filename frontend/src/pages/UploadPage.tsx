@@ -5,7 +5,6 @@ import { GitHubLibrary } from "../components/GitHubLibrary";
 import { Link, useNavigate } from "react-router-dom";
 import { api, type Account } from "../services/api";
 import type { Repository } from "../types";
-import { ThemeToggle } from "../components/theme/ThemeToggle";
 
 const STAGES = [
   { stage: "fetching", label: "Fetching GitHub repository" },
@@ -135,7 +134,6 @@ export function UploadPage({ user }: { user?: Account }) {
         <div className="mb-6 flex items-center justify-between gap-4">
           <h2 className="min-w-0 truncate text-lg font-medium">{user ? user.name + "’s workspace" : "Shared guest workspace"}</h2>
           <div className="flex items-center gap-3">
-            <ThemeToggle />
             {user ? <button className="text-sm text-accent hover:underline" onClick={async () => {
               try { await api.logout(); window.location.assign("/login"); }
               catch { setError("Could not sign out. Please try again."); }

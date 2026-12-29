@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../services/api";
 import type { Repository } from "../types";
-import { ThemeToggle } from "../components/theme/ThemeToggle";
 
 export function RepositoriesPage() {
   const [repos, setRepos] = useState<Repository[]>([]);
@@ -45,7 +44,6 @@ export function RepositoriesPage() {
             <h1 className="flex items-center gap-2 text-xl font-semibold text-text"><img src="/unfold-logo.png" width="32" height="32" alt="Unfold" className="shrink-0" />Repositories</h1>
           </div>
           <div className="flex items-center gap-2">
-            <ThemeToggle />
             <button onClick={() => navigate("/")} className="rounded-control bg-accent px-3 py-1.5 text-sm font-medium text-white hover:bg-accent-hover">
               Upload another
             </button>

@@ -3,7 +3,6 @@ import { useEffect, useState } from "react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { api, apiUrl, type Account } from "../services/api";
 import { UploadPage } from "./UploadPage";
-import { ThemeToggle } from "../components/theme/ThemeToggle";
 
 export function AccountPage() {
   const location = useLocation();
@@ -25,10 +24,7 @@ export function AccountPage() {
   if (location.pathname === "/dashboard") return <Navigate to="/login" replace />;
   const problem = new URLSearchParams(location.search).get("error");
   return <main className="grid min-h-screen place-items-center bg-bg px-5">
-    <section className="relative w-full max-w-md rounded-card border border-border bg-surface p-8 shadow-card sm:p-10">
-      <div className="absolute top-6 right-6">
-        <ThemeToggle />
-      </div>
+    <section className="w-full max-w-md rounded-card border border-border bg-surface p-8 shadow-card sm:p-10">
       <div className="mb-12 flex items-center gap-2 font-semibold"><img src="/unfold-logo.png" width="32" height="32" alt="" className="shrink-0" /> Unfold</div>
       <h1 className="text-3xl font-semibold tracking-tight">Sign in to Unfold</h1>
       <p className="mt-3 mb-7 text-sm leading-6 text-muted">Explore your codebase. Sign in with GitHub to open your repositories and stars directly.</p>
