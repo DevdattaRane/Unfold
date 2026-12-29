@@ -2,6 +2,7 @@ from pathlib import Path
 import os
 import tempfile
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -45,6 +46,12 @@ class Settings(BaseSettings):
     port: int = 8000
     storage_dir: Path = _default_storage_dir()
     sample_dir: Path = ROOT_DIR / "sample-repository"
+
+    @field_validator("gemini_api_key")
+    @classmethod
+    def ignore_example_key(cls, value: str) -> str:
+        value = value.strip()
+        return "" if value in {"your_api_key_here", "your_google_ai_api_key"} else value
 
     @property
     def max_upload_bytes(self) -> int:

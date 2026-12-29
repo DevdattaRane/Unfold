@@ -546,7 +546,7 @@ pip install -r requirements.txt
 The backend reads `backend/.env`. The settings in `backend/.env.example` include the GitHub request timeout and local host, port, and CORS defaults. `GEMINI_API_KEY` is optional for static analysis and GitHub imports; it is only required for hosted AI functionality.
 
 ```env
-GEMINI_API_KEY=your_google_ai_api_key
+GEMINI_API_KEY=
 ```
 
 For local development, leave `DATABASE_URL` empty to use SQLite-backed repository and login-session state under `backend/storage`, alongside local source files. The session database contains OAuth tokens and is restricted to the current OS user. If the backend restarts after source extraction, analysis resumes automatically; imports interrupted before extraction finishes are marked failed and can be retried.

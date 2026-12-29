@@ -7,6 +7,7 @@ from unittest.mock import patch
 from fastapi import HTTPException
 from google.genai.errors import APIError
 
+from app.config import Settings
 from app.ai.gemma import generate, stream_generate
 
 
@@ -132,7 +133,7 @@ class GemmaGenerateTests(unittest.TestCase):
         self.assertIn("rate limited", raised.exception.detail)
 
     def test_missing_api_key_returns_a_configuration_error(self) -> None:
-        with patch("app.ai.gemma.settings.gemini_api_key", ""):
+        with patch("app.ai.gemma.settings.gemini_api_key", Settings(gemini_api_key="your_api_key_here").gemini_api_key):
             with self.assertRaises(HTTPException) as raised:
                 generate("Summarize this file.")
 
