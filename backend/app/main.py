@@ -73,6 +73,7 @@ async def health():
         "model": settings.gemma_model,
         "gemma_configured": bool(settings.gemini_api_key),
         "max_upload_mb": settings.max_upload_mb,
+        "blob_upload": settings.is_vercel,
         "max_file_size_mb": settings.max_file_size_mb,
         "max_files": settings.max_files,
         "persistence": "postgresql" if settings.database_url else "sqlite",

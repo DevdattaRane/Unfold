@@ -1,11 +1,13 @@
 from __future__ import annotations
 
+import json
 import logging
 import tempfile
 from pathlib import Path
 from pathlib import PurePosixPath
 
 from fastapi import APIRouter, Depends, BackgroundTasks, File, HTTPException, Request, UploadFile
+from fastapi.responses import StreamingResponse
 from starlette.concurrency import run_in_threadpool
 
 from app.config import settings
@@ -305,16 +307,16 @@ async def graph(repository_id: str, mode: str = "files"):
     if mode == "symbols":
         if "symbol_graph" not in data:
             raise HTTPException(409, "Reanalyze this repository to generate its function and class graph.")
-        return data["symbol_graph"]
+        return _stream_json(data["symbol_graph"])
     if mode == "overview":
-        return data["overview"]
-    return data["graph"]
+        return _stream_json(data["overview"])
+    return _stream_json(data["graph"])
 
 
 @router.get("/{repository_id}/files")
 async def files(repository_id: str):
     data = _require_ready(repository_id)
-    return {"tree": data["tree"], "files": data["files"]}
+    return _stream_json({"tree": data["tree"], "files": data["files"]})
 
 
 @router.get("/{repository_id}/files/{file_id}")
@@ -335,7 +337,7 @@ async def file_detail(repository_id: str, file_id: str):
         if is_secret_file(path):
             content = "[redacted: potential secret-bearing file]"
     summary = (repo.get("summaries") or {}).get(file_id)
-    return {**public, "content": content, "summary": summary}
+    return _stream_json({**public, "content": content, "summary": summary})
 
 
 @router.post("/{repository_id}/impact")
@@ -397,6 +399,13 @@ async def toggle_syllabus(repository_id: str, section_id: str):
     progress[section_id] = not progress.get(section_id, False)
     store.update(repository_id, syllabus_progress=progress)
     return {"id": section_id, "completed": progress[section_id]}
+
+
+def _stream_json(data: dict) -> StreamingResponse:
+    """Vercel rejects answers over 4.5 MB unless they are streamed."""
+    body = json.dumps(data).encode()
+    size = 1024 * 1024
+    return StreamingResponse((body[i : i + size] for i in range(0, len(body), size)), media_type="application/json")
 
 
 def _require_ready(repository_id: str, allow_graph: bool = False) -> dict:

@@ -68,7 +68,7 @@ export const api = {
   githubRepos: (kind: "owned" | "starred", page: number, signal: AbortSignal) =>
     json<{ items: GitHubRepo[]; next: number | null }>(fetchApi(apiUrl(`/api/auth/github/repositories?kind=${kind}&page=${page}`), { signal })),
   health: () =>
-    json<{ gemma_configured: boolean; model: string; max_upload_mb: number }>(fetchApi(apiUrl("/api/health"))),
+    json<{ gemma_configured: boolean; model: string; max_upload_mb: number; blob_upload: boolean }>(fetchApi(apiUrl("/api/health"))),
   saveRepo: (id: string) => json<{ saved: boolean }>(fetchApi(apiUrl(`/api/repositories/${id}/saved`), { method: "PUT" })),
   listRepos: () => json<Repository[]>(fetchApi(apiUrl("/api/repositories"))),
   getRepo: (id: string) => json<Repository>(fetchApi(apiUrl(`/api/repositories/${id}`))),
@@ -77,14 +77,16 @@ export const api = {
   reanalyze: (id: string) =>
     json<Repository>(fetchApi(apiUrl(`/api/repositories/${id}/analyze`), { method: "POST" })),
   upload: async (file: File, onProgress?: (pct: number) => void, signedIn = false) => {
-    if (BLOB_UPLOAD_URL) {
+    // Vercel rejects request bodies over 4.5 MB, so its uploads go to Blob storage directly.
+    const blobUploadUrl = BLOB_UPLOAD_URL || ((await api.health()).blob_upload ? apiUrl("/api/blob-upload") : "");
+    if (blobUploadUrl) {
       const { ticket } = await json<{ ticket: string }>(
         fetchApi(apiUrl("/api/repositories/upload/ticket"), { method: "POST", headers: workspaceHeaders(signedIn) }),
       );
       const blob = await uploadBlob(`uploads/${crypto.randomUUID()}.zip`, file, {
         access: "private",
         contentType: "application/zip",
-        handleUploadUrl: BLOB_UPLOAD_URL,
+        handleUploadUrl: blobUploadUrl,
         clientPayload: ticket,
         multipart: true,
         onUploadProgress: ({ percentage }) => onProgress?.(Math.round(percentage)),
