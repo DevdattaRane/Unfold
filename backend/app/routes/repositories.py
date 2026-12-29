@@ -14,7 +14,7 @@ from app.config import settings
 from app.limits import limit_imports, limit_uploads, upload_ticket
 from app.sessions import creator, may_delete, session
 from app.models.schemas import BlobUploadRequest, GitHubImportRequest, ImpactRequest
-from app.services.analysis_service import create_repository, get_analysis, package_counts, run_analysis, run_job
+from app.services.analysis_service import create_repository, package_counts, run_analysis, run_job
 from app.services.blob_storage import (
     BlobArchiveTooLargeError,
     delete_blob_paths,
@@ -280,8 +280,8 @@ async def reanalyze(repository_id: str, background_tasks: BackgroundTasks):
 
 @router.get("/{repository_id}/analysis")
 async def analysis(repository_id: str):
-    _require_ready(repository_id)
-    data = get_analysis(repository_id)
+    repo = _ready_repository(repository_id)
+    data = repo["analysis"]
     return {
         "entry_points": data.get("entry_points"),
         "categories": data.get("categories"),
@@ -291,7 +291,7 @@ async def analysis(repository_id: str):
         "syllabus": data.get("syllabus"),
         "stats": data.get("graph", {}).get("stats"),
         "file_count": len(data.get("files") or []),
-        "repo_summary": store.get(repository_id).get("repo_summary"),
+        "repo_summary": repo.get("repo_summary"),
     }
 
 
@@ -328,23 +328,24 @@ async def files(repository_id: str):
 
 @router.get("/{repository_id}/files/{file_id}")
 async def file_detail(repository_id: str, file_id: str):
-    data = _require_ready(repository_id)
-    repo = store.get(repository_id)
-    public = next((item for item in data["files"] if item["id"] == file_id), None)
-    raw = next((item for item in data["raw_files"] if item["id"] == file_id), None)
-    if not repo or not public or not raw:
+    view = store.file_view(repository_id, file_id)
+    if not view:
+        raise HTTPException(404, "Repository not found.")
+    if view["status"] != "ready":
+        raise HTTPException(409, f"Repository is not ready ({view['stage']}).")
+    public = view["file"]
+    if not public:
         raise HTTPException(404, "File not found.")
     try:
-        content = read_repository_text(Path(repo["extract_dir"]), raw["path"])
+        content = read_repository_text(Path(view["extract_dir"]), public["path"])
     except OSError as exc:
         raise HTTPException(500, "Repository source file is unavailable.") from exc
-    path = Path(raw["path"])
+    path = Path(public["path"])
     if is_secret_file(path) or contains_secret_pattern(content):
         content = redact(content)
         if is_secret_file(path):
             content = "[redacted: potential secret-bearing file]"
-    summary = (repo.get("summaries") or {}).get(file_id)
-    return _stream_json({**public, "content": content, "summary": summary})
+    return _stream_json({**public, "content": content, "summary": view["summary"]})
 
 
 @router.post("/{repository_id}/impact")
@@ -388,8 +389,8 @@ async def impact(repository_id: str, payload: ImpactRequest):
 
 @router.get("/{repository_id}/syllabus")
 async def syllabus(repository_id: str):
-    data = _require_ready(repository_id)
-    repo = store.get(repository_id)
+    repo = _ready_repository(repository_id)
+    data = repo["analysis"]
     progress = repo.get("syllabus_progress") or {}
     sections = []
     for section in data.get("syllabus") or []:
@@ -416,13 +417,17 @@ def _stream_json(data: dict) -> StreamingResponse:
 
 
 def _require_ready(repository_id: str, allow_graph: bool = False) -> dict:
+    return _ready_repository(repository_id, allow_graph)["analysis"]
+
+
+def _ready_repository(repository_id: str, allow_graph: bool = False) -> dict:
     repo = store.get(repository_id)
     if not repo:
         raise HTTPException(404, "Repository not found.")
     graph_available = allow_graph and repo.get("stage") == "preparing_sources"
     if (repo["status"] != "ready" and not graph_available) or not repo.get("analysis"):
         raise HTTPException(409, f"Repository is not ready ({repo.get('stage')}).")
-    return repo["analysis"]
+    return repo
 
 
 async def _delete_uploaded_blob(pathname: str) -> None:

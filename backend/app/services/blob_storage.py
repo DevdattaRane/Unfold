@@ -116,8 +116,7 @@ def read_repository_source(root: Path, relative_path: str, max_bytes: int | None
     repo_id = root.parent.name
     from app.store import store
 
-    repo = store.get(repo_id)
-    blob_path = (repo or {}).get("source_shards", {}).get(relative_path)
+    blob_path = store.source_blob(repo_id, relative_path)
     if not blob_path:
         raise FileNotFoundError("Repository source file is not present in private storage.")
     with zipfile.ZipFile(io.BytesIO(_download_source_shard(blob_path))) as archive:

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import unittest
 import zipfile
+from contextlib import nullcontext
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -17,18 +18,42 @@ from app.store import store
 
 
 class AnalysisJobTests(unittest.TestCase):
+    database_url = ""
     def setUp(self) -> None:
         folder = self.enterContext(TemporaryDirectory())
         self.enterContext(patch.object(settings, "storage_dir", Path(folder)))
-        self.enterContext(patch.object(settings, "database_url", ""))
+        self.enterContext(patch.object(settings, "database_url", self.database_url))
         self.root = Path(folder) / "sample" / "extracted"
         self.root.mkdir(parents=True)
         (self.root / "main.py").write_text("value = 1\n")
+        self.prepare_database()
+        self.client = TestClient(app)
         self.repo_id = create_repository("sample", self.root)["id"]
         self.addCleanup(store.delete, self.repo_id)
 
+    def prepare_database(self) -> None:
+        pass
+
     def status(self) -> str:
         return store.get(self.repo_id)["status"]
+
+    def test_opening_a_file_does_not_load_the_whole_project(self) -> None:
+        run_analysis(self.repo_id)
+        file_id = store.get(self.repo_id)["analysis"]["files"][0]["id"]
+        store.update(self.repo_id, summaries={file_id: "Saved."})
+        base = f"/api/repositories/{self.repo_id}"
+        # Without a database there is nothing to load, so only PostgreSQL counts here.
+        unused = AssertionError("the full record was loaded")
+        with patch.object(store, "get", side_effect=unused) if self.database_url else nullcontext():
+            response = self.client.get(f"{base}/files/{file_id}")
+            self.assertEqual(self.client.get(f"{base}/files/missing").status_code, 404)
+        self.assertEqual(response.status_code, 200, response.text)
+        self.assertEqual(
+            {key: response.json()[key] for key in ("path", "content", "summary")},
+            {"path": "main.py", "content": "value = 1\n", "summary": "Saved."},
+        )
+        store.update(self.repo_id, status="analyzing", stage="scanning")
+        self.assertEqual(self.client.get(f"{base}/files/{file_id}").status_code, 409)
 
     def test_a_failed_analysis_keeps_the_sources_so_it_can_run_again(self) -> None:
         with (
@@ -72,6 +97,7 @@ class AnalysisJobTests(unittest.TestCase):
             upload.side_effect = original
             run_analysis(self.repo_id)
             self.assertEqual(set(store.get(self.repo_id)["source_shards"].values()), set(stored))
+            self.assertIn(store.source_blob(self.repo_id, "main.py"), stored)
             self.assertEqual(len(stored), 2)
 
     def test_deleting_a_project_stops_its_analysis(self) -> None:

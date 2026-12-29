@@ -144,10 +144,3 @@ def run_analysis(repo_id: str) -> None:
                 remove_tree(root.parent)
             except OSError:
                 logger.warning("Could not remove temporary source files for repository %s", repo_id)
-
-
-def get_analysis(repo_id: str) -> dict[str, Any]:
-    repo = store.get(repo_id)
-    if not repo or not repo.get("analysis"):
-        return {}
-    return repo["analysis"]

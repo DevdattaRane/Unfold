@@ -231,6 +231,41 @@ class RepositoryStore:
             ).fetchone()
         return row[0] if row else None
 
+    def file_view(self, repo_id: str, file_id: str) -> dict[str, Any] | None:
+        """One file with its summary, without loading the whole analysis."""
+        columns = ("status", "stage", "extract_dir", "file", "summary")
+        pool = get_pool()
+        if pool is None:
+            repo = self.get(repo_id)
+            if not repo:
+                return None
+            files = (repo.get("analysis") or {}).get("files") or []
+            file = next((item for item in files if item["id"] == file_id), None)
+            summary = (repo.get("summaries") or {}).get(file_id)
+            return dict(zip(columns, (repo["status"], repo.get("stage"), repo["extract_dir"], file, summary)))
+        with pool.connection() as connection:
+            row = connection.execute(
+                """
+                SELECT r.status, r.stage, m.data->>'extract_dir', f.metadata, m.data->'summaries'->>%s
+                FROM repositories r
+                JOIN repository_metadata m ON m.repository_id = r.id
+                LEFT JOIN repository_files f ON f.repository_id = r.id AND f.file_id = %s
+                WHERE r.id = %s
+                """,
+                (file_id, file_id, repo_id),
+            ).fetchone()
+        return dict(zip(columns, row)) if row else None
+
+    def source_blob(self, repo_id: str, path: str) -> str | None:
+        pool = get_pool()
+        if pool is None:
+            return ((self.get(repo_id) or {}).get("source_shards") or {}).get(path)
+        with pool.connection() as connection:
+            row = connection.execute(
+                "SELECT blob_path FROM repository_files WHERE repository_id = %s AND path = %s", (repo_id, path)
+            ).fetchone()
+        return row[0] if row else None
+
     def health(self) -> bool:
         pool = get_pool()
         if pool is None:
