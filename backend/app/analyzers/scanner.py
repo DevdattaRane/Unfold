@@ -194,8 +194,6 @@ def _raise_walk_error(error: OSError) -> None:
 
 def scan_repository(root: Path) -> dict[str, Any]:
     files: list[dict[str, Any]] = []
-    skipped_secrets = 0
-    skipped_large = 0
     tree: dict[str, Any] = {"name": root.name, "path": "", "type": "directory", "children": []}
     dir_nodes: dict[str, dict[str, Any]] = {"": tree}
 
@@ -217,11 +215,9 @@ def scan_repository(root: Path) -> dict[str, Any]:
             if should_ignore_file(path):
                 continue
             if is_secret_file(path):
-                skipped_secrets += 1
                 continue
             size = path.stat().st_size
             if size > settings.max_file_bytes:
-                skipped_large += 1
                 continue
             if not is_text_file(path) or has_binary_prefix(path):
                 continue
@@ -265,7 +261,5 @@ def scan_repository(root: Path) -> dict[str, Any]:
     return {
         "files": files,
         "tree": tree,
-        "skipped_secrets": skipped_secrets,
-        "skipped_large": skipped_large,
         "warning": warning,
     }

@@ -42,7 +42,6 @@ STAGE_LABELS = {
     "detecting_imports": "Detecting imports and dependencies",
     "identifying_entry_points": "Identifying entry points",
     "building_graph": "Building architecture graph",
-    "generating_summaries": "Generating AI summaries",
     "ready": "Ready",
     "preparing_sources": "Preparing source files",
     "failed": "Failed",

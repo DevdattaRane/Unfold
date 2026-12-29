@@ -30,11 +30,9 @@ const TYPE_FILTERS_COLLAPSED_KEY = "unfold:graph-type-filters-collapsed";
 export function ArchitectureGraph({
   repoId,
   graph,
-  onModuleSelect,
 }: {
   repoId: string;
   graph: GraphPayload;
-  onModuleSelect: (fileId: string) => void;
 }) {
   const hidden = useAppStore((s) => s.hiddenCategories);
   const fileSelection = useAppStore((s) => s.selectedFileId);
@@ -152,7 +150,7 @@ export function ArchitectureGraph({
           const category = String(node.data.category);
           const hay = `${node.data.name} ${node.data.path}`.toLowerCase();
           const matchesSearch = !query || hay.includes(query.toLowerCase());
-          const includeIsolated = showIsolated || Boolean(node.data.isModule) || connectedIds.has(node.id);
+          const includeIsolated = showIsolated || connectedIds.has(node.id);
           return matchesSearch && !hidden.includes(category) && includeIsolated;
         })
         .map((node) => node.id),
@@ -234,16 +232,11 @@ export function ArchitectureGraph({
 
   const onNodeClick = useCallback(
     (_: unknown, node: Node) => {
-      const fileIds = node.data.fileIds;
-      if (node.data.isModule && Array.isArray(fileIds) && typeof fileIds[0] === "string") {
-        onModuleSelect(fileIds[0]);
-      } else {
-        if (typeof node.data.fileId === "string") setSymbolId(node.id);
-        setSelectedFileId(typeof node.data.fileId === "string" ? node.data.fileId : node.id);
-        setFocusNodeId(node.id);
-      }
+      if (typeof node.data.fileId === "string") setSymbolId(node.id);
+      setSelectedFileId(typeof node.data.fileId === "string" ? node.data.fileId : node.id);
+      setFocusNodeId(node.id);
     },
-    [onModuleSelect, setSelectedFileId],
+    [setSelectedFileId],
   );
 
   return (
@@ -313,14 +306,9 @@ export function ArchitectureGraph({
                       className="block w-full truncate px-3 py-2 text-left font-mono text-[11px] text-text-muted hover:bg-surface-muted"
                       onClick={() => {
                         resetFilters();
-                        const fileIds = node.data.fileIds;
-                        if (node.data.isModule && Array.isArray(fileIds) && typeof fileIds[0] === "string") {
-                          onModuleSelect(fileIds[0]);
-                        } else {
-                          if (typeof node.data.fileId === "string") setSymbolId(node.id);
-                          setSelectedFileId(typeof node.data.fileId === "string" ? node.data.fileId : node.id);
-                          setFocusNodeId(node.id);
-                        }
+                        if (typeof node.data.fileId === "string") setSymbolId(node.id);
+                        setSelectedFileId(typeof node.data.fileId === "string" ? node.data.fileId : node.id);
+                        setFocusNodeId(node.id);
                         setSearch(String(node.data.name));
                         setQuery("");
                       }}

@@ -30,12 +30,3 @@ def get_pool():
                     kwargs={"connect_timeout": 5},
                 )
     return _pool
-
-
-def check_database() -> bool:
-    pool = get_pool()
-    if pool is None:
-        return False
-    with pool.connection() as connection:
-        connection.execute("SELECT 1")
-    return True

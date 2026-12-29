@@ -202,7 +202,6 @@ def build_analysis(
 
     return {
         "files": public_files,
-        "file_index": {file["id"]: file for file in public_files},
         "raw_files": files,
         "tree": tree,
         "graph": {
@@ -342,7 +341,6 @@ def _build_overview(files: list[dict[str, Any]], edges: list[dict[str, Any]]) ->
                     "rank": len(group["fileIds"]),
                     "status": "module",
                     "fileIds": group["fileIds"],
-                    "isModule": True,
                 },
             }
         )

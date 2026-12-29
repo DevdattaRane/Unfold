@@ -55,7 +55,6 @@ def create_repository(name: str, extract_dir: Path, owner: str = "local", repo_i
         "summaries": {},
         "repo_summary": None,
         "chat": [],
-        "explored": [],
         "syllabus_progress": {},
         "file_count": 0,
         "analyzed_files": 0,
@@ -124,8 +123,6 @@ def run_analysis(repo_id: str) -> None:
                 analyzed_files=sum(1 for file in analysis["files"] if file.get("analyzed")),
                 language=primary,
                 warning=warning,
-                skipped_secrets=scanned.get("skipped_secrets", 0),
-                skipped_large=scanned.get("skipped_large", 0),
                 source_shards=source_shards,
             )
             obsolete_shards = previous_shards - set(source_shards.values())

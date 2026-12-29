@@ -55,11 +55,6 @@ export function GraphPage() {
     };
   }, [repoId, payloadMode, requestKey, packageView]);
 
-  function openModule(fileId: string) {
-    setSelectedFileId(fileId);
-    setMode("files");
-  }
-
   return (
     <section className="flex h-full min-h-0 flex-col">
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-4 py-2">
@@ -105,7 +100,7 @@ export function GraphPage() {
         ) : graph && !loading ? (
           mode === "overview"
             ? <FolderOverview key={requestKey} graph={graph} repoId={repoId} openFile={setSelectedFileId} />
-            : <Suspense fallback={<LoadingSkeleton label="Loading graph" />}><ArchitectureGraph repoId={repoId} graph={graph} onModuleSelect={openModule} /></Suspense>
+            : <Suspense fallback={<LoadingSkeleton label="Loading graph" />}><ArchitectureGraph repoId={repoId} graph={graph} /></Suspense>
         ) : null}
       </div>
     </section>

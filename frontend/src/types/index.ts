@@ -1,15 +1,3 @@
-export type AnalysisStage =
-  | "uploaded"
-  | "fetching"
-  | "extracting"
-  | "scanning"
-  | "detecting_imports"
-  | "identifying_entry_points"
-  | "building_graph"
-  | "generating_summaries"
-  | "ready"
-  | "failed";
-
 export interface Repository {
   saved?: boolean;
   id: string;
@@ -17,7 +5,7 @@ export interface Repository {
   owner: string;
   created_at: string;
   status: string;
-  stage: AnalysisStage | string;
+  stage: string;
   stage_label?: string;
   graph_version?: string | null;
   error?: string | null;
@@ -40,7 +28,6 @@ export interface FileNodeData {
   extension?: string;
   externalCount?: number;
   fileIds?: string[];
-  isModule?: boolean;
   [key: string]: unknown;
 }
 

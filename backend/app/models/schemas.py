@@ -3,20 +3,6 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field
 
 
-AnalysisStage = Literal[
-    "uploaded",
-    "fetching",
-    "extracting",
-    "scanning",
-    "detecting_imports",
-    "identifying_entry_points",
-    "building_graph",
-    "generating_summaries",
-    "ready",
-    "failed",
-]
-
-
 class ChatMessage(BaseModel):
     role: Literal["user", "assistant"]
     content: str
@@ -30,10 +16,6 @@ class ChatRequest(BaseModel):
 
 class ImpactRequest(BaseModel):
     file_id: str
-
-
-class FileSummaryRequest(BaseModel):
-    file_id: str | None = None
 
 
 class GitHubImportRequest(BaseModel):

@@ -176,18 +176,4 @@ export const api = {
   },
   summarizeFile: (id: string, fileId: string, refresh: boolean) =>
     json<{ summary: string }>(fetchApi(apiUrl(`/api/repositories/${id}/files/${fileId}/summarize?refresh=${refresh}`), { method: "POST" })),
-  impact: (id: string, fileId: string) =>
-    json<{
-      file: FileRecord;
-      direct_dependents: FileRecord[];
-      indirect_dependents: FileRecord[];
-      direct_dependencies: FileRecord[];
-      note: string;
-    }>(
-      fetchApi(apiUrl(`/api/repositories/${id}/impact`), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ file_id: fileId }),
-      }),
-    ),
 };
