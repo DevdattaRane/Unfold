@@ -10,6 +10,7 @@ from unittest.mock import patch
 
 from fastapi.testclient import TestClient
 
+from app import sessions
 from app.config import settings
 from app.main import app
 from app.services import analysis_service
@@ -28,7 +29,8 @@ class AnalysisJobTests(unittest.TestCase):
         (self.root / "main.py").write_text("value = 1\n")
         self.prepare_database()
         self.client = TestClient(app)
-        self.repo_id = create_repository("sample", self.root)["id"]
+        self.client.cookies.set(sessions.GUEST_COOKIE, "tester")
+        self.repo_id = create_repository("sample", self.root, guest_id=sessions.key_of("tester"))["id"]
         self.addCleanup(store.delete, self.repo_id)
 
     def prepare_database(self) -> None:
@@ -122,7 +124,7 @@ class AnalysisJobTests(unittest.TestCase):
                 archive.writestr("example-main/main.py", "value = 1\n")
 
         with patch("app.services.github_service._download_archive", side_effect=delete_then_download):
-            client.post("/api/repositories/sample")  # sets the guest cookie that allows the deletion
+            client.post("/api/repositories/sample")  # sets the guest cookie
             for repo in client.get("/api/repositories").json():
                 store.delete(repo["id"])
             client.post("/api/repositories/import-github", json={"url": "https://github.com/octo/example"})

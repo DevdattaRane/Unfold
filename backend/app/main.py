@@ -9,7 +9,7 @@ from app.config import settings
 from app.middleware import UploadBodySizeLimitMiddleware
 from app.services.analysis_service import run_analysis
 from app.routes.auth import router as auth_router
-from app.sessions import check_origin, session
+from app.sessions import check_origin, session, viewer
 from app.routes.ai import router as ai_router
 from app.routes.repositories import router as repo_router
 from app.store import store
@@ -46,12 +46,12 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-def check_repository_access(request: Request, response: Response, user=Depends(session)):
+def check_repository_access(request: Request, response: Response, user=Depends(session), who=Depends(viewer)):
     response.headers["Cache-Control"] = "private, no-store"
     if request.headers.get("x-unfold-workspace") == "account" and not user:
         raise HTTPException(401, "Your session expired. Sign in again before importing a repository.")
     repo_id = request.path_params.get("repository_id")
-    if repo_id and not store.visible(repo_id, user["account"] if user else None):
+    if repo_id and not store.visible(repo_id, **who):
         raise HTTPException(404, "Repository not found.")
 
 

@@ -46,13 +46,14 @@ class ComparisonTests(unittest.TestCase):
         self.enterContext(patch.object(settings, "database_url", self.database_url))
         self.prepare_database()
         self.client = TestClient(app)
+        self.client.cookies.set(sessions.GUEST_COOKIE, "tester")
 
     def project(self, name: str, files: dict[str, str], account: str | None = None) -> str:
         root = self.folder / name / "extracted"
         for path, text in files.items():
             (root / path).parent.mkdir(parents=True, exist_ok=True)
             (root / path).write_text(text)
-        repo_id = create_repository(name, root, account_id=account)["id"]
+        repo_id = create_repository(name, root, account_id=account, guest_id=None if account else sessions.key_of("tester"))["id"]
         self.addCleanup(store.delete, repo_id)
         run_analysis(repo_id)
         return repo_id

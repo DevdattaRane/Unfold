@@ -16,7 +16,7 @@ GUEST_COOKIE = "unfold_guest"
 GUEST_LIFETIME = 365 * 24 * 60 * 60
 
 
-def _key(value):
+def key_of(value):
     return hashlib.sha256(value.encode()).hexdigest()
 
 
@@ -43,7 +43,7 @@ def _local_connection():
 
 def issue(account, name, token):
     value = secrets.token_urlsafe(32)
-    key = _key(value)
+    key = key_of(value)
     expires = int(time.time()) + LIFETIME
     pool = get_pool()
     if pool is None:
@@ -64,7 +64,7 @@ def issue(account, name, token):
 def revoke(value):
     if not value:
         return
-    key = _key(value)
+    key = key_of(value)
     pool = get_pool()
     if pool is None:
         with closing(_local_connection()) as conn, conn:
@@ -78,7 +78,7 @@ def session(request: Request):
     value = request.cookies.get(COOKIE)
     if not value:
         return None
-    key = _key(value)
+    key = key_of(value)
     pool = get_pool()
     if pool is None:
         with closing(_local_connection()) as conn, conn:
@@ -97,24 +97,35 @@ def session(request: Request):
     return None
 
 
-def creator(request: Request, response: Response, user=Depends(session)):
-    """Who a new repository belongs to. Guests share one workspace, so remember which browser made it."""
-    if user:
-        return {"account_id": user["account"]}
-    value = request.cookies.get(GUEST_COOKIE) or secrets.token_urlsafe(32)
+def _remember_guest(response: Response, value: str) -> None:
     response.set_cookie(
         GUEST_COOKIE, value, max_age=GUEST_LIFETIME, httponly=True, samesite="lax", path="/api",
         secure=(settings.oauth_api_origin or settings.app_origin).startswith("https://"),
     )
-    return {"account_id": None, "guest_id": _key(value)}
 
 
-def may_delete(repo, request: Request) -> bool:
-    if repo.get("account_id"):
-        return True  # check_repository_access already matched the account
-    if not repo.get("guest_id"):
-        return not settings.database_url  # made before guests were told apart
-    return secrets.compare_digest(repo["guest_id"], _key(request.cookies.get(GUEST_COOKIE, "")))
+def creator(request: Request, response: Response, user=Depends(session)):
+    """Who a new repository belongs to: the account, or the browser of a guest."""
+    if user:
+        return {"account_id": user["account"]}
+    value = request.cookies.get(GUEST_COOKIE) or secrets.token_urlsafe(32)
+    _remember_guest(response, value)
+    return {"account_id": None, "guest_id": key_of(value)}
+
+
+def viewer(request: Request, user=Depends(session)):
+    """Whose repositories this request may use. The store takes both values."""
+    if user:
+        return {"account": user["account"]}
+    value = request.cookies.get(GUEST_COOKIE)
+    return {"guest": key_of(value) if value else None}
+
+
+def keep_guest(request: Request, response: Response, user=Depends(session)):
+    """The cookie is the only key to the projects of a guest, so it must not expire while it is used."""
+    value = request.cookies.get(GUEST_COOKIE)
+    if value and not user:
+        _remember_guest(response, value)
 
 
 def check_origin(request: Request):

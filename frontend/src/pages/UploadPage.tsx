@@ -205,7 +205,7 @@ export function UploadPage({ user }: { user: Account | null }) {
         ) : listError ? null : <p className="text-[13px] text-secondary">{repos ? "Nothing here yet. Your projects appear here after the first import." : "Loading…"}</p>}
         {user ? null : (
           <p className="mt-3 text-[12px] text-secondary">
-            You are a guest. Everyone who uses this Unfold without signing in sees the same projects. <Link to="/login" className="text-accent hover:underline">Sign in</Link> for your own list and your private GitHub repositories.
+            You are a guest. Only this browser can open the projects you add. <Link to="/login" className="text-accent hover:underline">Sign in</Link> to open them anywhere and to use your private GitHub repositories.
           </p>
         )}
       </section>

@@ -8,7 +8,7 @@ from pathlib import Path
 from pathlib import PurePosixPath
 from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, BackgroundTasks, File, HTTPException, Request, UploadFile
+from fastapi import APIRouter, Depends, BackgroundTasks, File, HTTPException, UploadFile
 from fastapi.encoders import jsonable_encoder
 from fastapi.responses import StreamingResponse
 from starlette.concurrency import run_in_threadpool
@@ -17,7 +17,7 @@ from app.analyzers.comparison import compare_analyses
 from app.analyzers.syllabus import build_syllabus
 from app.config import settings
 from app.limits import limit_imports, limit_uploads, upload_ticket
-from app.sessions import creator, may_delete, session
+from app.sessions import creator, keep_guest, session, viewer
 from app.models.schemas import BlobUploadRequest, GitHubImportRequest, ImpactRequest
 from app.services.analysis_service import create_repository, package_counts, package_names, run_analysis, run_job
 from app.services.blob_storage import (
@@ -219,9 +219,9 @@ async def load_sample(background_tasks: BackgroundTasks, created_by=Depends(crea
     return public
 
 
-@router.get("")
-async def list_repositories(user=Depends(session)):
-    repos = store.list(user["account"] if user else None)
+@router.get("", dependencies=[Depends(keep_guest)])
+async def list_repositories(who=Depends(viewer)):
+    repos = store.list(**who)
     for repo in repos:
         repo["stage_label"] = STAGE_LABELS.get(repo.get("stage") or "", repo.get("stage"))
     return repos
@@ -237,9 +237,9 @@ async def get_repository(repository_id: str):
 
 
 @router.put("/{repository_id}/saved")
-def save_repository(repository_id: str, saved: bool = True, user=Depends(session)):
+def save_repository(repository_id: str, saved: bool = True):
     repo = store.get(repository_id)
-    if not repo or repo.get("account_id") != (user["account"] if user else None):
+    if not repo:
         raise HTTPException(404, "Repository not found.")
     if repo["status"] != "ready":
         raise HTTPException(409, "Wait for analysis to finish before saving.")
@@ -249,12 +249,10 @@ def save_repository(repository_id: str, saved: bool = True, user=Depends(session
 
 
 @router.delete("/{repository_id}")
-async def delete_repository(repository_id: str, request: Request):
+async def delete_repository(repository_id: str):
     repo = store.get(repository_id)
     if not repo:
         raise HTTPException(404, "Repository not found.")
-    if not may_delete(repo, request):
-        raise HTTPException(403, "Only the browser that added this guest project can delete it.")
     extract = Path(repo["extract_dir"]).parent
     # A running job stops at its next step once the record is gone, and removes what it wrote.
     running = repo["status"] not in {"ready", "failed"}
@@ -317,10 +315,10 @@ async def analysis(repository_id: str):
 
 
 @router.get("/{repository_id}/compare")
-def compare(repository_id: str, base: str, user=Depends(session)):
+def compare(repository_id: str, base: str, who=Depends(viewer)):
     """What changed from the version stored as base to this one."""
     # The guard of the router only checks the project in the path.
-    if not store.visible(base, user["account"] if user else None):
+    if not store.visible(base, **who):
         raise HTTPException(404, "Repository not found.")
     if base == repository_id:
         raise HTTPException(400, "Choose two different versions.")

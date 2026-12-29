@@ -58,7 +58,7 @@ export function SettingsPage() {
         <p className="py-3 text-secondary">Nothing goes to the AI service until you ask a question or press a button for a summary. Then it gets your text and parts of matching files. Values that look like secrets are hidden first. In Ask Unfold you can read the exact text before you send it.</p>
       </Section>
       <Section title="Data">
-        <Row name="Projects" note={user ? "Only your account can open them. They stay until you delete them." : "All guests of this Unfold share these projects. They stay until someone deletes them."}>
+        <Row name="Projects" note={user ? "Only your account can open them. They stay until you delete them." : "Only this browser can open them. If you clear its cookies, you lose access."}>
           <Link to="/repositories" className={buttonClass()}>{repos ? `Manage ${repos.length}` : "Manage"}</Link>
         </Row>
         <Row name="This browser" note="Resets these settings except the theme, and forgets panel sizes, open tabs, recent files and conversations. Projects are not touched.">

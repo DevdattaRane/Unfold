@@ -3,7 +3,7 @@ import { api } from "../../services/api";
 import { isBusy } from "../../services/repository";
 import type { Repository } from "../../types";
 
-/** All projects of this account or of the guests. The list follows running imports. */
+/** All projects of this account, or of this browser for a guest. The list follows running imports. */
 export function useRepositories() {
   const [repos, setRepos] = useState<Repository[] | null>(null);
   const [error, setError] = useState("");
