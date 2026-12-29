@@ -58,13 +58,14 @@ export function RepositoriesPage() {
         {error ? <p role="alert" className="mb-3 text-[12px] text-danger">{error}</p> : null}
         <div className="space-y-2">
           {visible.map((repo) => (
-            <div key={repo.id} className="flex items-center justify-between rounded-card border border-border bg-surface px-4 py-3 shadow-card">
+            <div key={repo.id} className="flex items-center justify-between gap-4 rounded-card border border-border bg-surface px-4 py-3 shadow-card">
               <div>
                 <div className="font-medium text-text">{repo.name}</div>
                 <div className="text-[12px] text-subtle">
                   {new Date(repo.created_at).toLocaleString()} · {repo.language || "—"} · {repo.file_count} files ·{" "}
                   {repo.status}
                 </div>
+                {repo.status === "failed" && repo.error ? <p className="mt-1 text-[12px] text-danger">{repo.error}</p> : null}
               </div>
               <div className="flex gap-2 text-[12px]">
                 <button
