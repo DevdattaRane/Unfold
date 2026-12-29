@@ -25,8 +25,8 @@ export function Symbols({ repoId, projectKey, file }: { repoId: string; projectK
           render={(node) => (
             <li key={node.id} className="flex items-center rounded-control pr-1 hover:bg-surface-hover">
               <button type="button" onClick={() => openSource(file.id, Number(node.data.line))} className="flex min-w-0 flex-1 cursor-pointer items-baseline gap-2 px-2 py-1 text-left">
-                <span className="min-w-0 flex-1 break-all font-mono text-[12px] text-accent">{node.data.name}</span>
-                <span className="shrink-0 text-[11px] text-secondary">{node.data.category} · line {String(node.data.line)}</span>
+                <span className="min-w-0 flex-1 break-all font-mono text-[12px] text-text">{node.data.name}</span>
+                <span className="shrink-0 text-[11px] text-secondary">{node.data.category} · <span className="font-mono text-accent">line {String(node.data.line)}</span></span>
               </button>
               <IconButton label={`Ask about ${node.data.name}`} onClick={() => ask({ fileId: file.id, lines: linesOf(node, symbols) }, `Explain ${node.data.name}.`)}><MessageSquare size={13} /></IconButton>
             </li>

@@ -1,7 +1,7 @@
 import { useOnViewportChange, useReactFlow, useStoreApi, type Viewport } from "@xyflow/react";
 import { useEffect, useRef } from "react";
 import { motion } from "../../workspace/motion";
-import { firstView } from "./columns";
+import { firstView, READABLE } from "./columns";
 import { NODE_HEIGHT, NODE_WIDTH } from "./layout";
 import type { Point } from "./route";
 
@@ -64,8 +64,13 @@ export function Camera({ viewKey, large, selectedId, clicked, scene }: {
         else if (fresh && large) {
           const nodes = getNodes();
           const id = selectedId ?? nodes[Math.floor(nodes.length / 2)]?.id;
-          if (id) center(id, 0.85, 0);
-        } else if (fresh) void fitView({ padding: 0.08, maxZoom: 1 });
+          if (id) center(id, READABLE, 0);
+        } else if (fresh) {
+          void fitView({ padding: 0.08, maxZoom: 1 }).then(() => {
+            // Nobody finds the open file among dots.
+            if (selectedId && getViewport().zoom < 0.3) center(selectedId, READABLE, 0);
+          });
+        }
         if (selectedId && (!fresh || before)) bringIntoSight(selectedId);
       });
     });

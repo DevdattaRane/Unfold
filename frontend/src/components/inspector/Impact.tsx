@@ -1,6 +1,7 @@
 import { MessageSquare, Route } from "lucide-react";
 import type { GraphPayload } from "../../types";
 import { useBesideGraph, useWorkspace } from "../../workspace/useWorkspace";
+import { EvidenceLink } from "../graph/EvidenceLink";
 import { importLinks, reach } from "../graph/paths";
 import { useFileActions } from "../graph/useFileActions";
 import { Button } from "../ui/Button";
@@ -47,6 +48,7 @@ export function Impact({ graph, nodes, fileId }: { graph: GraphPayload; nodes: M
           render={([id, { steps, edge }]) => (
             <li key={id}>
               <FileLink node={nodes.get(id)!} note={steps === 1 ? "Imports this file" : `${steps} steps, through ${nodes.get(edge!.target)!.data.name}`}>
+                <EvidenceLink short from={{ id, path: nodes.get(id)!.data.path }} evidence={edge!.data} />
                 {steps > 1 ? (
                   <IconButton label={`Show the path from ${nodes.get(id)!.data.name}`} onClick={() => show({ section: "trace", from: id, to: fileId, anyDirection: false })}>
                     <Route size={14} />

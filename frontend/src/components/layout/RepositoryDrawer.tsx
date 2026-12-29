@@ -13,7 +13,7 @@ const TABS: [Panel, string, LucideIcon][] = [
 ];
 
 export function RepositoryDrawer({ repoId, projectKey }: { repoId: string; projectKey: string }) {
-  const { fileId, panel, show } = useWorkspace();
+  const { fileId, subject, panel, show } = useWorkspace();
   return (
     <>
       <header className="flex h-10 shrink-0 items-center justify-between border-b border-border pl-2 pr-1.5">
@@ -26,7 +26,8 @@ export function RepositoryDrawer({ repoId, projectKey }: { repoId: string; proje
               role="tab"
               aria-selected={panel === tab}
               aria-controls="drawer-panel"
-              onClick={() => show({ panel: tab })}
+              // Leaving the evidence opens another file, so the back button has to undo it.
+              onClick={() => show({ panel: tab }, subject && tab === "details" ? false : undefined)}
               className={`flex cursor-pointer items-center gap-1.5 border-b-2 px-2.5 text-[13px] font-medium ${
                 panel === tab ? "border-accent text-accent" : "border-transparent text-secondary hover:text-text"
               }`}

@@ -37,6 +37,7 @@ class SyllabusTests(unittest.TestCase):
         self.assertIn("sells tea", steps["purpose"]["explanation"])
         self.assertEqual(steps["entry"]["files"][0]["path"], "app/main.py")
         route = steps["route"]["relations"]
+        self.assertTrue(all(link["evidence"]["line"] > 0 for link in route))
         self.assertEqual([link["from"]["path"] for link in route], ["app/main.py", "app/orders.py", "core/db.py"])
         self.assertEqual(route[-1]["to"]["path"], "core/log.py")
         self.assertEqual((steps["route"]["action"]["from"], steps["route"]["action"]["to"]), (route[0]["from"]["id"], route[-1]["to"]["id"]))

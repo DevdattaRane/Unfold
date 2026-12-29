@@ -69,11 +69,10 @@ test("a line backwards leaves on the other side, so two files that use each othe
 });
 
 test("a guessed target says why, and an unknown reason still counts as a guess", () => {
-  const edge = (data: Edge["data"]): Edge => ({ id: "1", source: "a", target: "b", data });
-  assert.equal(whyInferred(edge({ relationship: "imports", line: 3 })), null);
-  assert.equal(whyInferred(edge({ relationship: "imports" })), null);
-  assert.equal(whyInferred(edge({ relationship: "extends", line: 3 })), null);
-  assert.match(whyInferred(edge({ relationship: "extends" }))!, /class with this name/);
-  assert.match(whyInferred(edge({ relationship: "imports", line: 3, inferred: "alias" }))!, /@\//);
-  assert.ok(whyInferred(edge({ relationship: "imports", line: 3, inferred: "new" })));
+  assert.equal(whyInferred({ relationship: "imports", line: 3 }), null);
+  assert.equal(whyInferred({ relationship: "imports" }), null);
+  assert.equal(whyInferred({ relationship: "extends", line: 3 }), null);
+  assert.match(whyInferred({ relationship: "extends" })!, /class with this name/);
+  assert.match(whyInferred({ relationship: "imports", line: 3, inferred: "alias" })!, /@\//);
+  assert.ok(whyInferred({ relationship: "imports", line: 3, inferred: "new" }));
 });

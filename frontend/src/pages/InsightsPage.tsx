@@ -1,12 +1,14 @@
 import { Download, GitCompareArrows, Route } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
+import { EvidenceLink } from "../components/graph/EvidenceLink";
 import { ConnectionRow } from "../components/graph/ConnectionRow";
 import { exportName } from "../components/graph/exportGraph";
 import { FileRow } from "../components/graph/FileRow";
 import { useFileActions } from "../components/graph/useFileActions";
 import { LoadingSkeleton } from "../components/layout/LoadingSkeleton";
 import { Badge } from "../components/ui/Badge";
+import { PathText } from "../components/ui/PathText";
 import { Button } from "../components/ui/Button";
 import { buttonClass } from "../components/ui/buttonClass";
 import { Section } from "../components/ui/Section";
@@ -77,7 +79,7 @@ function InsightList({ repo, analysis, files, graph }: Loaded & { repo: Reposito
           why="The files of a loop cannot be understood, tested or moved one by one, and the order in which they load can matter."
           limits="Imports used only for types, or written inside a function, count too, although they often do no harm."
         >
-          <ShowMore items={found.loops}>{(loop) => <LoopRow key={loop.files.join()} loop={loop} files={byId} />}</ShowMore>
+          <ShowMore items={found.loops}>{(loop) => <LoopRow key={loop.files.join()} loop={loop} files={byId} edges={graph.edges} />}</ShowMore>
         </Insight>
 
         <Insight
@@ -104,7 +106,9 @@ function InsightList({ repo, analysis, files, graph }: Loaded & { repo: Reposito
             <ShowMore items={found.long}>{row((file) => plural(file.lines_of_code, "line"))}</ShowMore>
           </Insight>
           <Insight title="Imports that were not found" count={found.unresolved.length} none="Every import of a file in this project was found." why="The file may be missing, or made only during a build. Its connection is missing in the graph." limits="Only imports that start with a dot are listed. Others can be packages from outside.">
-            <ShowMore items={found.unresolved}>{row((file) => file.unresolved_dependencies.join(", "))}</ShowMore>
+            <ShowMore items={found.unresolved}>{(file) => (
+              <FileRow key={file.id} id={file.id} path={file.path} line={file.import_lines?.[file.unresolved_dependencies[0]]} connected={file.in_degree + file.out_degree > 0} note={file.unresolved_dependencies.map((name) => `${name}${file.import_lines?.[name] ? ` (line ${file.import_lines[name]})` : ""}`).join(", ")} />
+            )}</ShowMore>
           </Insight>
           <Insight title="Files that could not be read" count={found.unread.length} none="Every source file could be read." why="Their imports and functions are missing everywhere in Unfold." limits="Newer or unusual syntax can cause this too, not only a mistake in the file.">
             <ShowMore items={found.unread}>{row((file) => file.parse_error ?? "")}</ShowMore>
@@ -125,19 +129,26 @@ function Insight({ title, count, none, why, limits, children }: { title: string;
   );
 }
 
-function LoopRow({ loop, files }: { loop: Loop; files: Map<string, FileRecord> }) {
+function LoopRow({ loop, files, edges }: { loop: Loop; files: Map<string, FileRecord>; edges: GraphPayload["edges"] }) {
   const { inGraph, openSource } = useFileActions();
   const [first, last] = [loop.files[0], loop.files[loop.files.length - 1]];
   return (
     <li className="flex items-start gap-2 py-1.5">
       <div className="min-w-0 flex-1">
-        <span className="flex flex-wrap items-center gap-x-1.5 font-mono text-[12px]">
+        <span className="flex flex-wrap items-center gap-x-1.5">
           {[...loop.files, first].map((id, index) => (
             <span key={index} className="inline-flex min-w-0 items-center gap-1.5">
               {index ? <span aria-label="imports" role="img" className="text-muted">→</span> : null}
-              <button type="button" title={`Open ${files.get(id)?.path}`} onClick={() => openSource(id)} className="min-h-6 cursor-pointer break-all text-left text-accent hover:underline">{files.get(id)?.path}</button>
+              <button type="button" title={`Open ${files.get(id)?.path}`} onClick={() => openSource(id)} className="min-h-6 cursor-pointer text-left hover:underline"><PathText path={files.get(id)?.path ?? id} /></button>
             </span>
           ))}
+        </span>
+        <span className="flex flex-wrap gap-x-1.5">
+          {loop.files.map((id, index) => {
+            const next = loop.files[(index + 1) % loop.files.length];
+            const edge = edges.find((item) => item.source === id && item.target === next && item.data?.relationship === "imports");
+            return <EvidenceLink key={id} from={{ id, path: files.get(id)?.path ?? id }} evidence={edge?.data} />;
+          })}
         </span>
         {loop.size > loop.files.length ? <span className="text-[12px] text-secondary">One loop of a group of {loop.size} files that all reach each other.</span> : null}
       </div>
@@ -158,7 +169,7 @@ function PartRow({ link, files }: { link: PartLink; files: Map<string, FileRecor
         </summary>
         <div className="pl-4">
           <ShowMore items={link.edges} first={8} label={`Imports from ${name(link.from)} to ${name(link.to)}`}>
-            {(edge) => <ConnectionRow key={edge.id} from={{ id: edge.source, path: files.get(edge.source)?.path ?? edge.source }} to={{ id: edge.target, path: files.get(edge.target)?.path ?? edge.target }} />}
+            {(edge) => <ConnectionRow key={edge.id} from={{ id: edge.source, path: files.get(edge.source)?.path ?? edge.source }} to={{ id: edge.target, path: files.get(edge.target)?.path ?? edge.target }} evidence={edge.data} />}
           </ShowMore>
         </div>
       </details>

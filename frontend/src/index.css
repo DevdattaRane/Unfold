@@ -184,6 +184,10 @@ svg .react-flow__edge-path {
   stroke: var(--edge-default);
 }
 
+.react-flow .react-flow__edge {
+  cursor: pointer;
+}
+
 [data-zoom="far"] .react-flow__edge-path {
   stroke-width: 2;
 }
@@ -346,6 +350,11 @@ svg.edge-in path {
   border-color: var(--accent);
   background: var(--accent-soft);
   box-shadow: 0 0 0 1px var(--accent);
+}
+
+/* Its source is open as evidence. */
+.is-open .file-node {
+  border-color: var(--accent);
 }
 
 /* Arrows start and end at the edge of a file. The dots themselves have no use. */

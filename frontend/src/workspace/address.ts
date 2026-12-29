@@ -4,6 +4,8 @@ export type Section = "relations" | "symbols" | "impact" | "trace" | "about";
 
 export interface Place {
   fileId: string | null;
+  /** The file that the graph and the lists are about, while the source of another one is open as evidence. */
+  subject: string | null;
   /** null when the panel on the right is closed. */
   panel: Panel | null;
   /** The line of the source to show. */
@@ -44,8 +46,10 @@ export function readPlace(params: URLSearchParams): Place {
   const panel = params.get("panel") ?? "";
   const mode = params.get("view") ?? "";
   const section = params.get("tab") ?? "";
+  const subject = params.get("of");
   return {
     fileId,
+    subject: fileId && subject !== fileId ? subject || null : null,
     panel: PANELS.includes(panel) ? (panel as Panel) : fileId && panel !== CLOSED ? "details" : null,
     line: readLine(params.get("line")),
     full: params.get("full") === "1" && panel === "source" && Boolean(fileId),
@@ -65,15 +69,19 @@ export function writePlace(params: URLSearchParams, change: Partial<Place>): URL
   if (change.fileId && change.panel === undefined) place.panel ??= "details";
   // A line belongs to one file.
   if (change.fileId !== undefined && change.line === undefined) place.line = null;
+  if (change.fileId !== undefined && change.subject === undefined) place.subject = null;
+  // Leaving the evidence leads back to what it was about.
+  if (place.subject && change.fileId === undefined && (change.panel === null || change.panel === "details")) Object.assign(place, { fileId: place.subject, subject: null, line: null });
   // A graph of one file needs that file, so closing the panel then only gives the room back.
   const keepsFile = Boolean(place.focus || place.section === "impact" || (place.section === "trace" && place.from && place.to));
   if (change.panel === null && !keepsFile) place.fileId = null;
   // Without a file only the chat has something to show.
   if (change.fileId === null && place.panel !== "chat") place.panel = null;
-  if (!place.fileId) Object.assign(place, { line: null, section: "relations", focus: null, depth: null, from: null, to: null, anyDirection: false });
+  if (!place.fileId) Object.assign(place, { subject: null, line: null, section: "relations", focus: null, depth: null, from: null, to: null, anyDirection: false });
   const next = new URLSearchParams(params);
   const set = (name: string, value: string | null) => (value ? next.set(name, value) : next.delete(name));
   set("file", place.fileId);
+  set("of", place.subject === place.fileId ? null : place.subject);
   set("panel", !place.fileId ? place.panel : place.panel === "details" ? null : place.panel ?? CLOSED);
   set("line", place.line ? String(place.line) : null);
   set("full", place.full && place.fileId && place.panel === "source" ? "1" : null);

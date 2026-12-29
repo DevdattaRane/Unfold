@@ -6,7 +6,7 @@ import { panelSizes, RAIL_WIDTH } from "../src/workspace/panelSizes.ts";
 const read = (query: string) => readPlace(new URLSearchParams(query));
 const change = (query: string, next: Partial<Place>) => writePlace(new URLSearchParams(query), next).toString();
 
-const nothing: Place = { fileId: null, panel: null, line: null, full: false, mode: null, section: "relations", focus: null, depth: null, from: null, to: null, anyDirection: false };
+const nothing: Place = { fileId: null, subject: null, panel: null, line: null, full: false, mode: null, section: "relations", focus: null, depth: null, from: null, to: null, anyDirection: false };
 
 test("reads the address and ignores values it does not know", () => {
   assert.deepEqual(read(""), nothing);
@@ -26,6 +26,19 @@ test("a graph of one file keeps it when the panel closes", () => {
 test("closing the file also ends focus, impact and trace", () => {
   assert.equal(change("file=a&tab=impact&depth=2", { fileId: null }), "");
   assert.equal(change("panel=chat&file=a&focus=1&tab=trace&from=a&to=b&any=1", { fileId: null }), "panel=chat");
+});
+
+test("the source that proves a connection does not change what the graph is about", () => {
+  const peek = change("file=a&tab=impact", { fileId: "b", subject: "a", panel: "source", line: 4 });
+  assert.equal(peek, "file=b&tab=impact&of=a&panel=source&line=4");
+  assert.equal(read(peek).subject, "a");
+  assert.equal(change(peek, { panel: "details" }), "file=a&tab=impact");
+  assert.equal(change(peek, { panel: null }), "file=a&tab=impact&panel=none");
+  assert.equal(change(peek, { depth: 1 }), `${peek}&depth=1`);
+  // Another file is a new subject, also the one that is open.
+  assert.equal(change(peek, { fileId: "b", panel: "details" }), "file=b&tab=impact");
+  assert.equal(change("file=a", { fileId: "a", subject: "a", panel: "source", line: 2 }), "file=a&panel=source&line=2");
+  assert.equal(read("of=a").subject, null);
 });
 
 test("opening a file keeps the panel tab that is open", () => {

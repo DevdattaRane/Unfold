@@ -79,6 +79,8 @@ class ComparisonTests(unittest.TestCase):
         })
         self.assertEqual(imports("removed"), {("app/main.py", "app/old.py"): "text"})
         self.assertEqual(result["imports"]["unchanged"], 1)
+        # Each one can be opened at its line, in the version that has it.
+        self.assertTrue(all(item["evidence"]["line"] > 0 for item in result["imports"]["added"] + result["imports"]["removed"]))
         self.assertIn({"name": "app", "added": 1, "removed": 1, "changed": 2, "imports_added": 4, "imports_removed": 1}, result["folders"])
         self.assertEqual(result["base"]["name"], "old")
 

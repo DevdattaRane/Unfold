@@ -22,6 +22,8 @@ Every connection that Unfold shows can say which line of source code proves it, 
 | `line` | The line in the **source** file, counted from 1. Missing in projects analyzed before this field existed. "Analyze again" adds it. |
 | `inferred` | Only set when the target is a guess. The value says why. |
 
+The steps of `GET /exploration` and the imports of `GET /compare` carry the same object as `evidence`. In a comparison, the line belongs to the version that has the import. The JSON export of the graph has `spec`, `line` and `inferred`, there as a sentence.
+
 ## Three kinds of answers
 
 **Found in code.** `line` is set and `inferred` is missing. The statement is on that line, and the name in it leads to the target file.
@@ -64,4 +66,4 @@ Not part of the website. To keep the two apart:
 
 - Share this contract and the wording above, not the look of the website. An editor has its own colors, fonts and icons.
 - `source`, `target` and `line` are enough for "go to", a list of references and a tree of relations in the editor's own views.
-- The rules for focus, impact and traced paths are in `frontend/src/components/graph/paths.ts`. They use only nodes and edges, no page and no React.
+- The rules for focus, impact and traced paths are in `paths.ts` and `columns.ts`, and the wording for guesses is in `evidence.ts`, all in `frontend/src/components/graph/`. They use only nodes and edges, no page and no React.

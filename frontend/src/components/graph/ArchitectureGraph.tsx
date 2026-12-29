@@ -16,12 +16,13 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import { useTheme } from "../../context/ThemeContext";
 import { plural } from "../../services/text";
 import { NO_FILTERS, useAppStore } from "../../store/useAppStore";
-import type { GraphPayload } from "../../types";
+import type { Evidence, GraphPayload } from "../../types";
 import { usePanelStore } from "../../workspace/usePanelStore";
 import { useWorkspace } from "../../workspace/useWorkspace";
 import { Button } from "../ui/Button";
 import { Camera } from "./Camera";
 import { edgePath } from "./edgePath";
+import { whyInferred } from "./evidence";
 import { ExportMenu } from "./ExportMenu";
 import type { ExportGraph } from "./exportGraph";
 import { categoryColor } from "./categoryColor";
@@ -32,6 +33,7 @@ import { GraphToolbar } from "./GraphToolbar";
 import { LARGE, layoutGraph, NODE_HEIGHT, NODE_WIDTH } from "./layout";
 import { Legend } from "./Legend";
 import { NodeMenu, type MenuPlace } from "./NodeMenu";
+import { useFileActions } from "./useFileActions";
 import { RoutedEdge, type RouteData } from "./RoutedEdge";
 import { findPath, importLinks, linksOf } from "./paths";
 import { ScopeBar, type Scope } from "./ScopeBar";
@@ -42,7 +44,9 @@ const ARIA_LABELS = { "node.a11yDescription.default": "Press Enter to open this 
 /** More files than this around one file are too many to read. The list in the file panel has all of them. */
 const SCENE_LIMIT = 300;
 const HEADING = 28;
-const DASHES: Record<string, string> = { extends: "6 4", contains: "2 3" };
+/** Dashed is a guess. Functions and classes have none, so there it shows inheritance. */
+const dashOf = (data: Partial<Evidence> | undefined, symbols: boolean) =>
+  data?.relationship === "contains" ? "2 3" : (symbols ? data?.relationship === "extends" : whyInferred(data)) ? "6 4" : undefined;
 const EDGE_COLORS = { out: "var(--edge-active)", in: "var(--edge-in)", none: "var(--edge-default)" };
 type EdgeKind = keyof typeof EDGE_COLORS;
 
@@ -59,8 +63,10 @@ export function ArchitectureGraph({ projectKey, graph, symbols }: { projectKey: 
   const setFilters = useAppStore((state) => state.setFilters);
   const minimap = usePanelStore((state) => state.minimap);
   const down = usePanelStore((state) => state.graphDirection === "down");
-  const { fileId, section, focus, depth, from, to, anyDirection, show } = useWorkspace();
+  const { fileId: openId, subject, line, section, focus, depth, from, to, anyDirection, show } = useWorkspace();
+  const { openEvidence } = useFileActions();
   const { theme } = useTheme();
+  const fileId = subject ?? openId;
   const [symbolId, setSymbolId] = useState<string | null>(null);
   const [resets, setResets] = useState(0);
   const [menu, setMenu] = useState<MenuPlace | null>(null);
@@ -176,10 +182,11 @@ export function ArchitectureGraph({ projectKey, graph, symbols }: { projectKey: 
         .map((node) => ({
           ...node,
           selected: node.id === selectedId,
+          className: scene && node.id === openId ? "is-open" : undefined,
           ariaLabel: `${String(node.data.path)}, ${String(node.data.category)}`,
           style: { opacity: !marked?.dimOthers || marked.nodes.has(node.id) ? 1 : 0.2 },
         })),
-    [marked, nodes, selectedId, visibleIds],
+    [marked, nodes, openId, scene, selectedId, visibleIds],
   );
 
   const displayEdges = useMemo(() => {
@@ -194,9 +201,13 @@ export function ArchitectureGraph({ projectKey, graph, symbols }: { projectKey: 
         const kind = (scene?.drawn ?? marked?.edges)?.get(edge.id) ?? "none";
         const color = EDGE_COLORS[kind];
         const relation = edge.data?.relationship ?? "imports";
+        const name = byId.get(edge.source)!.data.name;
+        const title = [`${name} ${relation} ${byId.get(edge.target)!.data.name}`, edge.data?.line ? `Line ${edge.data.line}. Click to open it.` : "", whyInferred(edge.data) ?? ""].filter(Boolean).join("\n");
+        // The line that is open in the source panel.
+        const open = Boolean(line) && edge.data?.line === line && fileOf(byId.get(edge.source)!) === openId;
         const data: RouteData = scene
-          ? { line: lineBetween(scene.places.get(edge.source)!, scene.places.get(edge.target)!, Boolean(path)) }
-          : { passes: laidOut?.passes.get(edge.id) };
+          ? { title, line: lineBetween(scene.places.get(edge.source)!, scene.places.get(edge.target)!, Boolean(path)) }
+          : { title, passes: laidOut?.passes.get(edge.id) };
         return {
           ...edge,
           type: "routed",
@@ -207,13 +218,13 @@ export function ArchitectureGraph({ projectKey, graph, symbols }: { projectKey: 
           zIndex: 0,
           className: `edge-${kind}`,
           markerEnd: { type: MarkerType.ArrowClosed, color, width: 16, height: 16 },
-          style: { strokeDasharray: DASHES[relation], strokeWidth: scene ? 1.5 : undefined, opacity: kind !== "none" ? 1 : marked?.dimOthers ? 0.15 : 0.7 },
-          label: path ? edge.data?.spec : symbols && kind !== "none" ? relation : undefined,
+          style: { strokeDasharray: dashOf(edge.data, symbols), strokeWidth: open ? 2.5 : scene ? 1.5 : undefined, opacity: kind !== "none" ? 1 : marked?.dimOthers ? 0.15 : 0.7 },
+          label: path ? `${edge.data?.spec ?? relation}${edge.data?.line ? ` · line ${edge.data.line}` : ""}` : symbols && kind !== "none" ? relation : undefined,
         };
       });
     // Drawn last means on top of the other arrows.
     return [...edges.filter((edge) => edge.className === "edge-none"), ...edges.filter((edge) => edge.className !== "edge-none")];
-  }, [filters.hiddenRelations, filters.hideHubs, graph.edges, hubs, laidOut, marked, path, scene, symbols, visibleIds]);
+  }, [byId, filters.hiddenRelations, filters.hideHubs, graph.edges, hubs, laidOut, line, marked, openId, path, scene, symbols, visibleIds]);
 
   /** The view as it is now, with moved files where they were moved to. */
   function readForExport(): ExportGraph {
@@ -221,7 +232,7 @@ export function ArchitectureGraph({ projectKey, graph, symbols }: { projectKey: 
     const style = getComputedStyle(document.documentElement);
     return {
       view: `${symbols ? "Functions and classes" : "File graph"}, ${shown}`,
-      arrows: symbols ? "An arrow points from a function or class to what it uses. Dashed lines mean that it extends or contains the other." : "An arrow points from a file to a file it imports. Dashed lines mean that a class extends one with that name.",
+      arrows: symbols ? "An arrow points from a function or class to what it uses. Dashed lines mean that it extends or contains the other." : "An arrow points from a file to a file it imports. A dashed arrow is a guess.",
       filters: [
         ...(filters.path.trim() ? [`path contains "${filters.path.trim()}"`] : []),
         ...filters.hiddenTypes.filter((type) => types[type]).map((type) => `without type ${type}`),
@@ -242,7 +253,7 @@ export function ArchitectureGraph({ projectKey, graph, symbols }: { projectKey: 
         const start = down ? { x: from.x + NODE_WIDTH / 2, y: from.y + NODE_HEIGHT } : { x: from.x + NODE_WIDTH, y: from.y + NODE_HEIGHT / 2 };
         const end = down ? { x: to.x + NODE_WIDTH / 2, y: to.y } : { x: to.x, y: to.y + NODE_HEIGHT / 2 };
         const relation = edge.relation;
-        return { from: edge.source, to: edge.target, relation, spec: edge.evidence?.spec, line: edge.data.line?.[0] ?? edgePath(start, end, edge.data.passes, down)[0], color: style.getPropertyValue(edge.markerEnd.color.slice(4, -1)).trim(), dash: DASHES[relation] };
+        return { from: edge.source, to: edge.target, relation, spec: edge.evidence?.spec, line: edge.data.line?.[0] ?? edgePath(start, end, edge.data.passes, down)[0], color: style.getPropertyValue(edge.markerEnd.color.slice(4, -1)).trim(), dash: edge.style.strokeDasharray, sourceLine: edge.evidence?.line, inferred: whyInferred(edge.evidence) ?? undefined };
       }),
     };
   }
@@ -308,6 +319,11 @@ export function ArchitectureGraph({ projectKey, graph, symbols }: { projectKey: 
               open(node);
             }}
             onNodeDoubleClick={(_, node) => open(node, { panel: "source", line: Number(node.data.line) || null })}
+            onEdgeClick={(_, edge) => {
+              const evidence = graph.edges.find((item) => item.id === edge.id)?.data;
+              clickedId.current = edge.source;
+              if (evidence?.line) openEvidence(fileOf(byId.get(edge.source)!), evidence.line);
+            }}
             onNodeContextMenu={(event, node) => {
               event.preventDefault();
               // The menu key has no mouse position, so the menu then opens at the file.
@@ -345,7 +361,7 @@ export function ArchitectureGraph({ projectKey, graph, symbols }: { projectKey: 
           <Camera
             viewKey={`${projectKey}:${symbols}:${scope}:${path ? path.map((step) => step.id).join(" ") : scene ? `${selectedId}:${scope === "impact" ? depth : focus}` : `${resets}:${down}`}`}
             large={!scene && displayNodes.length > LARGE}
-            selectedId={selectedId}
+            selectedId={openId && scene?.places.has(openId) ? openId : selectedId}
             clicked={clicked}
             scene={view}
           />

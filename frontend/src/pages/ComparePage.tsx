@@ -5,6 +5,7 @@ import { ConnectionRow } from "../components/graph/ConnectionRow";
 import { useFileActions } from "../components/graph/useFileActions";
 import { LoadingSkeleton } from "../components/layout/LoadingSkeleton";
 import { Badge } from "../components/ui/Badge";
+import { PathText } from "../components/ui/PathText";
 import { Button } from "../components/ui/Button";
 import { buttonClass } from "../components/ui/buttonClass";
 import { Input } from "../components/ui/Input";
@@ -172,7 +173,7 @@ function Changes({ from, to, data }: { from: Repository; to: Repository; data: C
   const { files, imports, folders } = data;
   const github = githubCompareUrl(from, to);
   // A removed file only exists in the older version, so it opens there.
-  const openOld = (id: string) => void navigate(`/r/${from.id}/graph?view=files&file=${encodeURIComponent(id)}&panel=source`);
+  const openOld = (id: string, line?: number) => void navigate(`/r/${from.id}/graph?view=files&file=${encodeURIComponent(id)}&panel=source${line ? `&line=${line}` : ""}`);
   const sure = (list: ImportChange[]) => list.filter((item) => !UNSURE.includes(item.reason));
   const unsure = [
     ...imports.added.map((item) => ({ ...item, change: "added" as const })),
@@ -233,7 +234,7 @@ function Changes({ from, to, data }: { from: Repository; to: Repository; data: C
       {unsure.length ? (
         <Section title={`Perhaps not a change of the code (${unsure.length})`} note="These imports are in only one of the two results, but that can come from the analysis.">
           <ShowMore items={unsure} first={8}>
-            {(item) => <ConnectionRow key={`${item.change}:${item.from.path}>${item.to.path}`} from={item.from} to={item.to} onOpen={item.change === "removed" ? openOld : undefined} note={`Only in the ${item.change === "added" ? "newer" : "older"} version. ${REASONS[item.reason](item.change)}.`} />}
+            {(item) => <ConnectionRow key={`${item.change}:${item.from.path}>${item.to.path}`} from={item.from} to={item.to} evidence={item.evidence} onOpen={item.change === "removed" ? openOld : undefined} note={`Only in the ${item.change === "added" ? "newer" : "older"} version. ${REASONS[item.reason](item.change)}.`} />}
           </ShowMore>
         </Section>
       ) : null}
@@ -268,7 +269,7 @@ function Files({ title, kind, files, note, onOpen, onOpenOld }: { title: string;
         {({ id, path }) => (
           <li key={path} className="flex items-center gap-2 py-1">
             <Icon size={13} className={`shrink-0 ${color}`} aria-label={kind} />
-            <button type="button" title={`Open ${path}`} onClick={() => onOpen(id)} className="min-h-6 min-w-0 flex-1 cursor-pointer break-all text-left font-mono text-[12px] text-accent hover:underline">{path}</button>
+            <button type="button" title={`Open ${path}`} onClick={() => onOpen(id)} className="min-h-6 min-w-0 flex-1 cursor-pointer text-left hover:underline"><PathText path={path} /></button>
             {onOpenOld ? <Button size="sm" variant="ghost" aria-label={`Older version of ${path}`} onClick={() => onOpenOld(id)}>Older version</Button> : null}
           </li>
         )}
@@ -277,11 +278,11 @@ function Files({ title, kind, files, note, onOpen, onOpenOld }: { title: string;
   );
 }
 
-function Imports({ title, kind, items, note, onOpen }: { title: string; kind: "added" | "removed"; items: ImportChange[]; note?: string; onOpen?: (id: string) => void }) {
+function Imports({ title, kind, items, note, onOpen }: { title: string; kind: "added" | "removed"; items: ImportChange[]; note?: string; onOpen?: (id: string, line?: number) => void }) {
   if (!items.length) return null;
   return (
     <Section title={`${title} (${items.length})`} note={note}>
-      <ShowMore items={items} first={8}>{(item) => <ConnectionRow key={`${item.from.path}>${item.to.path}`} from={item.from} to={item.to} onOpen={onOpen} note={REASONS[item.reason](kind)} />}</ShowMore>
+      <ShowMore items={items} first={8}>{(item) => <ConnectionRow key={`${item.from.path}>${item.to.path}`} from={item.from} to={item.to} evidence={item.evidence} onOpen={onOpen} note={REASONS[item.reason](kind)} />}</ShowMore>
     </Section>
   );
 }

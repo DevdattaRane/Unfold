@@ -6,6 +6,7 @@ import { useAppStore } from "../../store/useAppStore";
 import type { GraphPayload } from "../../types";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
+import { PathText } from "../ui/PathText";
 
 export function FolderOverview({ repoId, projectKey, graph, openFile }: { repoId: string; projectKey: string; graph: GraphPayload; openFile: (id: string) => void }) {
   const place = useAppStore((state) => state.mapPlace);
@@ -95,7 +96,7 @@ function FolderFiles({ files, fileIds, openFile, error }: {
     <h3 className="font-medium">Files in this folder</h3>
     <Input aria-label="Find a file" placeholder="Find a file by name or path" value={query} onChange={event => { setQuery(event.target.value); setLimit(20); }} />
     {error ? <p role="alert" className="text-sm text-danger">{error}</p> : !files ? <p role="status">Loading files…</p> : !matches.length ? <p>No matching files.</p> : <>
-      {matches.slice(0, limit).map(file => <button key={file.id} onClick={() => openFile(file.id)} className="block w-full break-all rounded-control bg-surface px-3 py-2 text-left text-sm hover:text-accent">{file.data.path}</button>)}
+      {matches.slice(0, limit).map(file => <button key={file.id} onClick={() => openFile(file.id)} className="block w-full cursor-pointer rounded-control bg-surface px-3 py-2 text-left hover:bg-surface-hover"><PathText path={file.data.path} /></button>)}
       {matches.length > limit && <Button variant="accent" onClick={() => setLimit(limit + 20)}>Show more files</Button>}
     </>}
   </section>;

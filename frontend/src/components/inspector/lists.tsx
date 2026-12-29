@@ -2,6 +2,7 @@ import { useState, type ReactNode } from "react";
 import type { GraphPayload } from "../../types";
 import { useWorkspace } from "../../workspace/useWorkspace";
 import { Button } from "../ui/Button";
+import { PathText } from "../ui/PathText";
 
 export type FileNode = GraphPayload["nodes"][number];
 
@@ -31,7 +32,7 @@ export function FileLink({ node, note, children }: { node: FileNode; note?: Reac
   return (
     <div className="flex items-center gap-1 rounded-control pr-1 hover:bg-surface-hover">
       <button type="button" onClick={() => show({ fileId: node.id })} title={node.data.path} className="min-w-0 flex-1 cursor-pointer px-2 py-1 text-left">
-        <span className="block break-all font-mono text-[12px] text-accent">{node.data.path}</span>
+        <span className="block leading-4"><PathText path={node.data.path} /></span>
         {note ? <span className="block text-[11px] text-secondary">{note}</span> : null}
       </button>
       {children}

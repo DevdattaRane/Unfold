@@ -18,6 +18,10 @@ export interface ExportEdge {
   relation: string;
   /** The text of the import. */
   spec?: string;
+  /** The line of source that proves it. */
+  sourceLine?: number;
+  /** Why the target is a guess. */
+  inferred?: string;
   /** The line as SVG path data. */
   line: string;
   color: string;
@@ -80,7 +84,7 @@ export function toJson(repo: Repository, graph: ExportGraph): string {
   return JSON.stringify({
     ...about(repo, graph),
     nodes: graph.nodes.map(({ id, name, path, type, lines, x, y }) => ({ id, name, path, type, lines, x: Math.round(x), y: Math.round(y) })),
-    edges: graph.edges.map(({ from, to, relation, spec }) => ({ from, to, relation, ...(spec ? { spec } : {}) })),
+    edges: graph.edges.map(({ from, to, relation, spec, sourceLine, inferred }) => ({ from, to, relation, spec, line: sourceLine, inferred })),
   }, null, 2);
 }
 
@@ -95,7 +99,7 @@ export function toMermaid(repo: Repository, graph: ExportGraph): string {
     `flowchart ${graph.down ? "TB" : "LR"}`,
     ...remarks,
     ...graph.nodes.map((node) => `  ${names.get(node.id)}["${mermaidText(node.path.endsWith(node.name) ? node.path : `${node.name} · ${node.path}`)}"]`),
-    ...graph.edges.map((edge) => `  ${names.get(edge.from)} ${edge.relation === "imports" ? "-->" : `-. ${mermaidText(edge.relation)} .->`} ${names.get(edge.to)}`),
+    ...graph.edges.map((edge) => `  ${names.get(edge.from)} ${edge.relation === "imports" && !edge.inferred ? "-->" : `-. ${mermaidText(edge.relation)}${edge.inferred ? ", inferred" : ""} .->`} ${names.get(edge.to)}`),
     "",
   ].join("\n");
 }

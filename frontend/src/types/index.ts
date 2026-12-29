@@ -153,7 +153,7 @@ export interface ExplorationStep {
   goal: string;
   explanation: string;
   files: Array<FileLink & { note: string; line: number | null }>;
-  relations: Array<{ from: FileLink; to: FileLink; note: string }>;
+  relations: Array<{ from: FileLink; to: FileLink; note: string; evidence?: Partial<Evidence> }>;
   action: { kind?: "source" | "focus" | "folders" | "trace" | "impact"; label?: string; file?: string; line?: number; from?: string; to?: string };
   completed?: boolean;
 }
@@ -164,6 +164,7 @@ export interface ImportChange {
   from: FileLink;
   to: FileLink;
   reason: ImportReason;
+  evidence?: Evidence;
 }
 
 /** What changed from an older version, base, to the open one. */

@@ -28,9 +28,19 @@ export function Legend({ symbols, types, stats, visibleNodes, visibleEdges }: {
             <Line className="edge-out">Used by the selected {symbols ? "item" : "file"}</Line>
             <Line className="edge-in">Uses the selected {symbols ? "item" : "file"}, or impact</Line>
             {symbols ? <Line dash="2 3">contains</Line> : null}
-            <Line dash="6 4">extends{symbols ? "" : ", matched by class name"}</Line>
+            {symbols ? <Line dash="6 4">extends</Line> : null}
           </ul>
         </section>
+        {symbols ? null : (
+          <section>
+            <h2 className="mb-1 font-semibold">How sure it is</h2>
+            <ul className="space-y-1">
+              <Line>Found in the code. Click the arrow to open its line</Line>
+              <Line dash="6 4">Inferred: the line is there, but its target is a guess</Line>
+            </ul>
+            <p className="mt-1 text-secondary">Imports whose file was not found have no arrow. Insights lists them.</p>
+          </section>
+        )}
         <section>
           <h2 className="mb-1 font-semibold">Types</h2>
           <ul className="grid grid-cols-2 gap-1">
