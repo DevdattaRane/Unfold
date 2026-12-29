@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../services/api";
 import type { Repository } from "../types";
+import { Button } from "../components/ui/Button";
+import { SegmentedControl } from "../components/ui/SegmentedControl";
+import { EmptyState } from "../components/ui/states";
 
 export function RepositoriesPage() {
   const [repos, setRepos] = useState<Repository[]>([]);
@@ -44,36 +47,39 @@ export function RepositoriesPage() {
             <h1 className="flex items-center gap-2 text-xl font-semibold text-text"><img src="/unfold-logo.png" width="32" height="32" alt="Unfold" className="shrink-0" />Repositories</h1>
           </div>
           <div className="flex items-center gap-2">
-            <button onClick={() => navigate("/")} className="rounded-control bg-accent px-3 py-1.5 text-sm font-medium text-white hover:bg-accent-hover">
-              Upload another
-            </button>
+            <Button variant="primary" onClick={() => navigate("/")}>Upload another</Button>
           </div>
         </div>
-        <div className="mb-4 flex gap-4 text-sm">
-          <button aria-pressed={!savedOnly} className={!savedOnly ? "text-accent" : "text-muted"} onClick={() => setParams({})}>All repositories</button>
-          <button aria-pressed={savedOnly} className={savedOnly ? "text-accent" : "text-muted"} onClick={() => setParams({view: "saved"})}>Saved projects</button>
+        <div className="mb-4">
+          <SegmentedControl
+            label="Repository list"
+            options={[{ value: "all", label: "All repositories" }, { value: "saved", label: "Saved projects" }]}
+            value={savedOnly ? "saved" : "all"}
+            onChange={(view) => setParams(view === "saved" ? { view } : {})}
+          />
         </div>
         {error ? <p role="alert" className="mb-3 text-[12px] text-danger">{error}</p> : null}
         <div className="space-y-2">
           {visible.map((repo) => (
-            <div key={repo.id} className="flex items-center justify-between gap-4 rounded-card border border-border bg-surface px-4 py-3 shadow-card">
-              <div>
+            <div key={repo.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-card border border-border bg-surface px-4 py-3">
+              <div className="min-w-0 flex-1 basis-60">
                 <div className="font-medium text-text">{repo.name}</div>
-                <div className="text-[12px] text-subtle">
+                <div className="text-[12px] text-muted">
                   {new Date(repo.created_at).toLocaleString()} · {repo.language || "—"} · {repo.file_count} files ·{" "}
                   {repo.status}
                 </div>
                 {repo.status === "failed" && repo.error ? <p className="mt-1 text-[12px] text-danger">{repo.error}</p> : null}
               </div>
-              <div className="flex gap-2 text-[12px]">
-                <button
-                  className="text-accent hover:underline"
+              <div className="flex shrink-0 gap-1">
+                <Button
+                  size="sm"
                   onClick={() => (repo.status === "ready" || repo.stage === "preparing_sources") && navigate(`/r/${repo.id}/graph`)}
                 >
                   Open
-                </button>
-                <button
-                  className="text-warning hover:underline"
+                </Button>
+                <Button
+                  size="sm"
+                  variant="ghost"
                   disabled={busyId === repo.id}
                   onClick={async () => {
                     setBusyId(repo.id);
@@ -88,9 +94,10 @@ export function RepositoriesPage() {
                   }}
                 >
                   {busyId === repo.id ? "Working…" : "Reanalyze"}
-                </button>
-                <button
-                  className="text-danger hover:underline"
+                </Button>
+                <Button
+                  size="sm"
+                  variant="danger"
                   disabled={busyId === repo.id}
                   onClick={async () => {
                     if (!window.confirm(`Delete ${repo.name}? This cannot be undone.`)) return;
@@ -106,14 +113,17 @@ export function RepositoriesPage() {
                   }}
                 >
                   Delete
-                </button>
+                </Button>
               </div>
             </div>
           ))}
           {!visible.length && !error ? (
-            <div className="rounded-card border border-border bg-surface p-5 text-[13px] text-muted shadow-card">
-              {savedOnly ? "Open an analyzed repository and choose Save project to find it here." : "No repositories yet. Upload a ZIP archive or load the HelixBoard demo."}
-            </div>
+            <EmptyState
+              title={savedOnly ? "No saved projects" : "No repositories yet"}
+              action={savedOnly ? null : <Button variant="primary" onClick={() => navigate("/")}>Add a repository</Button>}
+            >
+              {savedOnly ? "Open an analyzed repository and choose Save project to find it here." : "Upload a ZIP archive, import from GitHub, or load the HelixBoard sample."}
+            </EmptyState>
           ) : null}
         </div>
       </div>

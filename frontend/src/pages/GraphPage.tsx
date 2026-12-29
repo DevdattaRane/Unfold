@@ -9,6 +9,8 @@ import { api } from "../services/api";
 import { cached } from "../services/projectCache";
 import { useAppStore } from "../store/useAppStore";
 import type { GraphPayload } from "../types";
+import { SegmentedControl } from "../components/ui/SegmentedControl";
+import { EmptyState, ErrorState } from "../components/ui/states";
 
 export function GraphPage() {
   const { repoId = "" } = useParams();
@@ -51,43 +53,34 @@ export function GraphPage() {
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-4 py-2">
         <div>
           <h1 className="text-[13px] font-semibold text-text">Architecture</h1>
-          <p className="text-[12px] text-muted">{mode === "symbols" ? "Python functions, classes and methods · calls, containment and inheritance" : mode === "overview" ? (large ? "Choose a package and a starting file to trace its dependencies." : "Choose a folder to explore its files and dependencies.") : "Follow arrows from each file to the files it depends on."}</p>
+          <p className="text-[12px] text-secondary">{mode === "symbols" ? "Python functions, classes and methods · calls, containment and inheritance" : mode === "overview" ? (large ? "Choose a package and a starting file to trace its dependencies." : "Choose a folder to explore its files and dependencies.") : "Follow arrows from each file to the files it depends on."}</p>
         </div>
-        <div className="flex items-center gap-1 rounded-control border border-border bg-surface-muted p-1">
-          <ModeButton active={mode === "overview"} onClick={() => {
+        <SegmentedControl
+          label="Graph view"
+          value={mode}
+          onChange={(next) => {
             setSelectedFileId(null);
-            setMode("overview");
-          }} icon={<FolderTree size={13} />}>
-            {large ? "Package map" : "Overview"}
-          </ModeButton>
-          <ModeButton active={mode === "files"} onClick={() => {
-            setSelectedFileId(null);
-            setMode("files");
-          }} icon={<Network size={13} />}>
-            {large ? "Full graph" : "File graph"}
-          </ModeButton>
-          <ModeButton active={mode === "symbols"} onClick={() => {
-            setSelectedFileId(null);
-            setMode("symbols");
-          }} icon={<Network size={13} />}>Functions &amp; classes</ModeButton>
-
-        </div>
+            setMode(next);
+          }}
+          options={[
+            { value: "overview", label: large ? "Package map" : "Overview", icon: <FolderTree size={13} /> },
+            { value: "files", label: large ? "Full graph" : "File graph", icon: <Network size={13} /> },
+            { value: "symbols", label: "Functions & classes", icon: <Network size={13} /> },
+          ]}
+        />
       </header>
       <div className="relative min-h-0 flex-1">
         {packageView ? <PackageMap key={projectKey} projectKey={projectKey} repoId={repoId} openFile={setSelectedFileId} /> : loading ? (
-          <div className="absolute inset-0 z-10 grid place-items-center bg-surface/90 p-6">
+          <div className="absolute inset-0 z-10 grid place-items-center bg-bg p-6">
             <LoadingSkeleton label="Loading architecture" />
           </div>
         ) : null}
         {packageView ? null : error ? (
-          <div role="alert" className="absolute inset-0 z-10 grid place-items-center bg-bg px-6 text-center">
-            <div>
-              <p className="text-sm text-danger">{error}</p>
-              <p className="mt-2 text-xs text-muted">Check that the backend is running and this repository is analyzed.</p>
-            </div>
+          <div className="absolute inset-0 z-10 bg-bg">
+            <ErrorState message={error} hint="Check that the backend is running and this repository is analyzed." />
           </div>
         ) : !loading && mode === "symbols" && graph?.nodes.length === 0 ? (
-          <p className="p-6 text-sm text-muted">No Python functions or classes found in this repository.</p>
+          <div className="mx-auto max-w-xl p-6"><EmptyState title="No Python functions or classes found">This view supports Python only. Use the file graph for other languages.</EmptyState></div>
         ) : graph && !loading ? (
           mode === "overview"
             ? <FolderOverview key={projectKey} projectKey={projectKey} graph={graph} repoId={repoId} openFile={setSelectedFileId} />
@@ -95,30 +88,5 @@ export function GraphPage() {
         ) : null}
       </div>
     </section>
-  );
-}
-
-function ModeButton({
-  active,
-  onClick,
-  icon,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  icon: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className={`flex items-center gap-1.5 rounded-control px-2.5 py-1 text-[11px] ${
-        active ? "bg-surface text-accent shadow-card" : "text-muted hover:text-text"
-      }`}
-    >
-      {icon}
-      {children}
-    </button>
   );
 }

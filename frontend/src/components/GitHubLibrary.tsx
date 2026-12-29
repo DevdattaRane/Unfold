@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { ArrowUpRight, LockKeyhole, Search } from "lucide-react";
 import { api, type GitHubRepo } from "../services/api";
+import { Input } from "./ui/Input";
+import { SegmentedControl } from "./ui/SegmentedControl";
 
 type Kind = "owned" | "starred";
-const labels = { owned: "Your repositories", starred: "Starred" };
+const KINDS = [{ value: "owned", label: "Your repositories" }, { value: "starred", label: "Starred" }] as const;
 
 function useRepositories(kind: Kind, attempt: number) {
   const [repos, setRepos] = useState<GitHubRepo[]>([]);
@@ -44,19 +46,18 @@ export function GitHubLibrary({ select, busy }: { select: (url: string) => void;
   const [attempt, setAttempt] = useState(0);
   const { repos, loading, error } = useRepositories(kind, attempt);
   const filtered = repos.filter(repo => repo.full_name.toLowerCase().includes(query.trim().toLowerCase()));
-  return <section className="mb-6 rounded-card border border-border bg-surface p-5 shadow-card">
-    <h2 className="mb-4 text-xl font-semibold">GitHub repositories</h2>
-    <div className="flex gap-2">{(["owned", "starred"] as const).map(tab => <button type="button" aria-pressed={tab === kind} key={tab} onClick={() => setKind(tab)}
-      className={`rounded-control px-3 py-2 text-sm font-medium ${tab === kind ? "bg-accent-soft text-accent" : "text-muted"}`}>{labels[tab]}</button>)}</div>
-    <label className="my-4 flex items-center gap-2 rounded-control border border-border px-3 py-2 text-muted"><Search size={16} /><input className="w-full text-sm" type="search" aria-label="Filter repositories" placeholder="Filter by owner or repository" value={query} onChange={e => setQuery(e.target.value)} /></label>
+  return <section className="mb-6 rounded-card border border-border bg-surface p-5">
+    <h2 className="mb-3 text-[15px] font-semibold">GitHub repositories</h2>
+    <SegmentedControl label="Repository list" options={KINDS} value={kind} onChange={setKind} />
+    <div className="my-3"><Input icon={<Search size={15} />} type="search" aria-label="Filter repositories" placeholder="Filter by owner or repository" value={query} onChange={e => setQuery(e.target.value)} /></div>
     <ul className="max-h-80 overflow-auto divide-y divide-border">{filtered.map(repo => <li key={repo.id}>
       <button type="button" disabled={busy} onClick={() => select(repo.html_url)} className="flex w-full items-center gap-2 py-3 text-left hover:text-accent disabled:opacity-50">
         <span className="min-w-0 flex-1 break-all text-sm font-medium">{repo.full_name}</span>
         {repo.private && <LockKeyhole size={14} aria-label="Private repository" />}
-        <span className="text-xs text-muted">{repo.language}</span><ArrowUpRight size={16} aria-label="View architecture" />
+        <span className="text-xs text-secondary">{repo.language}</span><ArrowUpRight size={16} aria-label="View architecture" />
       </button></li>)}</ul>
-    {loading && <p role="status" className="text-sm text-muted">Loading repositories…</p>}
+    {loading && <p role="status" className="text-sm text-secondary">Loading repositories…</p>}
     {error && <p role="alert" className="text-sm text-danger">{error} <button onClick={() => setAttempt(n => n + 1)} className="underline">Retry</button></p>}
-    {!loading && !error && !filtered.length && <p className="text-sm text-muted">{query ? "No repositories match your search." : kind === "starred" ? "Your starred repositories will appear here." : "No accessible repositories found."}</p>}
+    {!loading && !error && !filtered.length && <p className="text-sm text-secondary">{query ? "No repositories match your search." : kind === "starred" ? "Your starred repositories will appear here." : "No accessible repositories found."}</p>}
   </section>;
 }

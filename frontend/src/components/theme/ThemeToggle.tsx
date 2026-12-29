@@ -1,20 +1,14 @@
-import { Moon, Sun } from "lucide-react";
+import { Monitor, Moon, Sun } from "lucide-react";
 import { useTheme } from "../../context/ThemeContext";
+import { SegmentedControl } from "../ui/SegmentedControl";
 
-export function ThemeToggle({ className = "" }: { className?: string }) {
-  const { theme, toggleTheme } = useTheme();
-  const isDark = theme === "dark";
-  const label = isDark ? "Switch to light mode" : "Switch to dark mode";
+const OPTIONS = [
+  { value: "system", label: "System theme", icon: <Monitor size={14} />, iconOnly: true },
+  { value: "light", label: "Light theme", icon: <Sun size={14} />, iconOnly: true },
+  { value: "dark", label: "Dark theme", icon: <Moon size={14} />, iconOnly: true },
+] as const;
 
-  return (
-    <button
-      type="button"
-      onClick={toggleTheme}
-      aria-label={label}
-      title={label}
-      className={`flex items-center justify-center rounded-control border border-border bg-surface p-1.5 text-muted transition hover:bg-surface-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent ${className}`}
-    >
-      {isDark ? <Sun size={15} /> : <Moon size={15} />}
-    </button>
-  );
+export function ThemeToggle() {
+  const { preference, setPreference } = useTheme();
+  return <SegmentedControl label="Theme" options={OPTIONS} value={preference} onChange={setPreference} />;
 }

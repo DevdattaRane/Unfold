@@ -4,6 +4,7 @@ import { useAppStore } from "../../store/useAppStore";
 import { ChatPanel } from "../chat/ChatPanel";
 import { CodeExplorer } from "../explorer/CodeExplorer";
 import { NodeDetails } from "../graph/NodeDetails";
+import { IconButton } from "../ui/IconButton";
 
 export function RepositoryDrawer({
   repoId,
@@ -36,7 +37,7 @@ export function RepositoryDrawer({
   return (
     <aside
       style={{ "--repository-drawer-width": `${width}px` } as React.CSSProperties}
-      className="absolute inset-0 z-30 flex min-h-0 w-full flex-col border-l border-border bg-surface shadow-card md:relative md:z-auto md:h-full md:w-[var(--repository-drawer-width)] md:min-w-[320px] md:max-w-[calc(100%_-_320px)] md:shrink-0"
+      className="absolute inset-0 z-30 flex min-h-0 w-full flex-col border-l border-border bg-surface md:relative md:z-auto md:h-full md:w-[var(--repository-drawer-width)] md:min-w-[320px] md:max-w-[calc(100%_-_320px)] md:shrink-0"
     >
       <div
         role="separator"
@@ -77,14 +78,9 @@ export function RepositoryDrawer({
       <header className="shrink-0 border-b border-border bg-surface px-3 pt-3">
         <div className="mb-3 flex items-center justify-between">
           <div className="text-[13px] font-semibold text-text">Repository panel</div>
-          <button
-            type="button"
-            aria-label="Close panel"
-            onClick={closeDrawer}
-            className="rounded-control p-1.5 text-muted hover:bg-surface-muted hover:text-text"
-          >
+          <IconButton label="Close panel" onClick={closeDrawer}>
             <X size={16} />
-          </button>
+          </IconButton>
         </div>
         <div className="flex gap-1" role="tablist" aria-label="Repository panel">
           <button
@@ -99,7 +95,7 @@ export function RepositoryDrawer({
               setChatOpen(false);
             }}
             className={`flex items-center gap-1.5 rounded-t-control border-b-2 px-3 py-2 text-[13px] font-medium ${
-              tab === "details" ? "border-accent text-accent" : "border-transparent text-muted hover:text-text"
+              tab === "details" ? "border-accent text-accent" : "border-transparent text-secondary hover:text-text"
             }`}
           >
             <FileCode2 size={14} /> Details
@@ -115,7 +111,7 @@ export function RepositoryDrawer({
               setChatOpen(true);
             }}
             className={`flex items-center gap-1.5 rounded-t-control border-b-2 px-3 py-2 text-[13px] font-medium ${
-              tab === "chat" ? "border-accent text-accent" : "border-transparent text-muted hover:text-text"
+              tab === "chat" ? "border-accent text-accent" : "border-transparent text-secondary hover:text-text"
             }`}
           >
             <MessageSquare size={14} /> Chat

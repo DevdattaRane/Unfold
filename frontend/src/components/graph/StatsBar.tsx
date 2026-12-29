@@ -22,7 +22,7 @@ export function StatsBar({
     ["External", String(stats.externalDependencies)],
   ];
   return (
-    <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-pill border border-border bg-surface/85 px-4 py-1.5 text-[11px] shadow-card backdrop-blur-md">
+    <div className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-card border border-border bg-surface px-4 py-1.5 text-[11px] shadow-floating">
       {items.map(([label, value]) => (
         <div
           key={label}
@@ -35,8 +35,8 @@ export function StatsBar({
                 ? "Ratio of observed edges to possible graph connections"
                 : undefined}
         >
-          <span className="uppercase tracking-wider text-subtle">{label}</span>
-          <span className="text-text">{value}</span>
+          <span className="text-muted">{label}</span>
+          <span className="tabular-nums text-text">{value}</span>
         </div>
       ))}
     </div>

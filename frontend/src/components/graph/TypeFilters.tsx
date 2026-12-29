@@ -11,6 +11,9 @@ import {
   Workflow,
 } from "lucide-react";
 import { useAppStore } from "../../store/useAppStore";
+import { Button } from "../ui/Button";
+import { IconButton } from "../ui/IconButton";
+import { categoryColor } from "./categoryColor";
 
 const ICONS: Record<string, typeof Puzzle> = {
   Component: Puzzle,
@@ -21,17 +24,6 @@ const ICONS: Record<string, typeof Puzzle> = {
   Schema: FileJson,
   Config: Settings,
   File: FileCode,
-};
-
-const COLORS: Record<string, string> = {
-  Component: "var(--file-component)",
-  Page: "var(--file-page)",
-  Store: "var(--file-config)",
-  API: "var(--file-api)",
-  Utility: "var(--file-other)",
-  Schema: "var(--file-page)",
-  Config: "var(--file-config)",
-  File: "var(--file-other)",
 };
 
 export function TypeFilters({
@@ -58,25 +50,17 @@ export function TypeFilters({
       >
         <aside
           inert={collapsed}
-          className={`w-[220px] overflow-y-auto rounded-card border border-border bg-surface/85 p-3 shadow-card backdrop-blur-md transition-transform duration-200 ease-in-out ${
+          className={`w-[220px] overflow-y-auto rounded-card border border-border bg-surface p-3 shadow-floating transition-transform duration-200 ease-in-out ${
             collapsed ? "-translate-x-[232px]" : "translate-x-0"
           }`}
         >
           <div className="mb-2 flex items-center justify-between gap-2">
-            <h2 className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">Type Filters</h2>
-            <div className="flex shrink-0 items-center gap-2">
-              <button onClick={reset} className="text-[11px] text-accent hover:underline">
-                Reset: Show All
-              </button>
-              <button
-                type="button"
-                aria-label="Collapse Type Filters"
-                title="Collapse Type Filters"
-                onClick={onToggle}
-                className="rounded-control p-1 text-muted hover:bg-surface-muted hover:text-text"
-              >
+            <h2 className="text-[13px] font-semibold text-text">Type filters</h2>
+            <div className="flex shrink-0 items-center">
+              <Button variant="accent" size="sm" onClick={reset}>Show all</Button>
+              <IconButton label="Collapse type filters" onClick={onToggle}>
                 <PanelLeftClose size={14} />
-              </button>
+              </IconButton>
             </div>
           </div>
           <div className="space-y-1">
@@ -86,13 +70,13 @@ export function TypeFilters({
               return (
                 <label
                   key={category}
-                  className="flex cursor-pointer items-center gap-2 rounded-control px-1.5 py-1.5 hover:bg-surface-muted"
+                  className="flex cursor-pointer items-center gap-2 rounded-control px-1.5 py-1.5 hover:bg-surface-hover"
                 >
-                  <span className="flex h-6 w-6 items-center justify-center rounded-control border border-border bg-surface-muted">
-                    <Icon size={13} color={COLORS[category] || "var(--accent)"} />
+                  <span className="flex h-6 w-6 items-center justify-center rounded-control border border-border bg-surface-raised">
+                    <Icon size={13} color={categoryColor(category)} />
                   </span>
                   <span className="flex-1 text-[12px] text-text">{category}</span>
-                  <span className="text-[11px] text-subtle">{counts[category]}</span>
+                  <span className="text-[11px] text-muted">{counts[category]}</span>
                   <input type="checkbox" checked={on} onChange={() => toggle(category)} className="accent-accent" />
                 </label>
               );
@@ -101,15 +85,11 @@ export function TypeFilters({
         </aside>
       </div>
       {collapsed ? (
-        <button
-          type="button"
-          aria-label="Expand Type Filters"
-          title="Expand Type Filters"
-          onClick={onToggle}
-          className="absolute left-0 top-0 rounded-control border border-border bg-surface p-2 text-muted shadow-card hover:bg-surface-muted hover:text-text"
-        >
-          <PanelLeftOpen size={14} />
-        </button>
+        <span className="absolute left-0 top-0 rounded-control border border-border bg-surface shadow-floating">
+          <IconButton label="Expand type filters" onClick={onToggle}>
+            <PanelLeftOpen size={14} />
+          </IconButton>
+        </span>
       ) : null}
     </div>
   );

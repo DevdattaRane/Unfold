@@ -1,10 +1,13 @@
-import Editor, { type Monaco } from "@monaco-editor/react";
+import Editor from "@monaco-editor/react";
 import { ChevronDown, ChevronRight, Search, X } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../../services/api";
 import { useTheme } from "../../context/ThemeContext";
 import { useAppStore } from "../../store/useAppStore";
 import type { FileRecord, TreeNode } from "../../types";
+import { IconButton } from "../ui/IconButton";
+import { Input } from "../ui/Input";
+import { defineEditorThemes } from "./editorThemes";
 
 export function CodeExplorer({ repoId }: { repoId: string }) {
   const { theme } = useTheme();
@@ -62,44 +65,23 @@ export function CodeExplorer({ repoId }: { repoId: string }) {
   }, [files, query]);
   const contentFile = files.find((file) => file.id === contentFileId);
 
-  function handleBeforeMount(monaco: Monaco) {
-    monaco.editor.defineTheme("unfold-dark", {
-      base: "vs-dark",
-      inherit: true,
-      rules: [],
-      colors: {
-        "editor.background": "#161B22",
-        "editor.foreground": "#E6EDF3",
-        "editor.lineHighlightBackground": "#1C2128",
-        "editorLineNumber.foreground": "#7D8590",
-        "editorLineNumber.activeForeground": "#E6EDF3",
-        "editorIndentGuide.background": "#30363D",
-        "editorIndentGuide.activeBackground": "#7D8590",
-        "editor.selectionBackground": "#26354a",
-        "editorCursor.foreground": "#8B7BFF",
-      },
-    });
-  }
-
   return (
     <div className="flex min-h-0 flex-1 bg-surface">
       <div className="flex w-[38%] min-w-[120px] max-w-[190px] shrink-0 flex-col border-r border-border">
         <div className="flex items-center justify-between px-3 py-2 text-[12px] font-medium text-text">
           Explorer
-          <button type="button" aria-label="Close code viewer" onClick={() => setExplorerOpen(false)} className="rounded-control p-1 text-muted hover:bg-surface-muted hover:text-text">
+          <IconButton label="Close code viewer" onClick={() => setExplorerOpen(false)}>
             <X size={14} />
-          </button>
+          </IconButton>
         </div>
         <div className="px-2 pb-2">
-          <label className="flex items-center gap-1 rounded-control border border-border bg-surface px-2">
-            <Search size={12} className="text-subtle" />
-            <input
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              className="w-full min-w-0 bg-transparent py-1 text-[12px] text-text outline-none placeholder:text-subtle"
-              placeholder="Search files"
-            />
-          </label>
+          <Input
+            icon={<Search size={13} />}
+            aria-label="Search files"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search files"
+          />
         </div>
         <div className="min-h-0 flex-1 overflow-auto px-2 pb-3 text-[12px]">
           {error ? <p role="alert" className="px-2 py-2 text-[11px] text-danger">{error}</p> : null}
@@ -109,7 +91,7 @@ export function CodeExplorer({ repoId }: { repoId: string }) {
                 key={file.id}
                 onClick={() => setSelectedFileId(file.id)}
                 className={`block w-full truncate rounded-control px-2 py-1 text-left font-mono ${
-                  file.id === selectedFileId ? "bg-accent-soft text-accent" : "text-muted hover:bg-surface-muted"
+                  file.id === selectedFileId ? "bg-accent-soft text-accent" : "text-secondary hover:bg-surface-hover"
                 }`}
               >
                 {file.path}
@@ -121,14 +103,14 @@ export function CodeExplorer({ repoId }: { repoId: string }) {
         </div>
       </div>
       <div className="flex min-w-0 flex-1 flex-col">
-        <div className="truncate border-b border-border bg-surface px-3 py-2 font-mono text-[11px] text-muted">
+        <div className="truncate border-b border-border bg-surface px-3 py-2 font-mono text-[11px] text-secondary">
           {selectedFile?.path || contentFile?.path || "Select a file"}
         </div>
         <div className="min-h-0 flex-1">
           <Editor
             height="100%"
-            theme={theme === "dark" ? "unfold-dark" : "vs"}
-            beforeMount={handleBeforeMount}
+            theme={`unfold-${theme}`}
+            beforeMount={defineEditorThemes}
             language={languageFor(selectedFile?.extension || "")}
             value={contentFileId === selectedFileId ? content : ""}
             options={{
@@ -136,7 +118,6 @@ export function CodeExplorer({ repoId }: { repoId: string }) {
               minimap: { enabled: false },
               fontSize: 12,
               scrollBeyondLastLine: false,
-              theme: theme === "dark" ? "unfold-dark" : "vs",
             }}
           />
         </div>
@@ -159,7 +140,7 @@ function Tree({
       <button
         onClick={() => tree.id && onSelect(tree.id)}
         className={`block w-full truncate rounded-control px-2 py-0.5 text-left font-mono ${
-          tree.id === selected ? "bg-accent-soft text-accent" : "text-muted hover:bg-surface-muted"
+          tree.id === selected ? "bg-accent-soft text-accent" : "text-secondary hover:bg-surface-hover"
         }`}
       >
         {tree.name}
@@ -184,7 +165,7 @@ function Folder({
   return (
     <div>
       <button
-        className="flex w-full items-center gap-1 rounded-control px-1 py-1 text-left text-text hover:bg-surface-muted"
+        className="flex w-full items-center gap-1 rounded-control px-1 py-1 text-left text-text hover:bg-surface-hover"
         style={{ paddingLeft: depth * 8 }}
         onClick={() => setOpen((v) => !v)}
       >
@@ -201,7 +182,7 @@ function Folder({
                 onClick={() => child.id && onSelect(child.id)}
                 style={{ paddingLeft: (depth + 1) * 14 }}
                 className={`block w-full truncate py-0.5 text-left font-mono ${
-                  child.id === selected ? "text-accent" : "text-muted hover:bg-surface-muted"
+                  child.id === selected ? "text-accent" : "text-secondary hover:bg-surface-hover"
                 }`}
               >
                 {child.name}

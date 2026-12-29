@@ -1,17 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../services/api";
 import { useAppStore } from "../../store/useAppStore";
+import { Badge } from "../ui/Badge";
+import { Button } from "../ui/Button";
+import { EmptyState } from "../ui/states";
 
 export function NodeDetails({ repoId }: { repoId: string }) {
   const selectedFileId = useAppStore((s) => s.selectedFileId);
   if (!selectedFileId) {
     return (
-      <div className="grid min-h-48 place-items-center rounded-card border border-dashed border-border bg-surface-muted p-5 text-center">
-        <div>
-          <h2 className="text-sm font-semibold text-text">Select a file to explore</h2>
-          <p className="mt-1 text-[13px] text-muted">Choose a node in the graph to view its imports, exports, and summary.</p>
-        </div>
-      </div>
+      <EmptyState title="Select a file to explore">Choose a node in the graph to view its imports, exports, and summary.</EmptyState>
     );
   }
   return <SelectedFileDetails key={`${repoId}:${selectedFileId}`} repoId={repoId} fileId={selectedFileId} />;
@@ -62,7 +60,7 @@ function SelectedFileDetails({ repoId, fileId }: { repoId: string; fileId: strin
   const file = selectedFile?.id === fileId ? selectedFile : null;
   if (!file) {
     return (
-      <div role={viewState.error ? "alert" : "status"} className={`grid min-h-48 place-items-center text-[13px] ${viewState.error ? "text-danger" : "text-muted"}`}>
+      <div role={viewState.error ? "alert" : "status"} className={`grid min-h-48 place-items-center text-[13px] ${viewState.error ? "text-danger" : "text-secondary"}`}>
         {viewState.error || (viewState.loading ? "Loading file details…" : "File details are unavailable.")}
       </div>
     );
@@ -98,7 +96,7 @@ function SelectedFileDetails({ repoId, fileId }: { repoId: string; fileId: strin
       <header className="border-b border-border pb-3">
         <div className="min-w-0">
           <div className="truncate text-[15px] font-semibold text-text">{file.name}</div>
-          <div className="truncate font-mono text-[11px] text-subtle">{file.path}</div>
+          <div className="truncate font-mono text-[11px] text-muted">{file.path}</div>
         </div>
       </header>
       <div className="space-y-4 text-[13px]">
@@ -110,9 +108,7 @@ function SelectedFileDetails({ repoId, fileId }: { repoId: string; fileId: strin
           <Meta label="Connection rank" value={String(file.rank)} hint="Higher rank means this file is more connected in the dependency graph" />
         </div>
         {file.is_entry ? (
-          <p className="rounded-control border border-file-page-border bg-file-page-bg px-2.5 py-2 text-file-page">
-            Likely entry point
-          </p>
+          <Badge tone="info">Likely entry point</Badge>
         ) : null}
         <div data-guide-target="details-imports">
           <Section title="Internal imports" items={file.internal_dependencies} />
@@ -126,17 +122,17 @@ function SelectedFileDetails({ repoId, fileId }: { repoId: string; fileId: strin
         <div data-guide-target="details-summary" className="rounded-card border border-border bg-surface p-3">
           <div className="mb-1 flex items-center justify-between gap-2">
             <h3 className="text-[12px] font-semibold text-text">AI summary</h3>
-            <button
-              type="button"
+            <Button
+              variant="accent"
+              size="sm"
               onClick={summarize}
-              className="rounded-control px-2 py-1 text-[12px] font-medium text-accent hover:bg-accent-soft"
               disabled={viewState.busy}
               aria-busy={viewState.busy}
             >
               {viewState.busy ? "Generating…" : viewState.summary ? "Refresh" : "Generate with Gemma"}
-            </button>
+            </Button>
           </div>
-          <p aria-live="polite" className="whitespace-pre-wrap text-text-muted">
+          <p aria-live="polite" className="whitespace-pre-wrap text-secondary">
             {viewState.summary || "Not generated yet."}
           </p>
           {viewState.error ? <p role="alert" className="mt-1 text-danger">{viewState.error}</p> : null}
@@ -144,28 +140,23 @@ function SelectedFileDetails({ repoId, fileId }: { repoId: string; fileId: strin
         {file.content ? (
           <div>
             <h3 className="mb-1 text-[12px] font-semibold text-text">Code preview</h3>
-            <pre className="max-h-48 overflow-auto rounded-control border border-border bg-surface-muted p-3 font-mono text-[11px] leading-5 text-text-muted">
+            <pre className="max-h-48 overflow-auto rounded-control border border-border bg-surface-raised p-3 font-mono text-[11px] leading-5 text-secondary">
               {file.content.slice(0, 1200)}
             </pre>
           </div>
         ) : null}
       </div>
-      <button
-        data-guide-target="details-code-viewer"
-        type="button"
-        className="w-full rounded-control border border-border bg-surface px-3 py-2 text-left text-[13px] font-medium text-accent hover:border-accent/40 hover:bg-accent-soft"
-        onClick={() => setExplorerOpen(true)}
-      >
+      <Button data-guide-target="details-code-viewer" className="w-full" onClick={() => setExplorerOpen(true)}>
         Open in code viewer
-      </button>
+      </Button>
     </section>
   );
 }
 
 function Meta({ label, value, hint }: { label: string; value: string; hint?: string }) {
   return (
-    <div className="rounded-control border border-border bg-surface-muted px-2.5 py-2" title={hint}>
-      <div className="text-[10px] uppercase tracking-wider text-subtle">{label}</div>
+    <div className="rounded-control bg-surface-raised px-2.5 py-2" title={hint}>
+      <div className="text-[11px] text-secondary">{label}</div>
       <div className="text-text">{value}</div>
     </div>
   );
@@ -176,9 +167,9 @@ function Section({ title, items }: { title: string; items: string[] }) {
     <div>
       <h3 className="mb-1 text-[12px] font-semibold text-text">{title}</h3>
       {items.length === 0 ? (
-        <p className="text-muted">None observed.</p>
+        <p className="text-secondary">None observed.</p>
       ) : (
-        <ul className="space-y-1 font-mono text-[11px] text-text-muted">
+        <ul className="space-y-1 font-mono text-[11px] text-secondary">
           {items.slice(0, 12).map((item) => (
             <li key={item} className="truncate">
               {item}

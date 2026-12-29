@@ -1,24 +1,15 @@
 import { Handle, Position, type NodeProps } from "@xyflow/react";
 import type { FileNodeData } from "../../types";
+import type { CSSProperties } from "react";
+import { categoryColor } from "./categoryColor";
 
 export function FileNode({ data, selected }: NodeProps) {
   const node = data as FileNodeData;
-  const category = node.category.toLowerCase();
-  const typeClass = category.includes("component")
-    ? "file-node-type-component"
-    : category.includes("page") || category.includes("route")
-      ? "file-node-type-page"
-      : category.includes("api")
-        ? "file-node-type-api"
-        : category.includes("config")
-          ? "file-node-type-config"
-          : category.includes("style")
-            ? "file-node-type-style"
-            : "file-node-type-other";
 
   return (
     <div
-      className={`file-node ${typeClass} w-[220px] px-3 py-2.5 ${selected ? "is-selected" : ""}`}
+      className={`file-node w-[220px] px-3 py-2.5 ${selected ? "is-selected" : ""}`}
+      style={{ "--node-color": categoryColor(node.category) } as CSSProperties}
       title={node.path}
     >
       <Handle type="target" position={Position.Left} className="!h-2 !w-2 !border-0" />
@@ -26,11 +17,12 @@ export function FileNode({ data, selected }: NodeProps) {
         <div className="min-w-0 truncate text-[13px] font-medium text-text" title={node.name}>
           {node.name}
         </div>
-        <span className="file-node-badge shrink-0 rounded-pill border px-1.5 py-0.5 text-[9px] font-medium uppercase tracking-wide">
+        <span className="flex shrink-0 items-center gap-1 text-[11px] text-secondary">
+          <span className="size-2 rounded-pill bg-(--node-color)" />
           {node.category}
         </span>
       </div>
-      <div className="mt-1 truncate text-[11px] text-muted">
+      <div className="mt-1 truncate text-[11px] text-secondary">
         {node.fileId ? node.path : `${node.linesOfCode} LOC · ${node.dependencyCount} internal imports`}
       </div>
       <Handle type="source" position={Position.Right} className="!h-2 !w-2 !border-0" />

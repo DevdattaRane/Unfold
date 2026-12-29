@@ -4,6 +4,8 @@ import { createPortal } from "react-dom";
 import { ArrowLeft, ArrowRight, Check, Compass, X } from "lucide-react";
 import { useLocation } from "react-router-dom";
 import { useAppStore } from "../../store/useAppStore";
+import { Button } from "../ui/Button";
+import { IconButton } from "../ui/IconButton";
 
 type GuideId = "chat" | "syllabus" | "dashboard" | "graph-details";
 type GuideStatus = "completed" | "skipped";
@@ -338,34 +340,32 @@ export function GuideButton() {
 
   return (
     <div className="relative">
-      <button
-        type="button"
+      <Button
         aria-haspopup={availableGuides.length > 1 ? "menu" : undefined}
         aria-expanded={menuOpen}
         onClick={openGuideMenu}
-        className="flex items-center gap-1.5 rounded-control border border-accent/20 bg-accent-soft px-2 py-1.5 text-[11px] font-medium text-accent transition hover:border-accent hover:bg-accent/10 active:scale-[0.98] sm:px-2.5 sm:text-[12px]"
       >
         <Compass size={14} />
         Guide
-      </button>
+      </Button>
       {menuOpen ? (
         <div
           role="menu"
           aria-label="Choose a guide"
-          className="absolute right-0 top-full z-[120] mt-2 w-56 overflow-hidden rounded-card border border-border bg-surface p-1.5 shadow-card"
+          className="absolute right-0 top-full z-[120] mt-2 w-56 overflow-hidden rounded-card border border-border bg-surface p-1.5 shadow-floating"
         >
-          <p className="px-2 py-1.5 text-[10px] uppercase tracking-wider text-subtle">Choose a guide</p>
+          <p className="px-2 py-1.5 text-[11px] text-muted">Choose a guide</p>
           {availableGuides.map((guide) => (
             <button
               key={guide.id}
               type="button"
               role="menuitem"
               onClick={() => startGuide(guide.id)}
-              className="flex w-full items-center justify-between rounded-control px-2 py-2 text-left text-[12px] text-text hover:bg-accent-soft hover:text-accent"
+              className="flex w-full items-center justify-between rounded-control px-2 py-2 text-left text-[12px] text-text hover:bg-surface-hover"
             >
               <span>{guide.label}</span>
               {statuses[guide.id] ? (
-                <span className="flex items-center gap-1 text-[10px] text-muted">
+                <span className="flex items-center gap-1 text-[11px] text-secondary">
                   <Check size={11} /> {statuses[guide.id]}
                 </span>
               ) : null}
@@ -374,7 +374,7 @@ export function GuideButton() {
         </div>
       ) : null}
       {notice ? (
-        <div role="status" className="absolute right-0 top-full z-[120] mt-2 w-64 rounded-card border border-border bg-surface px-3 py-2 text-[11px] text-text-muted shadow-card">
+        <div role="status" className="absolute right-0 top-full z-[120] mt-2 w-64 rounded-card border border-border bg-surface px-3 py-2 text-[12px] text-secondary shadow-floating">
           {notice}
         </div>
       ) : null}
@@ -405,30 +405,25 @@ export function GuideButton() {
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby="guide-step-title"
-                className="guide-card fixed z-[110] flex max-h-[min(70vh,560px)] w-[min(420px,calc(100vw-32px))] flex-col overflow-y-auto rounded-card border border-accent/20 bg-surface p-4 shadow-card sm:p-5"
+                className="guide-card fixed z-[110] flex max-h-[min(70vh,560px)] w-[min(420px,calc(100vw-32px))] flex-col overflow-y-auto rounded-dialog border border-border bg-surface p-4 shadow-floating sm:p-5"
                 style={popupStyle}
               >
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <p className="text-[10px] uppercase tracking-[0.16em] text-accent">
+                    <p className="text-[12px] text-accent">
                       Step {stepIndex + 1} of {activeGuide.steps.length} · {activeGuide.label}
                     </p>
                     <h2 id="guide-step-title" className="mt-2 text-base font-semibold text-text">
                       {step.title}
                     </h2>
                   </div>
-                  <button
-                    type="button"
-                    aria-label="Close tour"
-                    onClick={() => finishGuide("skipped")}
-                    className="rounded-control p-1 text-muted transition hover:bg-surface-muted hover:text-text"
-                  >
+                  <IconButton label="Close tour" onClick={() => finishGuide("skipped")}>
                     <X size={16} />
-                  </button>
+                  </IconButton>
                 </div>
-                <p className="mt-2 text-[13px] leading-5 text-text-muted">{step.description}</p>
+                <p className="mt-2 text-[13px] leading-5 text-secondary">{step.description}</p>
                 {!targetBounds ? (
-                  <p role="status" className="mt-3 rounded-control border border-warning/25 bg-warning/10 px-3 py-2 text-[11px] leading-4 text-warning-text">
+                  <p role="status" className="mt-3 rounded-control bg-warning-soft px-3 py-2 text-[12px] leading-4 text-warning">
                     This item is not available in the current view. Continue to the next step or close the guide.
                   </p>
                 ) : null}
@@ -442,32 +437,27 @@ export function GuideButton() {
                     ))}
                   </div>
                   <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => finishGuide("skipped")}
-                      className="rounded-control px-2 py-1.5 text-[11px] text-muted hover:bg-surface-muted hover:text-text"
-                    >
+                    <Button size="sm" variant="ghost" onClick={() => finishGuide("skipped")}>
                       Skip tour
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button
+                      size="sm"
                       disabled={stepIndex === 0}
                       onClick={() => setStepIndex((current) => Math.max(0, current - 1))}
-                      className="flex items-center gap-1 rounded-control border border-border px-2 py-1.5 text-[11px] text-text-muted hover:border-accent/40 disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       <ArrowLeft size={12} /> Back
-                    </button>
-                    <button
-                      type="button"
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="primary"
                       onClick={() => {
                         if (stepIndex === activeGuide.steps.length - 1) finishGuide("completed");
                         else setStepIndex((current) => current + 1);
                       }}
-                      className="flex items-center gap-1 rounded-control bg-accent px-3 py-1.5 text-[11px] font-medium text-white transition hover:bg-accent-hover"
                     >
                       {stepIndex === activeGuide.steps.length - 1 ? "Finish" : "Next"}
                       {stepIndex === activeGuide.steps.length - 1 ? <Check size={12} /> : <ArrowRight size={12} />}
-                    </button>
+                    </Button>
                   </div>
                 </div>
               </section>

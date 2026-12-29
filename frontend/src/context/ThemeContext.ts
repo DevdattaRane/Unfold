@@ -1,14 +1,13 @@
 import { createContext, useContext } from "react";
-
-export type Theme = "light" | "dark";
+import type { Theme, ThemePreference } from "./theme";
 
 export interface ThemeContextValue {
+  /** The theme on screen. */
   theme: Theme;
-  setTheme: (theme: Theme) => void;
-  toggleTheme: () => void;
+  /** What the user chose. */
+  preference: ThemePreference;
+  setPreference: (preference: ThemePreference) => void;
 }
-
-export const THEME_STORAGE_KEY = "unfold-theme";
 
 export const ThemeContext = createContext<ThemeContextValue | null>(null);
 

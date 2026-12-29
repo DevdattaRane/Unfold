@@ -23,6 +23,9 @@ import { FileNode } from "./FileNode";
 import { layoutGraph } from "./layout";
 import { StatsBar } from "./StatsBar";
 import { TypeFilters } from "./TypeFilters";
+import { Button } from "../ui/Button";
+import { Input } from "../ui/Input";
+import { categoryColor } from "./categoryColor";
 
 const nodeTypes = { fileNode: FileNode };
 const TYPE_FILTERS_COLLAPSED_KEY = "unfold:graph-type-filters-collapsed";
@@ -203,7 +206,7 @@ export function ArchitectureGraph({
             pathOptions: { borderRadius: 6, offset: 20 },
             zIndex: isHighlighted ? 20 : isDimmed ? 0 : 1,
             style: {
-              stroke: isHighlighted ? "var(--edge-accent)" : "var(--edge-default)",
+              stroke: isHighlighted ? "var(--edge-active)" : "var(--edge-default)",
               strokeWidth: isHighlighted ? 1.75 : 1,
               opacity: isHighlighted ? 1 : isDimmed ? 0.15 : 0.6,
             },
@@ -241,7 +244,7 @@ export function ArchitectureGraph({
 
   return (
     <ReactFlowProvider>
-    <div className="relative h-full min-h-[70vh] w-full bg-[var(--graph-bg)]">
+    <div className="relative h-full min-h-[70vh] w-full bg-graph-bg">
       <ReactFlow
         nodes={displayNodes}
         edges={displayEdges}
@@ -259,16 +262,7 @@ export function ArchitectureGraph({
       >
         <Background variant={BackgroundVariant.Dots} color="var(--graph-dot)" gap={20} size={1.2} />
         <MiniMap
-          nodeColor={(node) => {
-            const category = String(node.data.category).toLowerCase();
-            if (category.includes("component")) return "var(--file-component)";
-            if (category.includes("page") || category.includes("route")) return "var(--file-page)";
-            if (category.includes("api")) return "var(--file-api)";
-            if (category.includes("config")) return "var(--file-config)";
-            if (category.includes("style")) return "var(--file-style)";
-            return "var(--file-other)";
-          }}
-          maskColor="var(--surface-mask)"
+          nodeColor={(node) => categoryColor(String(node.data.category))}
           pannable
           zoomable
         />
@@ -278,8 +272,8 @@ export function ArchitectureGraph({
       <div className="pointer-events-none absolute inset-0 p-3">
         <div className="flex items-start justify-between gap-3">
           <div className="flex flex-col gap-3">
-            <div className="pointer-events-auto relative w-[min(260px,calc(100vw-32px))] rounded-card border border-border bg-surface/85 p-2.5 shadow-card backdrop-blur-md">
-              <input
+            <div className="pointer-events-auto relative w-[min(260px,calc(100vw-32px))] rounded-card border border-border bg-surface p-2.5 shadow-floating">
+              <Input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 onKeyDown={(e) => {
@@ -296,14 +290,13 @@ export function ArchitectureGraph({
                 }}
                 placeholder="Search nodes"
                 aria-label="Search graph files"
-                className="w-full rounded-pill border border-border bg-surface/90 px-3.5 py-1.5 font-mono text-[12px] text-text shadow-sm outline-none placeholder:text-subtle focus:border-accent"
               />
               {suggestions.length > 0 ? (
-                <div className="absolute z-10 mt-1 w-[calc(100%-1.25rem)] overflow-hidden rounded-card border border-border bg-surface/95 shadow-card backdrop-blur-md">
+                <div className="absolute z-10 mt-1 w-[calc(100%-1.25rem)] overflow-hidden rounded-card border border-border bg-surface shadow-floating">
                   {suggestions.map((node) => (
                     <button
                       key={node.id}
-                      className="block w-full truncate px-3 py-2 text-left font-mono text-[11px] text-text-muted hover:bg-surface-muted"
+                      className="block w-full truncate px-3 py-2 text-left font-mono text-[11px] text-secondary hover:bg-surface-hover"
                       onClick={() => {
                         resetFilters();
                         if (typeof node.data.fileId === "string") setSymbolId(node.id);
@@ -324,27 +317,27 @@ export function ArchitectureGraph({
                   disabled={noInternalEdges}
                   aria-pressed={showIsolated}
                   onClick={() => setShowIsolated((current) => !current)}
-                  className={`flex items-center gap-2 rounded-pill border px-3 py-1.5 text-[12px] shadow-sm transition-colors ${
-                    showIsolated ? "border-accent/30 bg-accent-soft text-accent" : "border-border bg-surface/80 text-muted hover:bg-surface"
+                  className={`flex items-center gap-2 rounded-control border px-3 py-1.5 text-[12px] transition-colors ${
+                    showIsolated ? "border-accent/30 bg-accent-soft text-accent" : "border-border bg-surface text-secondary hover:bg-surface"
                   }`}
                 >
-                  <span className={`h-3 w-3 rounded-full border ${showIsolated ? "border-accent bg-accent" : "border-subtle bg-surface"}`} />
+                  <span className={`h-3 w-3 rounded-pill border ${showIsolated ? "border-accent bg-accent" : "border-strong bg-surface"}`} />
                   {noInternalEdges && !symbols ? "No internal dependencies detected" : "Show isolated files"}
                 </button>
                 <button
                   type="button"
                   aria-pressed={hideHubEdges}
                   onClick={() => setHideHubEdges((current) => !current)}
-                  className={`flex items-center justify-between gap-2 rounded-pill border px-3 py-1.5 text-[12px] shadow-sm transition-colors ${
-                    hideHubEdges ? "border-accent/30 bg-accent-soft text-accent" : "border-border bg-surface/80 text-muted hover:bg-surface"
+                  className={`flex items-center justify-between gap-2 rounded-control border px-3 py-1.5 text-[12px] transition-colors ${
+                    hideHubEdges ? "border-accent/30 bg-accent-soft text-accent" : "border-border bg-surface text-secondary hover:bg-surface"
                   }`}
                 >
                   <div className="flex items-center gap-2">
-                    <span className={`h-3 w-3 rounded-full border ${hideHubEdges ? "border-accent bg-accent" : "border-subtle bg-surface"}`} />
+                    <span className={`h-3 w-3 rounded-pill border ${hideHubEdges ? "border-accent bg-accent" : "border-strong bg-surface"}`} />
                     <span>Hide hub edges</span>
                   </div>
                   {hubNodeIds.size > 0 ? (
-                    <span className={`text-[10px] ${hideHubEdges ? "font-medium text-accent" : "text-subtle"}`}>
+                    <span className={`text-[11px] ${hideHubEdges ? "font-medium text-accent" : "text-muted"}`}>
                       {hideHubEdges ? `${hubNodeIds.size} hidden` : `${hubNodeIds.size} hubs`}
                     </span>
                   ) : null}
@@ -432,7 +425,7 @@ function GraphTools({
   }, [fitView, focusNodeId, onFocused]);
 
   return (
-    <div className="pointer-events-auto flex items-center gap-1 rounded-pill border border-border bg-surface/85 p-1 shadow-card backdrop-blur-md">
+    <div className="pointer-events-auto flex items-center gap-0.5 rounded-card border border-border bg-surface p-1 shadow-floating">
       <Tool
         icon={<Scan size={14} />}
         label="Fit"
@@ -443,13 +436,14 @@ function GraphTools({
         label="Center"
         onClick={centerOnNode}
       />
-      <span className="px-1.5 font-mono text-[11px] font-medium text-subtle" title="Current zoom level">
+      <span className="px-1.5 text-[12px] tabular-nums text-secondary" title="Current zoom level">
         {zoomPct}%
       </span>
       <Tool icon={<RotateCcw size={14} />} label="Regenerate" onClick={onRegenerate} />
       <div className="mx-0.5 h-3.5 w-px bg-border" />
-      <button
-        type="button"
+      <Button
+        variant="ghost"
+        size="sm"
         aria-pressed={hideHubEdges}
         onClick={onToggleHideHubEdges}
         title={
@@ -457,24 +451,19 @@ function GraphTools({
             ? `Hub edges are hidden (${hubCount} files). Click to show all edges.`
             : `Hide edges into ${hubCount} high in-degree hub files to reduce congestion.`
         }
-        className={`flex items-center gap-1.5 rounded-pill px-2.5 py-1 text-[11px] transition-colors ${
-          hideHubEdges
-            ? "bg-accent-soft font-medium text-accent"
-            : "text-muted hover:bg-surface-muted hover:text-text"
-        }`}
       >
         <span
-          className={`h-2 w-2 rounded-full transition-colors ${
-            hideHubEdges ? "bg-accent" : "bg-subtle"
+          className={`h-2 w-2 rounded-pill transition-colors ${
+            hideHubEdges ? "bg-accent" : "bg-muted"
           }`}
         />
         <span>Hide hub edges</span>
         {hideHubEdges && hubCount > 0 ? (
-          <span className="rounded-pill bg-accent/15 px-1.5 py-0.2 text-[10px] font-medium text-accent">
+          <span>
             {hubCount} {hubCount === 1 ? "hub file hidden" : "hub files hidden"}
           </span>
         ) : null}
-      </button>
+      </Button>
       <Tool icon={<MoreHorizontal size={14} />} label="More" onClick={() => fitView({ padding: 0.3 })} />
     </div>
   );
@@ -482,14 +471,14 @@ function GraphTools({
 
 function Tool({ icon, label, onClick }: { icon: React.ReactNode; label: string; onClick: () => void }) {
   return (
-    <button
-      type="button"
+    <Button
+      variant="ghost"
+      size="sm"
       onClick={onClick}
       title={label === "More" ? "Fit the graph with extra canvas padding" : `${label} graph view`}
-      className="flex items-center gap-1 rounded-pill px-2 py-1 text-[11px] text-muted hover:bg-surface-muted hover:text-text"
     >
       {icon}
       {label}
-    </button>
+    </Button>
   );
 }

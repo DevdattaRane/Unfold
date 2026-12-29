@@ -3,6 +3,8 @@ import { Link, Outlet, useLocation, useParams } from "react-router-dom";
 import { api } from "../../services/api";
 import { useAppStore } from "../../store/useAppStore";
 import { TopNav } from "./TopNav";
+import { buttonClass } from "../ui/buttonClass";
+import { ErrorState } from "../ui/states";
 
 const RepositoryDrawer = lazy(() =>
   import("./RepositoryDrawer").then((module) => ({ default: module.RepositoryDrawer })),
@@ -64,18 +66,11 @@ export function AppShell() {
       <div ref={layoutRef} className="relative flex min-h-0 flex-1">
         <main className="min-w-0 flex-1 overflow-hidden bg-bg md:min-w-[320px]">
           {error ? (
-            <div className="grid h-full place-items-center px-6 text-center">
-              <div>
-                <p role="alert" className="text-sm text-danger">{error}</p>
-                <Link to="/repositories" className="mt-3 inline-block text-[13px] text-accent hover:underline">
-                  Return to repositories
-                </Link>
-              </div>
-            </div>
-          ) : repo?.status === "ready" || (graphPage && repo?.stage === "preparing_sources") ? <Outlet /> : <p role="status" className="p-4 text-sm text-muted">{repo?.stage_label || "Loading repository"}…</p>}
+            <ErrorState message={error} action={<Link to="/repositories" className={buttonClass()}>Return to repositories</Link>} />
+          ) : repo?.status === "ready" || (graphPage && repo?.stage === "preparing_sources") ? <Outlet /> : <p role="status" className="p-4 text-sm text-secondary">{repo?.stage_label || "Loading repository"}…</p>}
         </main>
         <Suspense fallback={null}>
-          {drawerOpen && repo?.status !== "ready" && !error ? <p className="p-4 text-sm text-muted">Preparing source files…</p> : null}
+          {drawerOpen && repo?.status !== "ready" && !error ? <p className="p-4 text-sm text-secondary">Preparing source files…</p> : null}
           {drawerOpen && repo?.status === "ready" ? <RepositoryDrawer repoId={repoId} width={drawerWidth} onResize={resizeDrawer} onKeepOpen={() => setDrawerVisible(true)} onClose={() => setDrawerVisible(false)} /> : null}
         </Suspense>
       </div>

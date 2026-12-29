@@ -438,7 +438,6 @@ flowchart TB
 <img src="https://img.shields.io/badge/Dagre-Graph_Layout-A78BFA?style=flat-square&labelColor=14151B"/>
 <img src="https://img.shields.io/badge/Zustand-State_Management-67E8F9?style=flat-square&labelColor=14151B"/>
 <img src="https://img.shields.io/badge/Monaco-Code_Editor-67E8F9?style=flat-square&labelColor=14151B"/>
-<img src="https://img.shields.io/badge/Framer_Motion-Animations-DB2777?style=flat-square&labelColor=14151B"/>
 
 <br/><br/>
 
@@ -600,6 +599,8 @@ Open the Vite development URL, usually:
 ```text
 http://localhost:5173
 ```
+
+Run `npm test` in `frontend/` to check the theme logic and the color contrast (needs Node.js 22.18+).
 
 **Try the sample.** Select **Load HelixBoard sample**, open **Overview**, then select a module to explore its files. Open `backend/routes/tasks.py` to trace the route’s dependency on the task service.
 

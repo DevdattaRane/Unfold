@@ -1,15 +1,17 @@
-import { Search } from "lucide-react";
+import { ArrowLeft, Search } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { api, type GitHubRepo } from "../services/api";
 import { ThemeToggle } from "../components/theme/ThemeToggle";
+import { Button } from "../components/ui/Button";
+import { Input } from "../components/ui/Input";
 
 export function PublicSearchBar() {
   const navigate = useNavigate();
   const location = useLocation();
   const query = location.pathname === "/search" ? new URLSearchParams(location.search).get("q") ?? "" : "";
   return <header className="flex h-14 items-center justify-center gap-3 border-b border-border bg-surface px-4">
-    <form key={query} role="search" className="flex w-full max-w-3xl items-center gap-2 rounded-control border border-border px-3" onSubmit={event => {
+    <form key={query} role="search" className="flex w-full max-w-3xl items-center gap-2" onSubmit={event => {
       event.preventDefault();
       const value = String(new FormData(event.currentTarget).get("query") ?? "").trim();
       if (/^\/profile(?:\s|$)/i.test(value)) {
@@ -25,9 +27,8 @@ export function PublicSearchBar() {
       }
       if (value) navigate("/search?" + new URLSearchParams({ q: value }));
     }}>
-      <Search size={16} className="text-muted" />
-      <input name="query" type="search" defaultValue={query} required maxLength={240} onInput={event => event.currentTarget.setCustomValidity("")} aria-label="Search repositories or open a GitHub profile with /profile username" placeholder="Search repositories or type /profile username" className="min-w-0 flex-1 py-2 text-sm text-text outline-none placeholder:text-subtle" />
-      <button className="text-sm font-medium text-accent">Search</button>
+      <Input icon={<Search size={15} />} name="query" type="search" defaultValue={query} required maxLength={240} onInput={event => event.currentTarget.setCustomValidity("")} aria-label="Search repositories or open a GitHub profile with /profile username" placeholder="Search repositories or type /profile username" />
+      <Button type="submit">Search</Button>
     </form>
     <ThemeToggle />
   </header>;
@@ -98,19 +99,19 @@ function SearchResults() {
     } finally { setOpening(false); }
   }
   return <main className="mx-auto max-w-3xl p-5">
-    <button onClick={() => navigate("/")} className="mb-5 text-sm text-accent">← Unfold home</button>
+    <Button variant="accent" className="-ml-3 mb-4" onClick={() => navigate("/")}><ArrowLeft size={14} /> Unfold home</Button>
     <h1 className="mb-4 text-xl font-semibold">{analysis ? "Opening architecture" : "Public GitHub repositories"}</h1>
     {error && <p role="alert" className="mb-4 text-danger">{error}</p>}
-    {analysis ? <><p role="status">{!error && (status || "Fetching repository…")}</p><button className="mt-4 text-accent" onClick={() => setParams({q: query,page:String(page)})}>Back to results</button></> :
+    {analysis ? <><p role="status">{!error && (status || "Fetching repository…")}</p><Button className="mt-4" onClick={() => setParams({q: query,page:String(page)})}>Back to results</Button></> :
       !result ? <p role="status">{!error && (query ? "Searching GitHub…" : "Enter a repository name, owner, or keyword above.")}</p> :
       <>{!result.items.length && <p>No public repositories matched your search.</p>}
         <ul className="divide-y divide-border">{result.items.map(repo => <li key={repo.id} className="py-3">
           <button disabled={opening} onClick={() => void open(repo)} className="break-all text-left font-semibold text-accent hover:underline">{repo.full_name}</button>
-          <p className="text-sm text-muted">{repo.description}</p><small>{repo.language} · ★ {repo.stargazers_count.toLocaleString()}</small>
+          <p className="text-sm text-secondary">{repo.description}</p><small className="text-[12px] text-muted">{repo.language} · ★ {repo.stargazers_count.toLocaleString()}</small>
         </li>)}</ul>
-        <div className="mt-4 flex gap-6 text-accent">
-          {page > 1 && <button onClick={() => setParams({q:query,page:String(page-1)})}>Previous</button>}
-          {page * 20 < Math.min(result.total_count,1000) && <button onClick={() => setParams({q:query,page:String(page+1)})}>Next</button>}
+        <div className="mt-4 flex gap-2">
+          {page > 1 && <Button onClick={() => setParams({q:query,page:String(page-1)})}>Previous</Button>}
+          {page * 20 < Math.min(result.total_count,1000) && <Button onClick={() => setParams({q:query,page:String(page+1)})}>Next</Button>}
         </div></>}
   </main>;
 }

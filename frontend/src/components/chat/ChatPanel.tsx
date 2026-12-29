@@ -5,6 +5,9 @@ import { Send, Trash2 } from "lucide-react";
 import { useAppStore } from "../../store/useAppStore";
 import { api, apiUrl } from "../../services/api";
 import type { ChatMessage } from "../../types";
+import { Button } from "../ui/Button";
+import { IconButton } from "../ui/IconButton";
+import { Input } from "../ui/Input";
 
 const SUGGESTIONS = [
   "Explain this project.",
@@ -118,16 +121,16 @@ export function ChatPanel({ repoId }: { repoId: string }) {
       <header data-guide-target="chat-panel" className="flex shrink-0 items-center justify-between border-b border-border px-3 py-3">
         <div>
           <div className="text-[13px] font-semibold text-text">Unfold AI</div>
-          <div className="text-[12px] text-muted">Repository-aware Gemma assistant</div>
+          <div className="text-[12px] text-secondary">Repository-aware Gemma assistant</div>
         </div>
-        <button type="button" aria-label="Clear conversation" title="Clear conversation" onClick={() => clearConversation(repoId)} className="rounded-control p-1.5 text-muted hover:bg-surface-muted hover:text-text">
+        <IconButton label="Clear conversation" onClick={() => clearConversation(repoId)}>
           <Trash2 size={15} />
-        </button>
+        </IconButton>
       </header>
       <div data-guide-target="chat-messages" className="min-h-0 flex-1 space-y-3 overflow-auto p-3">
         {rendered.length === 0 ? (
           <div className="space-y-2">
-            <p data-guide-target="chat-context" className="text-[13px] leading-5 text-muted">
+            <p data-guide-target="chat-context" className="text-[13px] leading-5 text-secondary">
               Answers are grounded in this repository. Relevant snippets are sent to Google hosted Gemma.
             </p>
             <div className="flex flex-wrap gap-2 pt-1">
@@ -136,7 +139,7 @@ export function ChatPanel({ repoId }: { repoId: string }) {
                   key={item}
                   type="button"
                   onClick={() => send(item)}
-                  className="rounded-pill border border-border bg-surface px-2.5 py-1.5 text-left text-[12px] text-text-muted transition-colors hover:border-accent/40 hover:bg-accent-soft hover:text-accent"
+                  className="rounded-control border border-border bg-surface px-2.5 py-1.5 text-left text-[12px] text-secondary transition-colors hover:bg-surface-hover hover:text-text"
                 >
                   {item}
                 </button>
@@ -148,7 +151,7 @@ export function ChatPanel({ repoId }: { repoId: string }) {
             <div
               key={`${message.role}-${index}`}
               className={`rounded-card px-3 py-2 text-[13px] ${
-                message.role === "user" ? "ml-8 bg-accent-soft text-text" : "mr-5 bg-surface-muted text-text-muted"
+                message.role === "user" ? "ml-8 bg-accent-soft text-text" : "mr-5 bg-surface-raised text-secondary"
               }`}
             >
               <div className="markdown-body">
@@ -192,16 +195,15 @@ export function ChatPanel({ repoId }: { repoId: string }) {
           send(input);
         }}
       >
-        <input
+        <Input
           data-guide-target="chat-input"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask about this repository"
-          className="min-w-0 flex-1 rounded-control border border-border bg-surface px-3 py-2 text-[13px] text-text outline-none placeholder:text-subtle focus:border-accent"
         />
-        <button type="submit" aria-label="Send message" className="rounded-control bg-accent px-3 text-white hover:bg-accent-hover disabled:opacity-50" disabled={busy}>
+        <Button type="submit" variant="primary" aria-label="Send message" title="Send message" disabled={busy}>
           <Send size={15} />
-        </button>
+        </Button>
       </form>
     </div>
   );

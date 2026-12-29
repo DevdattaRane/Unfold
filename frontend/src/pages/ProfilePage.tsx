@@ -45,20 +45,20 @@ function PublicProfile({ username }: { username: string }) {
       {error ? <p role="alert" className="text-danger">{error}</p> : profile ? (
         <article className="rounded-card border border-border bg-surface p-6">
           <header className="flex items-center gap-4">
-            <img src={profile.avatar_url} alt="" width={72} height={72} className="rounded-full" />
+            <img src={profile.avatar_url} alt="" width={72} height={72} className="rounded-pill" />
             <div>
               <h1 className="text-xl font-semibold text-text">{profile.name || profile.login}</h1>
-              <p className="text-muted">@{profile.login}</p>
+              <p className="text-secondary">@{profile.login}</p>
             </div>
           </header>
           {profile.bio && <p className="mt-4 text-text">{profile.bio}</p>}
-          <p className="mt-4 text-sm text-muted">{profile.followers} followers · {profile.following} following</p>
+          <p className="mt-4 text-sm text-secondary">{profile.followers} followers · {profile.following} following</p>
           <Link className="mt-4 inline-block text-sm text-accent hover:underline"
             to={`/search?${new URLSearchParams({ q: `user:${profile.login}` })}`}>
             Public repositories ({profile.public_repos})
           </Link>
         </article>
-      ) : <p role="status" className="text-muted">Loading @{username}…</p>}
+      ) : <p role="status" className="text-secondary">Loading @{username}…</p>}
     </main>
   );
 }

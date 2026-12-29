@@ -4,6 +4,9 @@ import { Bookmark, ArrowLeft, BookOpen, GitBranch, LayoutDashboard, MessageSquar
 import { NavLink, useNavigate } from "react-router-dom";
 import { useAppStore } from "../../store/useAppStore";
 import { GuideButton } from "../guide/GuideSystem";
+import { Button } from "../ui/Button";
+import { buttonClass } from "../ui/buttonClass";
+import { IconButton } from "../ui/IconButton";
 
 export function TopNav({ repoId }: { repoId: string }) {
   const repo = useAppStore((s) => s.repo);
@@ -24,7 +27,7 @@ export function TopNav({ repoId }: { repoId: string }) {
         `flex h-14 items-center gap-1.5 border-b-2 px-2 text-[12px] transition-colors sm:px-3 sm:text-[13px] ${
           isActive
             ? "border-accent text-accent"
-            : "border-transparent text-muted hover:border-border hover:text-text"
+            : "border-transparent text-secondary hover:border-border hover:text-text"
         }`
       }
     >
@@ -34,21 +37,16 @@ export function TopNav({ repoId }: { repoId: string }) {
   );
 
   return (
-    <header data-guide-target="app-navigation" className="z-20 flex h-14 shrink-0 items-center justify-between border-b border-border bg-surface px-3 shadow-card">
+    <header data-guide-target="app-navigation" className="z-20 flex h-14 shrink-0 items-center justify-between border-b border-border bg-surface px-3">
       <div className="flex min-w-0 items-center gap-3">
-        <button
-          type="button"
-          aria-label="Back to home"
-          onClick={() => navigate("/")}
-          className="rounded-control border border-border p-1.5 text-muted hover:bg-surface-muted hover:text-text"
-        >
+        <IconButton label="Back to home" onClick={() => navigate("/")}>
           <ArrowLeft size={16} />
-        </button>
+        </IconButton>
         <div className="flex items-center gap-2">
           <img src="/unfold-logo.png" width="32" height="32" alt="" className="shrink-0" />
           <div className="min-w-0">
             <div className="truncate text-[13px] font-medium">{currentRepo?.name || "Repository"}</div>
-            <div className="truncate font-mono text-[10px] text-subtle">
+            <div className="truncate font-mono text-[11px] text-muted">
               {currentRepo?.owner || "local"}/{currentRepo?.name || "—"}
             </div>
           </div>
@@ -60,12 +58,11 @@ export function TopNav({ repoId }: { repoId: string }) {
         {tab(`/r/${repoId}/graph`, "Graph", Network)}
       </nav>
       <div className="flex items-center gap-2">
-        {currentRepo?.status === "ready" && <button
-          type="button"
+        {currentRepo?.status === "ready" && <Button
+          variant="ghost"
           title={currentRepo.saved ? "Remove from saved projects" : "Save project"}
           aria-label={currentRepo.saved ? "Remove from saved projects" : "Save project"}
           disabled={saving}
-          className="flex items-center gap-1 rounded-control px-2 py-1.5 text-[13px] text-accent"
           onClick={async () => {
             setSaving(true);
             setSaveError("");
@@ -82,29 +79,28 @@ export function TopNav({ repoId }: { repoId: string }) {
         >
           <Bookmark size={14} fill={currentRepo.saved ? "currentColor" : "none"} />
           <span className="hidden sm:inline">{saving ? "Saving…" : currentRepo.saved ? "Saved" : "Save project"}</span>
-        </button>}
+        </Button>}
         {saveError && <span role="alert" className="text-xs text-danger">{saveError}</span>}
         <NavLink
           to="/repositories"
           aria-label="Repositories"
           title="Repositories"
-          className="flex items-center gap-1 rounded-control px-2 py-1.5 text-[13px] text-muted hover:bg-surface-muted hover:text-text"
+          className={buttonClass("ghost")}
         >
           <GitBranch size={14} />
           <span className="hidden sm:inline">Repositories</span>
         </NavLink>
-        <button
+        <Button
           aria-label="Open Unfold AI chat"
           title="Chat"
           onClick={() => {
             setExplorerOpen(false);
             setChatOpen(true);
           }}
-          className="flex items-center gap-1 rounded-control border border-accent/20 bg-accent-soft px-2 py-1.5 text-[13px] font-medium text-accent hover:bg-accent/10"
         >
           <MessageSquare size={14} />
           <span className="hidden sm:inline">Chat</span>
-        </button>
+        </Button>
         <GuideButton />
       </div>
     </header>
