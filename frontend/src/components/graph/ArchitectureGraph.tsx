@@ -25,7 +25,7 @@ import { categoryColor } from "./categoryColor";
 import { FileNode } from "./FileNode";
 import { FilterPanel } from "./FilterPanel";
 import { GraphToolbar } from "./GraphToolbar";
-import { layoutGraph } from "./layout";
+import { LARGE, layoutGraph } from "./layout";
 import { Legend } from "./Legend";
 import { NodeMenu, type MenuPlace } from "./NodeMenu";
 import { RoutedEdge } from "./RoutedEdge";
@@ -34,8 +34,6 @@ import { findPath, importLinks, linksOf, neighborhood, reach } from "./paths";
 const nodeTypes = { fileNode: FileNode };
 const edgeTypes = { routed: RoutedEdge };
 const ARIA_LABELS = { "node.a11yDescription.default": "Press Enter to open this file, or Escape to close it." };
-/** Above this only the files on screen are drawn, in a grid. */
-const LARGE = 500;
 /** More files than this around one file cannot be read or laid out quickly. */
 const FOCUS_LIMIT = 150;
 const DASHES: Record<string, string> = { extends: "6 4", contains: "2 3" };
@@ -54,6 +52,7 @@ export function ArchitectureGraph({ projectKey, graph, symbols }: { projectKey: 
   const filters = useAppStore((state) => state.filters);
   const setFilters = useAppStore((state) => state.setFilters);
   const minimap = usePanelStore((state) => state.minimap);
+  const down = usePanelStore((state) => state.graphDirection === "down");
   const { fileId, section, focus, depth, from, to, anyDirection, show } = useWorkspace();
   const { theme } = useTheme();
   const [symbolId, setSymbolId] = useState<string | null>(null);
@@ -134,10 +133,11 @@ export function ArchitectureGraph({ projectKey, graph, symbols }: { projectKey: 
     const nodes = focused ? graph.nodes.filter((node) => focused.ids.has(node.id)) : graph.nodes;
     const edges = focused ? graph.edges.filter((edge) => focused.ids.has(edge.source) && focused.ids.has(edge.target)) : graph.edges;
     return layoutGraph(
-      nodes.map((node) => ({ ...node, type: "fileNode", sourcePosition: Position.Right, targetPosition: Position.Left })) as Node[],
+      nodes.map((node) => ({ ...node, type: "fileNode", sourcePosition: down ? Position.Bottom : Position.Right, targetPosition: down ? Position.Top : Position.Left })) as Node[],
       edges as Edge[],
+      down,
     );
-  }, [focused, graph, resets]);
+  }, [down, focused, graph, resets]);
   const [nodes, setNodes, onNodesChange] = useNodesState(laidOut.nodes);
   useEffect(() => setNodes(laidOut.nodes), [laidOut, setNodes]);
 
@@ -195,6 +195,7 @@ export function ArchitectureGraph({ projectKey, graph, symbols }: { projectKey: 
   let shown = `${displayNodes.length} of ${total} ${thing}`;
   if (path) shown = `Path with ${path.length} files`;
   else if (around) shown = `${displayNodes.length} ${thing} around ${byId.get(selectedId!)?.data.name}${around.total > FOCUS_LIMIT ? `, the nearest of ${around.total}` : ""}`;
+  else if (!graph.edges.length) shown += symbols ? " · no connections found" : " · no connections found. Only imports in Python, JavaScript and TypeScript are read.";
   else if (!showUnconnected && unconnectedCount) shown += ` · ${unconnectedCount} without connections hidden`;
 
   return (
@@ -203,6 +204,7 @@ export function ArchitectureGraph({ projectKey, graph, symbols }: { projectKey: 
         <GraphToolbar
           nodes={graph.nodes}
           selected={Boolean(selectedId)}
+          grid={!focused && graph.nodes.length > LARGE}
           onOpen={(node) => {
             clickedId.current = null;
             open(node);
@@ -255,7 +257,7 @@ export function ArchitectureGraph({ projectKey, graph, symbols }: { projectKey: 
             <Controls showInteractive={false} showFitView={false} position="bottom-left" />
           </ReactFlow>
           <Camera
-            viewKey={`${projectKey}:${symbols}:${focused ? `${selectedId}:${focus}` : "all"}:${resets}`}
+            viewKey={`${projectKey}:${symbols}:${focused ? `${selectedId}:${focus}` : "all"}:${resets}:${down}`}
             large={!focused && displayNodes.length > LARGE}
             selectedId={selectedId}
             clicked={clicked}

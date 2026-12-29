@@ -1,9 +1,9 @@
 import { useOnViewportChange, useReactFlow, useStoreApi, type Viewport } from "@xyflow/react";
 import { useEffect, useRef } from "react";
+import { motion } from "../../workspace/motion";
 import { NODE_HEIGHT, NODE_WIDTH } from "./layout";
 
 const viewports = new Map<string, Viewport>();
-const motion = () => (window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 300);
 
 /**
  * Moves the graph only when it has to: a new view is fitted or put back where it was,

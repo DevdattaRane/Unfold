@@ -10,6 +10,7 @@ import { CategoryIcon } from "../graph/CategoryIcon";
 import { useFileActions } from "../graph/useFileActions";
 import { Badge } from "../ui/Badge";
 import { Button } from "../ui/Button";
+import { ErrorState } from "../ui/states";
 import { AiSummary } from "./AiSummary";
 import { Impact } from "./Impact";
 import { FileLink, Listing, type FileNode } from "./lists";
@@ -39,7 +40,7 @@ export function FilePanel({ repoId }: { repoId: string }) {
     return () => { active = false; };
   }, [projectKey, repoId]);
 
-  if (error) return <p role="alert" className="text-[13px] text-danger">{error}</p>;
+  if (error) return <ErrorState message={error} />;
   if (!graph) return <p role="status" className="text-[13px] text-secondary">Loading file details…</p>;
   if (!fileId) {
     const central = [...graph.nodes.values()].filter((node) => node.data.dependents).sort((a, b) => b.data.dependents! - a.data.dependents!);
@@ -70,7 +71,7 @@ function OpenFile({ repoId, projectKey, fileId, graph, nodes }: { repoId: string
     return () => { active = false; };
   }, [fileId, repoId]);
 
-  if (!node) return <p role={error ? "alert" : "status"} className={`text-[13px] ${error ? "text-danger" : "text-secondary"}`}>{error || "Loading file details…"}</p>;
+  if (!node) return error ? <ErrorState message={error} /> : <p role="status" className="text-[13px] text-secondary">Loading file details…</p>;
   const { data } = node;
   return (
     <article className="space-y-4 text-[13px] text-text">

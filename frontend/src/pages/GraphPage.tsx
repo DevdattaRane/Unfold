@@ -16,12 +16,13 @@ import { buttonClass } from "../components/ui/buttonClass";
 import { SegmentedControl } from "../components/ui/SegmentedControl";
 import { EmptyState, ErrorState } from "../components/ui/states";
 
-/** With more files than this, the names in the full graph are too small to read, so the folders come first. */
-const READABLE = 60;
+/** With more files than this, the names in the full graph are too small to read, so the folders come first. On a phone that is always so. */
+const readable = () => (window.innerWidth < 768 ? 0 : 60);
 
 export function GraphPage() {
   const { repoId = "" } = useParams();
   const { mode: chosenMode, fileId, show } = useWorkspace();
+  const startView = usePanelStore(state => state.startView);
   const hintSeen = usePanelStore(state => state.hintSeen);
   const [graph, setGraph] = useState<GraphPayload | null>(null);
   const [loadedKey, setLoadedKey] = useState("");
@@ -31,7 +32,7 @@ export function GraphPage() {
   const analyzed = useAppStore(state => state.repo?.analyzed_files ?? 0);
   const remembered = usePanelStore(state => state.graphViews[repoId]);
   const setPanels = usePanelStore(state => state.set);
-  const mode = chosenMode ?? remembered ?? (analyzed > READABLE ? "overview" : "files");
+  const mode = chosenMode ?? remembered ?? (startView !== "auto" ? startView : analyzed > readable() ? "overview" : "files");
   const large = analyzed > 500;
   // Whoever opened a file has found out how it works.
   useEffect(() => {
@@ -103,7 +104,7 @@ export function GraphPage() {
         ) : null}
         {packageView ? null : error ? (
           <div className="absolute inset-0 z-10 bg-bg">
-            <ErrorState message={error} hint="Check that the backend is running and this repository is analyzed." />
+            <ErrorState message={error} />
           </div>
         ) : !loading && mode === "symbols" && graph?.nodes.length === 0 ? (
           <div className="mx-auto max-w-xl p-6"><EmptyState title="No Python functions or classes found">This view supports Python only. Use the file graph for other languages.</EmptyState></div>

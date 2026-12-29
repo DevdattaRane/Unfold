@@ -111,6 +111,7 @@ function Palette({ initial, repo, onToggleFiles }: { initial: string; repo: Repo
       action("Add a repository", go("/")),
       action("All repositories", go("/repositories")),
       action("Search GitHub", go("/search")),
+      action("Settings", go("/settings")),
     ];
     const folders = new Set<string>();
     for (const item of files ?? []) {

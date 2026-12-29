@@ -389,6 +389,25 @@ svg.edge-in path {
   }
 }
 
+/* The chosen contrast colors of the system drop backgrounds, which show what is selected. */
+@media (forced-colors: active) {
+  :is([aria-pressed="true"], [aria-selected="true"], [aria-current]:not([aria-current="false"]), .file-node.is-selected) {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+
+  .file-node.is-selected * {
+    color: HighlightText;
+  }
+}
+
+:root[data-less-motion] :is(*, *::before, *::after) {
+  scroll-behavior: auto !important;
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

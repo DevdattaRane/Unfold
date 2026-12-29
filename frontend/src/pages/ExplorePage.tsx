@@ -27,7 +27,7 @@ export function ExplorePage() {
   }, [repoId]);
 
   if (!steps) return error
-    ? <ErrorState message={error} action={<Button onClick={() => window.location.reload()}>Try again</Button>} />
+    ? <ErrorState message={error} />
     : <div className="grid h-full place-items-center bg-bg p-6"><LoadingSkeleton label="Preparing the steps" /></div>;
   if (!steps.length) return (
     <EmptyState title="Nothing to explore step by step" action={<Button onClick={() => navigate(`/r/${repoId}/graph`)}>Open the graph</Button>}>
@@ -72,7 +72,7 @@ export function ExplorePage() {
         <header data-guide-target="explore-intro" className="mb-4 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h1 className="text-xl font-semibold text-text">Guided exploration</h1>
-            <p className="mt-0.5 text-secondary">A way through this project in {steps.length} steps, made from its files and imports. Skip what you like.</p>
+            <p className="mt-0.5 text-secondary">A way through this project in {steps.length} {steps.length === 1 ? "step" : "steps"}, made from its files and imports. Skip what you like.</p>
           </div>
           <div className="flex items-center gap-2 text-[12px] text-secondary">
             <span role="status">{done} of {steps.length} done</span>

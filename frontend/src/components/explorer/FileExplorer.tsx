@@ -5,6 +5,7 @@ import { cached } from "../../services/projectCache";
 import type { FileRecord, TreeNode } from "../../types";
 import { IconButton } from "../ui/IconButton";
 import { Input } from "../ui/Input";
+import { ErrorState } from "../ui/states";
 
 interface Selection {
   id: string | null;
@@ -57,7 +58,7 @@ export function FileExplorer({ repoId, projectKey, selectedId, onSelect, onClose
         <Input type="search" icon={<Search size={13} />} aria-label="Search files" placeholder="Search files" value={query} onChange={(event) => setQuery(event.target.value)} />
       </div>
       <div className="min-h-0 flex-1 overflow-auto px-2 pb-3 text-[12px]">
-        {error ? <p role="alert" className="px-1 py-2 text-danger">{error}</p> : null}
+        {error ? <ErrorState message={error} /> : null}
         {!data && !error ? <p role="status" className="px-1 py-2 text-secondary">Loading files…</p> : null}
         {search ? (
           data && !matches.length ? <p className="px-1 py-2 text-secondary">No matching files.</p> : matches.map((file) => (

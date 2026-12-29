@@ -77,8 +77,8 @@ Instead of manually navigating file after file, UNFOLD analyzes the repository a
 
 </div>
 
-- ZIP-based repository upload.
-- Import public repositories from GitHub URLs.
+- Import public repositories from GitHub links, with an optional branch, tag or commit. Unfold shows the exact commit it analyzed.
+- ZIP upload and a bundled sample.
 - Automated file scanning and classification.
 - Programming language and framework detection.
 - Entry-point identification.
@@ -94,12 +94,10 @@ Instead of manually navigating file after file, UNFOLD analyzes the repository a
 
 </div>
 
-- File-level dependency visualization, available while source previews are being prepared.
-- Cached Overview and File graph views when switching between them.
-- Directory-level architecture overview.
-- Interactive graph nodes.
-- File category filters.
-- Node details and dependency exploration.
+- Three views: folders, files, and Python functions and classes. The file graph is available while source previews are being prepared.
+- Select a file to see what it uses and what uses it, or focus on one to three steps around it.
+- One toolbar with search, filters, legend, direction (left to right or top to bottom) and full screen.
+- The open file, view and panel are in the address, so refresh, Back and shared links keep them.
 <br/>
 
 <div align="center">
@@ -114,7 +112,8 @@ Instead of manually navigating file after file, UNFOLD analyzes the repository a
 - Inspect direct dependencies.
 - Identify direct dependents.
 - Explore indirect dependents.
-- Investigate potential change impact.
+- Trace the shortest import path between two files.
+- See which files a change could affect, step by step.
 
 <br/>
 
@@ -128,10 +127,10 @@ Instead of manually navigating file after file, UNFOLD analyzes the repository a
 
 Powered by an optional Google-hosted Gemma integration.
 
-- Streaming repository architecture summaries, cached after completion.
-- Individual file explanations.
-- Repository-aware conversational assistance.
-- AI-assisted impact explanations.
+- Ask about the project, a file, selected lines, one function or a traced path.
+- Read the exact text before it is sent. Values that look like secrets are hidden.
+- Links in answers open the file and line. Files that do not exist are marked.
+- Project and file summaries, cached after completion.
 
 <br/>
 
@@ -143,9 +142,9 @@ Powered by an optional Google-hosted Gemma integration.
 
 </div>
 
-- Read-only source exploration.
-- File information and related context.
-- Integrated code viewing experience.
+- Read-only source with tabs, a file tree and a jump list of functions.
+- Go from source to graph, connections, impact or the same line on GitHub.
+- `Ctrl+K` (`Cmd+K` on a Mac) finds files, functions, projects and actions.
 
 <br/>
 
@@ -157,11 +156,15 @@ Powered by an optional Google-hosted Gemma integration.
 
 </div>
 
-- Repository statistics.
-- Language distribution.
-- Framework and library information.
-- Detected entry points.
-- Graph statistics and analysis status.
+- What the project is, where it starts, its main parts and important files, each a link into the code.
+- Technologies with the file that proves them.
+- What the analysis could not read.
+- Guided exploration: a way through the project in up to eight steps, made from its own files and imports.
+
+### Settings and accessibility
+
+- Light, dark and system theme, source text size, less motion, first graph view and graph direction, kept in the browser.
+- Everything works with the keyboard. The first `Tab` stop skips to the content, and the file panel lists all connections of the graph as text.
 
 ---
 
@@ -600,9 +603,9 @@ Open the Vite development URL, usually:
 http://localhost:5173
 ```
 
-Run `npm test` in `frontend/` to check the theme logic and the color contrast (needs Node.js 22.18+).
+Run `npm test` in `frontend/` for the frontend tests (needs Node.js 22.18+), and `pip install pytest && python -m pytest` in `backend/` for the backend tests.
 
-**Try the sample.** Select **Load HelixBoard sample**, open **Overview**, then select a module to explore its files. Open `backend/routes/tasks.py` to trace the route’s dependency on the task service.
+**Try the sample.** Select **Explore sample** on the home page. Select `tasks.py` in the graph to see that it depends on the task service, or open **Explore** for a guided way through the project.
 
 Leave `VITE_API_BASE_URL` empty for the local Vite proxy, which forwards `/api` requests to `http://127.0.0.1:8000`. If the backend runs on a different host or port, set `VITE_API_BASE_URL` in `frontend/.env` to that backend's base URL and include the frontend origin in backend `CORS_ORIGINS`. In a same-origin deployment, the default empty API base uses the deployed `/api` routes.
 
@@ -661,7 +664,8 @@ AI features may send selected repository context to Google's hosted AI service. 
 - [x] Google and GitHub sign-in.
 - [ ] Additional language analyzers.
 - [ ] More advanced dependency resolution.
-- [ ] Function-level relationship analysis.
+- [x] Function-level relationships for Python.
+- [ ] Function-level relationships for other languages.
 - [ ] Architecture comparison between versions.
 - [ ] Exportable architecture reports.
 - [ ] Expanded testing and security validation.

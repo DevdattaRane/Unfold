@@ -1,7 +1,6 @@
 import { ArrowUpRight, GitFork } from "lucide-react";
 import { Link, Navigate, useLocation } from "react-router-dom";
 import { useSession } from "../components/layout/useSession";
-import { Button } from "../components/ui/Button";
 import { buttonClass } from "../components/ui/buttonClass";
 import { ErrorState } from "../components/ui/states";
 import { apiUrl } from "../services/api";
@@ -10,7 +9,7 @@ import { UploadPage } from "./UploadPage";
 export function AccountPage() {
   const { pathname, search } = useLocation();
   const { user, error } = useSession();
-  if (error) return <main className="py-20"><ErrorState message={error} action={<Button onClick={() => window.location.reload()}>Try again</Button>} /></main>;
+  if (error) return <main className="py-20"><ErrorState message={error} /></main>;
   if (user === undefined) return <main className="grid min-h-60 place-items-center text-secondary" role="status">Opening Unfold…</main>;
   if (pathname !== "/login") return pathname === "/dashboard" && !user ? <Navigate to="/login" replace /> : <UploadPage user={user} />;
   if (user) return <Navigate to="/" replace />;

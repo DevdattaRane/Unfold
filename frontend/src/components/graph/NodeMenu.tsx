@@ -71,6 +71,6 @@ export function NodeMenu({ place, onClose }: { place: MenuPlace; onClose: () => 
         </button>
       ))}
     </div>,
-    document.body,
+    document.fullscreenElement ?? document.body,
   );
 }

@@ -1,17 +1,24 @@
-import { FolderGit2, Search } from "lucide-react";
+import { FolderGit2, Search, Settings } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api, type Account } from "../../services/api";
+import { signOut } from "../../services/signOut";
 import { CommandPalette } from "../palette/CommandPalette";
 import { ThemeToggle } from "../theme/ThemeToggle";
 import { Button } from "../ui/Button";
 import { buttonClass } from "../ui/buttonClass";
 import { Input } from "../ui/Input";
+import { SkipLink } from "./SkipLink";
 import type { Session } from "./useSession";
+import { useTitle } from "./useTitle";
+
+const TITLES: Record<string, string> = { "/": "Understand any codebase", "/login": "Sign in", "/repositories": "Repositories", "/search": "Search GitHub", "/settings": "Settings" };
 
 /** The pages outside a project: home, library, search, profiles and sign in. */
 export function SiteLayout() {
   const [session, setSession] = useState<Session>({ error: "" });
+  const { pathname } = useLocation();
+  useTitle(pathname.startsWith("/profile/") ? decodeURIComponent(pathname.slice(9)) : TITLES[pathname]);
   useEffect(() => {
     let current = true;
     api.session()
@@ -21,6 +28,7 @@ export function SiteLayout() {
   }, []);
   return (
     <div className="min-h-dvh bg-bg text-text">
+      <SkipLink to="main">Skip to content</SkipLink>
       <SiteHeader user={session.user} />
       <Outlet context={session} />
       <CommandPalette />
@@ -37,27 +45,25 @@ function SiteHeader({ user }: { user?: Account | null }) {
         <img src="/unfold-logo.png" width="28" height="28" alt="" /> <span className="max-sm:sr-only">Unfold</span>
       </Link>
       <nav aria-label="Main">
-        <NavLink to="/repositories" className={({ isActive }) => `${buttonClass("ghost")} ${isActive ? "bg-surface-hover text-text" : ""}`}>
+        <NavLink to="/repositories" className={({ isActive }) => `${buttonClass("ghost")} max-sm:px-1.5 ${isActive ? "bg-surface-hover text-text" : ""}`}>
           <FolderGit2 size={14} /> Repositories
         </NavLink>
       </nav>
       <div className="order-last min-w-0 basis-full md:order-none md:mx-auto md:max-w-md md:flex-1 md:basis-0"><GitHubSearch /></div>
-      <div className="ml-auto flex shrink-0 items-center gap-2 md:ml-0">
+      <div className="ml-auto flex shrink-0 items-center gap-2 max-sm:gap-0.5 md:ml-0">
         {user ? (
           <>
             <span className="hidden max-w-40 truncate text-[13px] text-secondary lg:inline">{user.name}</span>
             <Button variant="ghost" onClick={async () => {
               try {
-                await api.logout();
-                // The next person at this browser should not see the questions.
-                sessionStorage.clear();
-                window.location.assign("/login");
+                await signOut();
               } catch {
                 setError("Could not sign out. Please try again.");
               }
             }}>Sign out</Button>
           </>
-        ) : user === null && pathname !== "/login" ? <Link className={buttonClass("ghost")} to="/login">Sign in</Link> : null}
+        ) : user === null && pathname !== "/login" ? <Link className={`${buttonClass("ghost")} max-sm:px-1.5`} to="/login">Sign in</Link> : null}
+        <NavLink to="/settings" aria-label="Settings" title="Settings" className={({ isActive }) => `${buttonClass("ghost")} px-2! ${isActive ? "bg-surface-hover text-text" : ""}`}><Settings size={14} /></NavLink>
         <ThemeToggle />
       </div>
       {error ? <p role="alert" className="basis-full text-[12px] text-danger">{error}</p> : null}

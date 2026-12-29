@@ -145,7 +145,7 @@ function SourceHeader({ repoId, projectKey, file, editor }: { repoId: string; pr
           const folder = `${parts.slice(0, index + 1).join("/")}/`;
           return last ? <span key={folder} className="min-w-0 shrink-0 truncate text-text" style={{ maxWidth: "100%" }}>{part}</span> : (
             <span key={folder} className="flex min-w-0 items-center">
-              <button type="button" title={`Find files in ${folder}`} onClick={() => setPalette(folder)} className="min-w-0 cursor-pointer truncate rounded-code hover:text-accent">{part}</button>
+              <button type="button" title={`Find files in ${folder}`} onClick={() => setPalette(folder)} className="h-6 min-w-6 cursor-pointer truncate rounded-code hover:text-accent">{part}</button>
               <span className="px-0.5 text-muted">/</span>
             </span>
           );

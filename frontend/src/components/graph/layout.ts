@@ -7,14 +7,17 @@ export const NODE_HEIGHT = 48;
 
 export interface Layout {
   nodes: Node[];
-  /** Per edge, the places where it passes a column of files. */
+  /** Per edge, the places where it passes a column of files, or a row when the graph runs down. */
   passes: Map<string, Point[]>;
 }
 
-export function layoutGraph(nodes: Node[], edges: Edge[]): Layout {
+/** With more files than this they are placed in a grid. */
+export const LARGE = 500;
+
+export function layoutGraph(nodes: Node[], edges: Edge[], down = false): Layout {
   // Keep large repositories compact and group neighboring source paths together.
   // Place isolated files last so hiding them leaves a contiguous graph.
-  if (nodes.length > 500 || edges.length === 0) {
+  if (nodes.length > LARGE || edges.length === 0) {
     const connected = new Set(edges.flatMap(edge => [edge.source, edge.target]));
     const ordered = [...nodes].sort((a, b) =>
       Number(connected.has(b.id)) - Number(connected.has(a.id)) ||
@@ -36,7 +39,7 @@ export function layoutGraph(nodes: Node[], edges: Edge[]): Layout {
   const graph = new dagre.graphlib.Graph();
   graph.setDefaultEdgeLabel(() => ({}));
   graph.setGraph({
-    rankdir: "LR",
+    rankdir: down ? "TB" : "LR",
     ranker: "network-simplex",
     nodesep: 20,
     ranksep: 90,
@@ -58,10 +61,11 @@ export function layoutGraph(nodes: Node[], edges: Edge[]): Layout {
   });
   dagre.layout(graph);
 
-  const columns = new Set(sortedNodes.map((node) => Math.round(graph.node(node.id).x)));
+  const line = (point: Point) => Math.round(down ? point.y : point.x);
+  const lines = new Set(sortedNodes.map((node) => line(graph.node(node.id))));
   const passes = new Map(sortedEdges.map((edge) => {
     const points: Point[] = graph.edge(edge.source, edge.target).points;
-    return [edge.id, points.slice(1, -1).filter((point) => columns.has(Math.round(point.x)))];
+    return [edge.id, points.slice(1, -1).filter((point) => lines.has(line(point)))];
   }));
 
   const placed = sortedNodes.map((node) => {

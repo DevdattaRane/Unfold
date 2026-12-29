@@ -8,12 +8,15 @@ import { usePanelStore } from "../../workspace/usePanelStore";
 import { useWorkspace } from "../../workspace/useWorkspace";
 import { CommandPalette } from "../palette/CommandPalette";
 import { FileExplorer } from "../explorer/FileExplorer";
+import { Button } from "../ui/Button";
 import { buttonClass } from "../ui/buttonClass";
 import { ErrorState } from "../ui/states";
 import { ActivityRail } from "./ActivityRail";
 import { ResizeHandle } from "./ResizeHandle";
+import { SkipLink } from "./SkipLink";
 import { StatusBar } from "./StatusBar";
 import { TopNav } from "./TopNav";
+import { useTitle } from "./useTitle";
 
 const RepositoryDrawer = lazy(() =>
   import("./RepositoryDrawer").then((module) => ({ default: module.RepositoryDrawer })),
@@ -29,7 +32,9 @@ export function AppShell() {
   const repository = useAppStore((s) => s.repo);
   const repo = repository?.id === repoId ? repository : null;
   const setRepo = useAppStore((s) => s.setRepo);
-  const graphPage = useLocation().pathname.endsWith("/graph");
+  const { pathname } = useLocation();
+  const graphPage = pathname.endsWith("/graph");
+  useTitle(graphPage ? "Graph" : pathname.endsWith("/explore") ? "Guided exploration" : "Overview", repo?.name);
   const { fileId, panel, full, focus, section, from, to, show } = useWorkspace();
   const special = Boolean(focus || (section === "trace" && from && to));
   const panels = usePanelStore();
@@ -106,10 +111,12 @@ export function AppShell() {
 
   return (
     <div className="flex h-dvh flex-col bg-bg">
+      <SkipLink to="main">Skip to content</SkipLink>
+      {panel ? <SkipLink to="[aria-label='Repository panel']">Skip to the side panel</SkipLink> : null}
       <TopNav key={repoId} repoId={repoId} repo={repo} />
       <div className="relative flex min-h-0 flex-1 flex-col md:flex-row">
         <ActivityRail repoId={repoId} explorerOpen={explorerOpen} onToggleExplorer={() => setExplorerOpen(!explorerOpen)} />
-        <div className="relative flex min-h-0 min-w-0 flex-1">
+        <div data-workspace className="relative flex min-h-0 min-w-0 flex-1 bg-bg">
           {listOnTop ? <div aria-hidden="true" className="absolute inset-0 z-30 bg-(--overlay)" onClick={() => setOverlayOpen(false)} /> : null}
           {explorerOpen ? (
             <aside
@@ -138,7 +145,7 @@ export function AppShell() {
           ) : null}
           <main inert={covered} className="min-w-0 flex-1 overflow-hidden bg-bg">
             {error ? (
-              <ErrorState message={error} action={<Link to="/repositories" className={buttonClass()}>Return to repositories</Link>} />
+              <ErrorState message={error} action={<div className="flex gap-2">{repo?.status === "failed" ? null : <Button onClick={() => window.location.reload()}>Try again</Button>}<Link to="/repositories" className={buttonClass()}>All repositories</Link></div>} />
             ) : ready || (graphPage && repo?.stage === "preparing_sources") ? <Outlet /> : <p role="status" className="p-4 text-sm text-secondary">{repo?.stage_label || "Loading repository"}…</p>}
           </main>
           {panel && !error ? (

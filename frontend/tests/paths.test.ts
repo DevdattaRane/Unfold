@@ -59,4 +59,6 @@ test("a long chain and a large graph stay fast", () => {
 test("a line stays level beside every column it passes", () => {
   assert.equal(routePath({ x: 0, y: 0 }, [], { x: 100, y: 40 }, 20), "M0 0 C50 0 50 40 100 40");
   assert.equal(routePath({ x: 0, y: 0 }, [{ x: 100, y: 30 }], { x: 200, y: 0 }, 20), "M0 0 C45 0 45 30 90 30 H110 C155 30 155 0 200 0");
+  // From top to bottom it is the same line with x and y changed.
+  assert.equal(routePath({ x: 0, y: 0 }, [{ x: 30, y: 100 }], { x: 0, y: 200 }, 20, true), "M0 0 C0 45 30 45 30 90 V110 C30 155 0 155 0 200");
 });

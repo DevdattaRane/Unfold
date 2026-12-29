@@ -2,6 +2,7 @@ import { useReactFlow, useStore } from "@xyflow/react";
 import { Ellipsis, Scan, Search } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import type { GraphPayload } from "../../types";
+import { motion } from "../../workspace/motion";
 import { usePanelStore } from "../../workspace/usePanelStore";
 import { useWorkspace } from "../../workspace/useWorkspace";
 import { Button } from "../ui/Button";
@@ -17,9 +18,11 @@ const STEPS = [
 ] as const;
 
 /** All controls of the graph in one bar, so nothing covers the files. */
-export function GraphToolbar({ nodes, selected, onOpen, onReset, children }: {
+export function GraphToolbar({ nodes, selected, grid, onOpen, onReset, children }: {
   nodes: GraphPayload["nodes"];
   selected: boolean;
+  /** The files are in a grid, which has no direction. */
+  grid: boolean;
   onOpen: (node: GraphPayload["nodes"][number]) => void;
   /** Puts dragged files back. */
   onReset: () => void;
@@ -29,6 +32,7 @@ export function GraphToolbar({ nodes, selected, onOpen, onReset, children }: {
   const percent = useStore((state) => Math.round(state.transform[2] * 100));
   const { focus, show } = useWorkspace();
   const minimap = usePanelStore((state) => state.minimap);
+  const down = usePanelStore((state) => state.graphDirection === "down");
   const setPanels = usePanelStore((state) => state.set);
   return (
     <div role="toolbar" aria-label="Graph tools" className="@container shrink-0 border-b border-border bg-surface">
@@ -48,14 +52,29 @@ export function GraphToolbar({ nodes, selected, onOpen, onReset, children }: {
         ) : null}
         <div className="ml-auto flex items-center">
           <span className="px-1.5 text-[12px] tabular-nums text-secondary" title="Zoom">{percent}%</span>
-          <Button variant="ghost" size="sm" aria-label="Fit everything" title="Fit everything" onClick={() => fitView({ padding: 0.08, duration: 300 })}>
+          <Button variant="ghost" size="sm" aria-label="Fit everything" title="Fit everything" onClick={() => fitView({ padding: 0.08, duration: motion() })}>
             <Scan size={14} /> <span className="hidden @lg:inline">Fit</span>
           </Button>
           <Popover label="More graph options" icon={<Ellipsis size={14} />} width={200}>
             <div className="-m-1.5 grid">
-              <Button variant="ghost" size="sm" className="justify-start" onClick={() => zoomTo(1, { duration: 300 })}>Zoom to 100%</Button>
+              <Button variant="ghost" size="sm" className="justify-start" onClick={() => zoomTo(1, { duration: motion() })}>Zoom to 100%</Button>
               <Button variant="ghost" size="sm" className="justify-start" onClick={onReset}>Put moved files back</Button>
               <Button variant="ghost" size="sm" className="justify-start" aria-pressed={minimap} onClick={() => setPanels({ minimap: !minimap })}>Small overview map</Button>
+              {grid ? null : <Button variant="ghost" size="sm" className="justify-start" aria-pressed={down} onClick={() => setPanels({ graphDirection: down ? "right" : "down" })}>Top to bottom</Button>}
+              {document.fullscreenEnabled ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="justify-start"
+                  data-close
+                  onClick={(event) => {
+                    if (document.fullscreenElement) void document.exitFullscreen();
+                    else event.currentTarget.closest("[data-workspace]")?.requestFullscreen().catch(() => undefined);
+                  }}
+                >
+                  Full screen on or off
+                </Button>
+              ) : null}
             </div>
           </Popover>
         </div>

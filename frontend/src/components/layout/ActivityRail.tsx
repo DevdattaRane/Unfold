@@ -34,7 +34,7 @@ export function ActivityRail({ repoId, explorerOpen, onToggleExplorer }: {
         </NavLink>
       ))}
       <span className="my-1 w-px bg-border md:mx-2 md:my-0 md:h-px md:w-auto" />
-      <button type="button" aria-expanded={explorerOpen} aria-controls="file-explorer" onClick={onToggleExplorer} className={`${item} ${explorerOpen ? active : idle}`}>
+      <button type="button" aria-expanded={explorerOpen} aria-controls={explorerOpen ? "file-explorer" : undefined} onClick={onToggleExplorer} className={`${item} ${explorerOpen ? active : idle}`}>
         <FolderTree size={17} />
         Files
       </button>

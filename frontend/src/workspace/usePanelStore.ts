@@ -10,6 +10,10 @@ interface PanelState {
   explorerWidth: number;
   inspectorWidth: number;
   minimap: boolean;
+  graphDirection: "right" | "down";
+  /** The first graph view of a project. "auto" goes by its size. */
+  startView: GraphMode | "auto";
+  lessMotion: boolean;
   /** The graph view last chosen in each project. */
   graphViews: Record<string, GraphMode>;
   fontSize: number;
@@ -27,28 +31,37 @@ interface PanelState {
   openTab: (repoId: string, fileId: string) => void;
   closeTab: (repoId: string, fileId: string) => void;
   noteFile: (repoId: string, fileId: string) => void;
-  set: (change: Partial<Omit<PanelState, "set" | "openTab" | "closeTab" | "noteFile" | "noteOpened" | "forget">>) => void;
+  /** Puts everything back as in a new browser. */
+  reset: () => void;
+  set: (change: Partial<Omit<PanelState, "set" | "reset" | "openTab" | "closeTab" | "noteFile" | "noteOpened" | "forget">>) => void;
 }
 
 function without<T>(record: Record<string, T>, key: string): Record<string, T> {
   return Object.fromEntries(Object.entries(record).filter(([name]) => name !== key));
 }
 
+const DEFAULTS = {
+  explorerWidth: 260,
+  inspectorWidth: 380,
+  minimap: true,
+  graphDirection: "right",
+  startView: "auto",
+  lessMotion: false,
+  graphViews: {},
+  fontSize: 12,
+  wrapLines: false,
+  tabs: {},
+  recent: {},
+  hintSeen: false,
+  opened: {},
+} satisfies Partial<PanelState>;
+
 /** Panel choices, kept in this browser. */
 export const usePanelStore = create<PanelState>()(
   persist(
     (set) => ({
       explorerOpen: window.innerWidth >= 1280,
-      explorerWidth: 260,
-      inspectorWidth: 380,
-      minimap: true,
-      graphViews: {},
-      fontSize: 12,
-      wrapLines: false,
-      tabs: {},
-      recent: {},
-      hintSeen: false,
-      opened: {},
+      ...DEFAULTS,
       noteOpened: (repoId) => set(({ opened }) => ({ opened: { ...opened, [repoId]: Date.now() } })),
       forget: (repoId) => set(({ tabs, recent, opened, graphViews }) => ({
         tabs: without(tabs, repoId),
@@ -62,6 +75,7 @@ export const usePanelStore = create<PanelState>()(
       }),
       closeTab: (repoId, fileId) => set(({ tabs }) => ({ tabs: { ...tabs, [repoId]: (tabs[repoId] ?? []).filter((id) => id !== fileId) } })),
       noteFile: (repoId, fileId) => set(({ recent }) => ({ recent: { ...recent, [repoId]: [fileId, ...(recent[repoId] ?? []).filter((id) => id !== fileId)].slice(0, 12) } })),
+      reset: () => set({ explorerOpen: window.innerWidth >= 1280, ...DEFAULTS }),
       set: (change) => set(change),
     }),
     { name: "unfold:panels" },

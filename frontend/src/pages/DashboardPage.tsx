@@ -48,7 +48,7 @@ export function DashboardPage() {
     return () => { active = false; };
   }, [repoId, key, known]);
 
-  if (error) return <ErrorState message={error} action={<Button onClick={() => window.location.reload()}>Try again</Button>} />;
+  if (error) return <ErrorState message={error} />;
   if (!repo || loaded?.projectKey !== key) return <div className="grid h-full place-items-center bg-bg p-6"><LoadingSkeleton label="Loading repository analysis" /></div>;
   return <Overview key={key} repo={repo} {...loaded} />;
 }

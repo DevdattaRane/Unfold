@@ -27,7 +27,7 @@ const json = async <T>(response: Response | Promise<Response>): Promise<T> => {
   } catch (error) {
     if (error instanceof TypeError) {
       throw new Error(
-        "Cannot reach the Unfold backend. Check that it is running and that VITE_API_BASE_URL is configured correctly.",
+        "Cannot reach Unfold. Check your connection and try again.",
       );
     }
     throw error;

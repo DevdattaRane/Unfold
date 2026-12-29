@@ -1,15 +1,17 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { SiteLayout } from "./components/layout/SiteLayout";
 import { AppShell } from "./components/layout/AppShell";
-import { ProfilePage } from "./pages/ProfilePage";
 import { AccountPage } from "./pages/AccountPage";
-import { DashboardPage } from "./pages/DashboardPage";
-import { ExplorePage } from "./pages/ExplorePage";
 import { LoadingSkeleton } from "./components/layout/LoadingSkeleton";
 
-import { PublicSearchPage } from "./pages/PublicSearch";
+import { usePanelStore } from "./workspace/usePanelStore";
 
+const DashboardPage = lazy(() => import("./pages/DashboardPage").then((module) => ({ default: module.DashboardPage })));
+const ExplorePage = lazy(() => import("./pages/ExplorePage").then((module) => ({ default: module.ExplorePage })));
+const ProfilePage = lazy(() => import("./pages/ProfilePage").then((module) => ({ default: module.ProfilePage })));
+const PublicSearchPage = lazy(() => import("./pages/PublicSearch").then((module) => ({ default: module.PublicSearchPage })));
+const SettingsPage = lazy(() => import("./pages/SettingsPage").then((module) => ({ default: module.SettingsPage })));
 const RepositoriesPage = lazy(() =>
   import("./pages/RepositoriesPage").then((module) => ({ default: module.RepositoriesPage })),
 );
@@ -18,19 +20,22 @@ const GraphPage = lazy(() =>
 );
 
 export default function App() {
+  const lessMotion = usePanelStore((state) => state.lessMotion);
+  useEffect(() => { document.documentElement.toggleAttribute("data-less-motion", lessMotion); }, [lessMotion]);
   return (
     <Routes>
       <Route path="/r/:repoId" element={<AppShell />}>
         <Route index element={<Navigate to="graph" replace />} />
-        <Route path="dashboard" element={<DashboardPage />} />
-        <Route path="explore" element={<ExplorePage />} />
+        <Route path="dashboard" element={<Suspense fallback={<LoadingView />}><DashboardPage /></Suspense>} />
+        <Route path="explore" element={<Suspense fallback={<LoadingView />}><ExplorePage /></Suspense>} />
         <Route path="syllabus" element={<OldExploreAddress />} />
         <Route path="graph" element={<Suspense fallback={<LoadingView />}><GraphPage /></Suspense>} />
       </Route>
       <Route element={<SiteLayout />}>
-        <Route path="/profile/:username" element={<ProfilePage />} />
-        <Route path="/search" element={<PublicSearchPage />} />
+        <Route path="/profile/:username" element={<Suspense fallback={<LoadingView />}><ProfilePage /></Suspense>} />
+        <Route path="/search" element={<Suspense fallback={<LoadingView />}><PublicSearchPage /></Suspense>} />
         <Route path="/" element={<AccountPage />} />
+        <Route path="/settings" element={<Suspense fallback={<LoadingView />}><SettingsPage /></Suspense>} />
         <Route path="/login" element={<AccountPage />} />
         <Route path="/dashboard" element={<AccountPage />} />
         <Route path="/import" element={<AccountPage />} />

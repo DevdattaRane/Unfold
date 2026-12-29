@@ -62,6 +62,7 @@ export function RepositorySwitcher({ repoId, current }: { repoId: string; curren
             <Link to="/repositories" onClick={close} className={item}>All repositories</Link>
             <Link to="/" onClick={close} className={item}>Add a repository</Link>
             <Link to="/search" onClick={close} className={item}>Search GitHub</Link>
+            <Link to="/settings" onClick={close} className={item}>Settings</Link>
           </div>
         </nav>
       </div>

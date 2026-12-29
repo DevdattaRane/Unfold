@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Button } from "./Button";
 
 /** Says why an area is empty and what to do next. */
 export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
@@ -11,8 +12,8 @@ export function EmptyState({ title, children, action }: { title: string; childre
   );
 }
 
-/** A failure that takes the place of the content, with a way to recover. */
-export function ErrorState({ message, hint, action }: { message: string; hint?: string; action?: ReactNode }) {
+/** A failure that takes the place of the content, with a way to recover. The address holds the open file and view, so loading the page again keeps them. */
+export function ErrorState({ message, hint, action = <Button onClick={() => window.location.reload()}>Try again</Button> }: { message: string; hint?: string; action?: ReactNode }) {
   return (
     <div role="alert" className="grid h-full min-h-40 content-center justify-items-center gap-1 px-6 text-center">
       <p className="max-w-lg text-[14px] text-danger">{message}</p>
