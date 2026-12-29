@@ -134,6 +134,27 @@ class FileSummaryRouteTests(unittest.TestCase):
             summaries={self.file_id: "Defines the application entry point."},
         )
 
+    def test_refresh_replaces_a_saved_summary(self) -> None:
+        self.repository.update(summaries={self.file_id: "Old."}, repo_summary="Old.")
+        project = f"/api/repositories/{self.repository_id}/summarize"
+        file = f"/api/repositories/{self.repository_id}/files/{self.file_id}/summarize"
+        with (
+            patch("app.routes.ai._ready", return_value=self.repository),
+            patch("app.routes.ai.architecture_brief", return_value=""),
+            patch("app.routes.ai.read_repository_text", return_value="value = 1"),
+            patch("app.routes.ai.retrieve_context", return_value=[]),
+            patch("app.routes.ai.generate", return_value="New."),
+            patch("app.routes.ai.stream_generate", return_value=iter(["New."])),
+            patch("app.routes.ai.store.update") as update,
+        ):
+            for path in (project, file):
+                self.assertEqual(self.client.post(path).json()["summary"], "Old.")
+                self.assertEqual(self.client.post(path, params={"refresh": True}).json()["summary"], "New.")
+            streamed = self.client.post(project, params={"stream": True, "refresh": True})
+
+        self.assertIn('{"text": "New."}', streamed.text)
+        self.assertEqual(update.call_args.kwargs, {"repo_summary": "New."})
+
     def test_large_source_is_bounded_in_the_model_prompt(self) -> None:
         source = "x" * 4_000 + "SOURCE_TAIL_MUST_NOT_BE_SENT"
         with (

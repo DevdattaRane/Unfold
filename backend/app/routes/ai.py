@@ -33,10 +33,11 @@ async def _stream(events):
 
 
 @router.post("/{repository_id}/summarize", dependencies=[Depends(limit_ai)])
-async def summarize_repo(repository_id: str, stream: bool = False):
+async def summarize_repo(repository_id: str, stream: bool = False, refresh: bool = False):
     repo = _ready(repository_id)
-    if repo.get("repo_summary") and not stream:
-        return {"summary": repo["repo_summary"], "cached": True, "model": settings.gemma_model}
+    cached = None if refresh else repo.get("repo_summary")
+    if cached and not stream:
+        return {"summary": cached, "cached": True, "model": settings.gemma_model}
     analysis = repo["analysis"]
     prompt = (
         f"{SYSTEM_RULES}\n\nWrite a concise architecture overview of this repository.\n"
@@ -47,7 +48,6 @@ async def summarize_repo(repository_id: str, stream: bool = False):
     if stream:
         def events():
             try:
-                cached = repo.get("repo_summary")
                 chunks = []
                 for chunk in ([cached] if cached else stream_generate(prompt)):
                     chunks.append(chunk)
@@ -66,14 +66,14 @@ async def summarize_repo(repository_id: str, stream: bool = False):
 
 
 @router.post("/{repository_id}/files/{file_id}/summarize", dependencies=[Depends(limit_ai)])
-async def summarize_file(repository_id: str, file_id: str):
+async def summarize_file(repository_id: str, file_id: str, refresh: bool = False):
     logger.info(
         "File summary generation requested",
         extra={"repository_id": repository_id, "file_id": file_id, "model": settings.gemma_model},
     )
     repo = _ready(repository_id)
     summaries = dict(repo.get("summaries") or {})
-    if file_id in summaries:
+    if file_id in summaries and not refresh:
         return {"summary": summaries[file_id], "cached": True, "model": settings.gemma_model}
     analysis = repo["analysis"]
     raw = next((item for item in analysis["raw_files"] if item["id"] == file_id), None)

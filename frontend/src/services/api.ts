@@ -148,8 +148,8 @@ export const api = {
     json<{ id: string; completed: boolean }>(
       fetchApi(apiUrl(`/api/repositories/${id}/syllabus/${sectionId}/toggle`), { method: "POST" }),
     ),
-  summarizeRepo: async (id: string, onText: (text: string) => void) => {
-    const response = await fetchApi(apiUrl(`/api/repositories/${id}/summarize?stream=true`), { method: "POST" });
+  summarizeRepo: async (id: string, refresh: boolean, onText: (text: string) => void) => {
+    const response = await fetchApi(apiUrl(`/api/repositories/${id}/summarize?stream=true&refresh=${refresh}`), { method: "POST" });
     if (!response.ok) await json(response);
     if (!response.body) throw new Error("Summary stream unavailable.");
     const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
@@ -174,8 +174,8 @@ export const api = {
       await reader.cancel();
     }
   },
-  summarizeFile: (id: string, fileId: string) =>
-    json<{ summary: string }>(fetchApi(apiUrl(`/api/repositories/${id}/files/${fileId}/summarize`), { method: "POST" })),
+  summarizeFile: (id: string, fileId: string, refresh: boolean) =>
+    json<{ summary: string }>(fetchApi(apiUrl(`/api/repositories/${id}/files/${fileId}/summarize?refresh=${refresh}`), { method: "POST" })),
   impact: (id: string, fileId: string) =>
     json<{
       file: FileRecord;

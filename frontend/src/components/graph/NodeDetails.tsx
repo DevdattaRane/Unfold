@@ -74,7 +74,7 @@ function SelectedFileDetails({ repoId, fileId }: { repoId: string; fileId: strin
     summaryInFlight.current = true;
     setViewState((current) => ({ ...current, busy: true, error: "" }));
     try {
-      const result = await api.summarizeFile(repoId, fileId);
+      const result = await api.summarizeFile(repoId, fileId, Boolean(viewState.summary));
       if (requestId.current === currentRequestId) {
         setViewState((current) => ({ ...current, summary: result.summary }));
       }

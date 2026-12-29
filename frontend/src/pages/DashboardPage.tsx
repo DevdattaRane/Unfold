@@ -36,11 +36,13 @@ export function DashboardPage() {
   }, [repoId]);
 
   async function generateSummary() {
+    const previous = summary;
     setBusy(true);
     setError("");
     try {
-      await api.summarizeRepo(repoId, setSummary);
+      await api.summarizeRepo(repoId, Boolean(previous), setSummary);
     } catch (reason) {
+      setSummary(previous);
       setError(reason instanceof Error ? reason.message : "Could not generate repository summary.");
     } finally {
       setBusy(false);
