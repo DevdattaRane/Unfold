@@ -78,10 +78,14 @@ export const api = {
     json<Repository>(fetchApi(apiUrl(`/api/repositories/${id}/analyze`), { method: "POST" })),
   upload: async (file: File, onProgress?: (pct: number) => void, signedIn = false) => {
     if (BLOB_UPLOAD_URL) {
+      const { ticket } = await json<{ ticket: string }>(
+        fetchApi(apiUrl("/api/repositories/upload/ticket"), { method: "POST", headers: workspaceHeaders(signedIn) }),
+      );
       const blob = await uploadBlob(`uploads/${crypto.randomUUID()}.zip`, file, {
         access: "private",
         contentType: "application/zip",
         handleUploadUrl: BLOB_UPLOAD_URL,
+        clientPayload: ticket,
         multipart: true,
         onUploadProgress: ({ percentage }) => onProgress?.(Math.round(percentage)),
       });

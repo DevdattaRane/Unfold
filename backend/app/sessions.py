@@ -5,13 +5,15 @@ import sqlite3
 import time
 from contextlib import closing
 
-from fastapi import HTTPException, Request
+from fastapi import Depends, HTTPException, Request, Response
 
 from app.config import settings
 from app.database import get_pool
 
 COOKIE = "unfold_session"
 LIFETIME = 8 * 60 * 60
+GUEST_COOKIE = "unfold_guest"
+GUEST_LIFETIME = 365 * 24 * 60 * 60
 
 
 def _key(value):
@@ -93,6 +95,26 @@ def session(request: Request):
     if row and row[3] > time.time():
         return {"account": row[0], "name": row[1], "token": row[2]}
     return None
+
+
+def creator(request: Request, response: Response, user=Depends(session)):
+    """Who a new repository belongs to. Guests share one workspace, so remember which browser made it."""
+    if user:
+        return {"account_id": user["account"]}
+    value = request.cookies.get(GUEST_COOKIE) or secrets.token_urlsafe(32)
+    response.set_cookie(
+        GUEST_COOKIE, value, max_age=GUEST_LIFETIME, httponly=True, samesite="lax", path="/api",
+        secure=(settings.oauth_api_origin or settings.app_origin).startswith("https://"),
+    )
+    return {"account_id": None, "guest_id": _key(value)}
+
+
+def may_delete(repo, request: Request) -> bool:
+    if repo.get("account_id"):
+        return True  # check_repository_access already matched the account
+    if not repo.get("guest_id"):
+        return not settings.database_url  # made before guests were told apart
+    return secrets.compare_digest(repo["guest_id"], _key(request.cookies.get(GUEST_COOKIE, "")))
 
 
 def check_origin(request: Request):

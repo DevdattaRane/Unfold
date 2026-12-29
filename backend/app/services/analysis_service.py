@@ -29,11 +29,12 @@ async def run_job(job, *args) -> None:
     await run_sync(job, *args, limiter=_job_limiter)
 
 
-def create_repository(name: str, extract_dir: Path, owner: str = "local", repo_id: str | None = None, account_id: str | None = None) -> dict[str, Any]:
+def create_repository(name: str, extract_dir: Path, owner: str = "local", repo_id: str | None = None, account_id: str | None = None, guest_id: str | None = None) -> dict[str, Any]:
     repo = {
         "id": repo_id or new_id(),
         "name": name,
         "account_id": account_id,
+        "guest_id": guest_id,
         "owner": owner,
         "created_at": datetime.now(timezone.utc).isoformat(),
         "status": "uploaded",

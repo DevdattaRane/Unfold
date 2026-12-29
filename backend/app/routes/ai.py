@@ -6,12 +6,13 @@ from pathlib import Path
 
 from anyio import CapacityLimiter
 from anyio.to_thread import run_sync
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 
 from app.ai.context import SYSTEM_RULES, architecture_brief, retrieve_context
 from app.ai.gemma import generate, stream_error_message, stream_generate
 from app.config import settings
+from app.limits import limit_ai
 from app.models.schemas import ChatRequest
 from app.services.repository_files import read_repository_text
 from app.store import store
@@ -31,7 +32,7 @@ async def _stream(events):
         yield event
 
 
-@router.post("/{repository_id}/summarize")
+@router.post("/{repository_id}/summarize", dependencies=[Depends(limit_ai)])
 async def summarize_repo(repository_id: str, stream: bool = False):
     repo = _ready(repository_id)
     if repo.get("repo_summary") and not stream:
@@ -64,7 +65,7 @@ async def summarize_repo(repository_id: str, stream: bool = False):
     return {"summary": text, "cached": False, "model": settings.gemma_model}
 
 
-@router.post("/{repository_id}/files/{file_id}/summarize")
+@router.post("/{repository_id}/files/{file_id}/summarize", dependencies=[Depends(limit_ai)])
 async def summarize_file(repository_id: str, file_id: str):
     logger.info(
         "File summary generation requested",
@@ -158,7 +159,7 @@ async def summarize_file(repository_id: str, file_id: str):
     return {"summary": text, "cached": False, "model": settings.gemma_model}
 
 
-@router.post("/{repository_id}/chat")
+@router.post("/{repository_id}/chat", dependencies=[Depends(limit_ai)])
 async def chat(repository_id: str, payload: ChatRequest):
     repo = _ready(repository_id)
     analysis = repo["analysis"]
@@ -203,7 +204,7 @@ async def chat(repository_id: str, payload: ChatRequest):
     return StreamingResponse(_stream(event_stream()), media_type="text/event-stream")
 
 
-@router.post("/{repository_id}/impact/explain")
+@router.post("/{repository_id}/impact/explain", dependencies=[Depends(limit_ai)])
 async def impact_explain(repository_id: str, payload: ChatRequest):
     repo = _ready(repository_id)
     analysis = repo["analysis"]

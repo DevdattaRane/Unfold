@@ -562,7 +562,7 @@ Register a Google OAuth web client and a GitHub OAuth App. With the default Vite
 
 Put the credentials in `backend/.env` and restart the backend. In production set `APP_ORIGIN` to the public HTTPS frontend origin and update both registered callbacks. If the browser accesses the backend separately, set `OAUTH_API_ORIGIN` to its public origin and register the callbacks there. Use same-site hosting for session cookies. For PostgreSQL deployments, run `python -m app.migrate` from the backend directory before starting the new version.
 
-Signing in with GitHub loads accessible repositories and stars into the dashboard. Select a repository to analyze its default branch and open the architecture graph. The GitHub OAuth App requests the `repo` scope for private repository access. Organization policies can limit which repositories appear. Google users can upload ZIPs and import public repositories. Signed-in analyses belong to the importing account. Guest analyses use the shared guest workspace, which also contains pre-login imports.
+Signing in with GitHub loads accessible repositories and stars into the dashboard. Select a repository to analyze its default branch and open the architecture graph. The GitHub OAuth App requests the `repo` scope for private repository access. Organization policies can limit which repositories appear. Google users can upload ZIPs and import public repositories. Signed-in analyses belong to the importing account. Guest analyses use the shared guest workspace, which also contains pre-login imports. A guest project can only be deleted from the browser that added it. `IMPORTS_PER_HOUR` and `AI_REQUESTS_PER_HOUR` limit use per account, or per IP address for guests.
 
 ### 04 — Start the backend
 

@@ -36,6 +36,8 @@ class Settings(BaseSettings):
     max_extracted_mb: int = 500
     github_request_timeout_seconds: int = 120
     max_concurrent_analyses: int = 1
+    imports_per_hour: int = 60
+    ai_requests_per_hour: int = 100
     database_url: str = ""
     database_pool_max_size: int = 1
     cors_origins: str = "http://localhost:5173"

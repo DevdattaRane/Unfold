@@ -1,3 +1,4 @@
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { handleUpload, type HandleUploadBody } from "@vercel/blob/client";
 
 const MAX_UPLOAD_MB = Number(process.env.MAX_UPLOAD_MB ?? "200");
@@ -7,6 +8,16 @@ const ALLOWED_CONTENT_TYPES = [
   "application/x-zip-compressed",
   "application/octet-stream",
 ];
+
+// The backend signs this ticket (backend/app/limits.py) after checking the caller's hourly limit.
+function validTicket(ticket: string | null): boolean {
+  const [expires = "", signature = ""] = (ticket ?? "").split(".");
+  const expected = createHmac("sha256", process.env.BLOB_READ_WRITE_TOKEN ?? "")
+    .update(`unfold-upload:${expires}`)
+    .digest();
+  const received = Buffer.from(signature, "base64url");
+  return Number(expires) * 1000 > Date.now() && received.length === expected.length && timingSafeEqual(received, expected);
+}
 
 export async function POST(request: Request): Promise<Response> {
   if (!Number.isSafeInteger(MAX_UPLOAD_MB) || MAX_UPLOAD_MB < 1) {
@@ -29,7 +40,8 @@ export async function POST(request: Request): Promise<Response> {
     const result = await handleUpload({
       body,
       request,
-      onBeforeGenerateToken: async (pathname) => {
+      onBeforeGenerateToken: async (pathname, clientPayload) => {
+        if (!validTicket(clientPayload)) throw new Error("This upload is not authorized.");
         const segments = pathname.split("/");
         if (
           segments.length !== 2 ||

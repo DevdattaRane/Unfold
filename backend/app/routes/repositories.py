@@ -5,11 +5,12 @@ import tempfile
 from pathlib import Path
 from pathlib import PurePosixPath
 
-from fastapi import APIRouter, Depends, BackgroundTasks, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, BackgroundTasks, File, HTTPException, Request, UploadFile
 from starlette.concurrency import run_in_threadpool
 
 from app.config import settings
-from app.sessions import session
+from app.limits import limit_imports, limit_uploads, upload_ticket
+from app.sessions import creator, may_delete, session
 from app.models.schemas import BlobUploadRequest, GitHubImportRequest, ImpactRequest
 from app.services.analysis_service import create_repository, get_analysis, package_counts, run_analysis, run_job
 from app.services.blob_storage import (
@@ -46,10 +47,15 @@ STAGE_LABELS = {
 }
 
 
-@router.post("/upload")
+@router.post("/upload/ticket", dependencies=[Depends(limit_uploads)])
+def create_upload_ticket():
+    return {"ticket": upload_ticket()}
+
+
+@router.post("/upload", dependencies=[Depends(limit_imports)])
 async def upload_repository(
     background_tasks: BackgroundTasks,
-    user=Depends(session),
+    created_by=Depends(creator),
     file: UploadFile = File(...),
 ):
     filename = file.filename or "repository.zip"
@@ -68,18 +74,18 @@ async def upload_repository(
     finally:
         await file.close()
     name = Path(filename).stem
-    repo = create_repository(name=name, extract_dir=extract_dir, account_id=user["account"] if user else None, repo_id=repo_id)
+    repo = create_repository(name=name, extract_dir=extract_dir, repo_id=repo_id, **created_by)
     background_tasks.add_task(run_job, run_analysis, repo["id"])
     public = store.public(repo["id"])
     public["stage_label"] = STAGE_LABELS.get(public.get("stage") or "", public.get("stage"))
     return public
 
 
-@router.post("/upload/blob")
+@router.post("/upload/blob", dependencies=[Depends(limit_imports)])
 async def upload_blob_repository(
     payload: BlobUploadRequest,
     background_tasks: BackgroundTasks,
-    user=Depends(session),
+    created_by=Depends(creator),
 ):
     if not settings.is_vercel:
         raise HTTPException(404, "Direct Blob uploads are only configured for Vercel.")
@@ -117,7 +123,7 @@ async def upload_blob_repository(
         repo = create_repository(
             name=Path(filename).stem,
             extract_dir=extract_dir,
-            account_id=user["account"] if user else None, repo_id=repo_id,
+            repo_id=repo_id, **created_by,
         )
         store.update(repo_id, upload_blob_path=str(pathname))
         try:
@@ -150,10 +156,11 @@ async def upload_blob_repository(
     return public
 
 
-@router.post("/import-github")
+@router.post("/import-github", dependencies=[Depends(limit_imports)])
 async def import_from_github(
     payload: GitHubImportRequest,
     background_tasks: BackgroundTasks,
+    created_by=Depends(creator),
     user=Depends(session),
 ):
     target = parse_github_url(payload.url)
@@ -163,7 +170,7 @@ async def import_from_github(
         name=target.repository,
         owner=target.owner,
         extract_dir=extract_dir,
-        account_id=user["account"] if user else None, repo_id=repo_id,
+        repo_id=repo_id, **created_by,
     )
     store.update(repo_id, status="analyzing", stage="fetching")
     background_tasks.add_task(
@@ -180,12 +187,12 @@ async def import_from_github(
     return public
 
 
-@router.post("/sample")
-async def load_sample(background_tasks: BackgroundTasks, user=Depends(session)):
+@router.post("/sample", dependencies=[Depends(limit_imports)])
+async def load_sample(background_tasks: BackgroundTasks, created_by=Depends(creator)):
     repo_id = new_id()
     extract_dir = settings.storage_dir / repo_id / "extracted"
     extract_sample(settings.sample_dir, extract_dir)
-    repo = create_repository(name="HelixBoard", extract_dir=extract_dir, owner="unfold-demo", account_id=user["account"] if user else None, repo_id=repo_id)
+    repo = create_repository(name="HelixBoard", extract_dir=extract_dir, owner="unfold-demo", repo_id=repo_id, **created_by)
     background_tasks.add_task(run_job, run_analysis, repo["id"])
     public = store.public(repo["id"])
     public["stage_label"] = STAGE_LABELS.get(public.get("stage") or "")
@@ -222,10 +229,12 @@ def save_repository(repository_id: str, user=Depends(session)):
 
 
 @router.delete("/{repository_id}")
-async def delete_repository(repository_id: str):
+async def delete_repository(repository_id: str, request: Request):
     repo = store.get(repository_id)
     if not repo:
         raise HTTPException(404, "Repository not found.")
+    if not may_delete(repo, request):
+        raise HTTPException(403, "Only the browser that added this guest project can delete it.")
     extract = Path(repo["extract_dir"]).parent
     try:
         if settings.is_vercel:
@@ -239,7 +248,7 @@ async def delete_repository(repository_id: str):
     return {"ok": True}
 
 
-@router.post("/{repository_id}/analyze")
+@router.post("/{repository_id}/analyze", dependencies=[Depends(limit_imports)])
 async def reanalyze(repository_id: str, background_tasks: BackgroundTasks):
     repo = store.get(repository_id)
     if not repo:
