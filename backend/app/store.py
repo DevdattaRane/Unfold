@@ -183,33 +183,30 @@ class RepositoryStore:
             result = connection.execute("DELETE FROM repositories WHERE id = %s", (repo_id,))
             return result.rowcount > 0
 
-    def visible(self, repo_id: str, account: str | None) -> bool:
+    def visible(self, repo_id: str, account: str | None = None, guest: str | None = None) -> bool:
         pool = get_pool()
         if pool is None:
             with self._lock:
                 self._load_saved()
                 repo = self._repos.get(repo_id)
-                return repo is not None and repo.get("account_id") == account
+                return repo is not None and _belongs(repo, account, guest)
         with pool.connection() as connection:
             return connection.execute(
-                "SELECT 1 FROM repository_metadata WHERE repository_id = %s AND data->>'account_id' IS NOT DISTINCT FROM %s",
-                (repo_id, account),
+                f"SELECT 1 FROM repository_metadata m WHERE m.repository_id = %s AND {_BELONGS[bool(account)]}",
+                (repo_id, account or guest),
             ).fetchone() is not None
 
-    def list(self, account: str | None = None) -> list[dict[str, Any]]:
+    def list(self, account: str | None = None, guest: str | None = None) -> list[dict[str, Any]]:
         pool = get_pool()
         if pool is None:
             with self._lock:
                 self._load_saved()
-                repos = [repo for repo in self._repos.values() if repo.get("account_id") == account]
+                repos = [repo for repo in self._repos.values() if _belongs(repo, account, guest)]
             repos.sort(key=lambda repo: repo["created_at"], reverse=True)
             return [self._public_view(repo) for repo in repos]
         with pool.connection() as connection:
             rows = connection.execute(
-                _PUBLIC_QUERY + """
-                WHERE m.data->>'account_id' IS NOT DISTINCT FROM %s
-                ORDER BY r.created_at DESC
-                """, (account,)
+                f"{_PUBLIC_QUERY} WHERE {_BELONGS[bool(account)]} ORDER BY r.created_at DESC", (account or guest,)
             ).fetchall()
         return [self._public_view(dict(zip(_PUBLIC_COLUMNS, row))) for row in rows]
 
@@ -399,6 +396,21 @@ class RepositoryStore:
             "saved": bool(repo.get("saved")),
             **{key: repo.get(key) for key in _ORIGIN_FIELDS},
         }
+
+
+# The same rule for both kinds of storage: a repository belongs to one account, or to the browser of one guest.
+# Without a guest the comparison is with NULL, which matches nothing.
+_BELONGS = {
+    True: "m.data->>'account_id' = %s",
+    False: "m.data->>'account_id' IS NULL AND m.data->>'guest_id' = %s",
+}
+
+
+def _belongs(repo: dict[str, Any], account: str | None, guest: str | None) -> bool:
+    if account:
+        return repo.get("account_id") == account
+    # A local Unfold also shows projects from before guests were told apart. Online they stay hidden.
+    return not repo.get("account_id") and repo.get("guest_id") in (None, guest)
 
 
 def _jsonb(value: Any):

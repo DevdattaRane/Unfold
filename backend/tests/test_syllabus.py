@@ -36,7 +36,11 @@ class SyllabusTests(unittest.TestCase):
         self.assertEqual([item["path"] for item in steps["purpose"]["files"]], ["README.md", "requirements.txt"])
         self.assertIn("sells tea", steps["purpose"]["explanation"])
         self.assertEqual(steps["entry"]["files"][0]["path"], "app/main.py")
+        # Only files with connections offer to show them.
+        self.assertEqual([item["connected"] for item in steps["purpose"]["files"]], [False, False])
+        self.assertTrue(steps["entry"]["files"][0]["connected"])
         route = steps["route"]["relations"]
+        self.assertTrue(all(link["evidence"]["line"] > 0 for link in route))
         self.assertEqual([link["from"]["path"] for link in route], ["app/main.py", "app/orders.py", "core/db.py"])
         self.assertEqual(route[-1]["to"]["path"], "core/log.py")
         self.assertEqual((steps["route"]["action"]["from"], steps["route"]["action"]["to"]), (route[0]["from"]["id"], route[-1]["to"]["id"]))

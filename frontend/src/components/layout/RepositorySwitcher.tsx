@@ -23,7 +23,7 @@ export function RepositorySwitcher({ repoId, current }: { repoId: string; curren
       >
         {current?.owner && current.owner !== "local" ? <span className="hidden truncate text-secondary md:inline">{current.owner} /</span> : null}
         <span className="truncate font-medium">{current?.name ?? "Repository"}</span>
-        <ChevronsUpDown size={13} className="shrink-0 text-muted" />
+        <ChevronsUpDown size={14} className="shrink-0 text-muted" />
       </button>
       <div
         ref={menu}

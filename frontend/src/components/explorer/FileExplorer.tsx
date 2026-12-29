@@ -49,13 +49,13 @@ export function FileExplorer({ repoId, projectKey, selectedId, onSelect, onClose
   return (
     <>
       <header className="flex shrink-0 items-center justify-between py-2 pl-3 pr-2">
-        <h2 className="text-[13px] font-semibold text-text">Files</h2>
+        <p className="text-[13px] font-semibold text-text">Files</p>
         <IconButton label="Close files" onClick={onClose}>
           <X size={14} />
         </IconButton>
       </header>
       <div className="shrink-0 px-3 pb-2">
-        <Input type="search" icon={<Search size={13} />} aria-label="Search files" placeholder="Search files" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <Input type="search" icon={<Search size={14} />} aria-label="Search files" placeholder="Search files" value={query} onChange={(event) => setQuery(event.target.value)} />
       </div>
       <div className="min-h-0 flex-1 overflow-auto px-2 pb-3 text-[12px]">
         {error ? <ErrorState message={error} /> : null}

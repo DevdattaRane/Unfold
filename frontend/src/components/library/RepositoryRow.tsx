@@ -45,7 +45,7 @@ export function RepositoryRow({ repo, signedIn, onChange }: { repo: Repository; 
   const time = opened ? `Opened ${ago(opened)}` : repo.analyzed_at ? `Analyzed ${ago(repo.analyzed_at)}` : `Added ${ago(repo.created_at)}`;
   return (
     <li className="flex items-start gap-3 px-3 py-2.5 hover:bg-surface-hover">
-      <Icon size={15} className="mt-0.5 shrink-0 text-muted" aria-label={NAMES[source]} />
+      <Icon size={14} className="mt-0.5 shrink-0 text-muted" aria-label={NAMES[source]} />
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1.5">
           {openable || busy ? (
@@ -61,7 +61,7 @@ export function RepositoryRow({ repo, signedIn, onChange }: { repo: Repository; 
         {error ? <p role="alert" className="mt-0.5 text-[12px] text-danger">{error}</p> : null}
       </div>
       <span className="hidden shrink-0 pt-0.5 text-[12px] text-secondary sm:block" title={`Added ${new Date(repo.created_at).toLocaleString()}`}>{working ? "Working…" : time}</span>
-      <Popover label={`Actions for ${name}`} icon={<Ellipsis size={15} />} width={220}>
+      <Popover label={`Actions for ${name}`} icon={<Ellipsis size={14} />} width={220}>
         <div className="-m-1.5 grid">
           {repo.status === "ready" ? (
             <>

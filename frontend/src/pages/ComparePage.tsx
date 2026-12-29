@@ -1,10 +1,12 @@
-import { ArrowLeftRight, ExternalLink, Minus, Pencil, Plus } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, ExternalLink, Minus, Pencil, Plus } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ConnectionRow } from "../components/graph/ConnectionRow";
+import { partName } from "../components/graph/parts";
 import { useFileActions } from "../components/graph/useFileActions";
 import { LoadingSkeleton } from "../components/layout/LoadingSkeleton";
 import { Badge } from "../components/ui/Badge";
+import { PathText } from "../components/ui/PathText";
 import { Button } from "../components/ui/Button";
 import { buttonClass } from "../components/ui/buttonClass";
 import { Input } from "../components/ui/Input";
@@ -74,11 +76,12 @@ export function ComparePage() {
     <div className="relative h-full overflow-auto bg-bg px-5 py-6">
       <div className="@container mx-auto max-w-5xl space-y-6 text-[13px]">
         <header>
+          <Link to={`/r/${repo.id}/insights`} className="inline-flex min-h-6 items-center gap-1 text-[12px] text-accent hover:underline"><ArrowLeft size={12} /> Insights</Link>
           <h1 className="text-xl font-semibold text-text">Compare versions</h1>
           <p className="mt-0.5 max-w-2xl text-secondary">What changed in the files and imports of {fullName(repo)}, from an older version to the open one.</p>
         </header>
 
-        <section aria-label="Versions" className="rounded-card border border-border bg-surface px-4 py-3">
+        <section aria-label="Versions" data-guide-target="compare-versions" className="rounded-card border border-border bg-surface px-4 py-3">
           <div className="grid items-end gap-3 @2xl:grid-cols-[1fr_auto_1fr]">
             <label className="block min-w-0">
               <span className="mb-1 block text-[12px] text-secondary">From</span>
@@ -172,7 +175,7 @@ function Changes({ from, to, data }: { from: Repository; to: Repository; data: C
   const { files, imports, folders } = data;
   const github = githubCompareUrl(from, to);
   // A removed file only exists in the older version, so it opens there.
-  const openOld = (id: string) => void navigate(`/r/${from.id}/graph?view=files&file=${encodeURIComponent(id)}&panel=source`);
+  const openOld = (id: string, line?: number) => void navigate(`/r/${from.id}/graph?view=files&file=${encodeURIComponent(id)}&panel=source${line ? `&line=${line}` : ""}`);
   const sure = (list: ImportChange[]) => list.filter((item) => !UNSURE.includes(item.reason));
   const unsure = [
     ...imports.added.map((item) => ({ ...item, change: "added" as const })),
@@ -209,7 +212,7 @@ function Changes({ from, to, data }: { from: Repository; to: Repository; data: C
               <tbody className="divide-y divide-border">
                 {folders.map((folder) => (
                   <tr key={folder.name}>
-                    <th scope="row" className="min-w-36 wrap-break-word py-1.5 pr-3 font-mono text-[12px] font-normal">{folder.name === "." ? "Files at the top" : folder.name}</th>
+                    <th scope="row" className="min-w-36 wrap-break-word py-1.5 pr-3 font-mono text-[12px] font-normal">{partName(folder.name)}</th>
                     <Count value={folder.added} sign="+" color="text-success" />
                     <Count value={folder.removed} sign="−" color="text-danger" />
                     <Count value={folder.changed} color="text-warning" />
@@ -233,7 +236,7 @@ function Changes({ from, to, data }: { from: Repository; to: Repository; data: C
       {unsure.length ? (
         <Section title={`Perhaps not a change of the code (${unsure.length})`} note="These imports are in only one of the two results, but that can come from the analysis.">
           <ShowMore items={unsure} first={8}>
-            {(item) => <ConnectionRow key={`${item.change}:${item.from.path}>${item.to.path}`} from={item.from} to={item.to} onOpen={item.change === "removed" ? openOld : undefined} note={`Only in the ${item.change === "added" ? "newer" : "older"} version. ${REASONS[item.reason](item.change)}.`} />}
+            {(item) => <ConnectionRow key={`${item.change}:${item.from.path}>${item.to.path}`} from={item.from} to={item.to} evidence={item.evidence} onOpen={item.change === "removed" ? openOld : undefined} note={`Only in the ${item.change === "added" ? "newer" : "older"} version. ${REASONS[item.reason](item.change)}.`} />}
           </ShowMore>
         </Section>
       ) : null}
@@ -267,8 +270,8 @@ function Files({ title, kind, files, note, onOpen, onOpenOld }: { title: string;
       <ShowMore items={files} first={8}>
         {({ id, path }) => (
           <li key={path} className="flex items-center gap-2 py-1">
-            <Icon size={13} className={`shrink-0 ${color}`} aria-label={kind} />
-            <button type="button" title={`Open ${path}`} onClick={() => onOpen(id)} className="min-h-6 min-w-0 flex-1 cursor-pointer break-all text-left font-mono text-[12px] text-accent hover:underline">{path}</button>
+            <Icon size={14} className={`shrink-0 ${color}`} aria-label={kind} />
+            <button type="button" title={`Open ${path}`} onClick={() => onOpen(id)} className="min-h-6 min-w-0 flex-1 cursor-pointer text-left hover:underline"><PathText path={path} /></button>
             {onOpenOld ? <Button size="sm" variant="ghost" aria-label={`Older version of ${path}`} onClick={() => onOpenOld(id)}>Older version</Button> : null}
           </li>
         )}
@@ -277,11 +280,11 @@ function Files({ title, kind, files, note, onOpen, onOpenOld }: { title: string;
   );
 }
 
-function Imports({ title, kind, items, note, onOpen }: { title: string; kind: "added" | "removed"; items: ImportChange[]; note?: string; onOpen?: (id: string) => void }) {
+function Imports({ title, kind, items, note, onOpen }: { title: string; kind: "added" | "removed"; items: ImportChange[]; note?: string; onOpen?: (id: string, line?: number) => void }) {
   if (!items.length) return null;
   return (
     <Section title={`${title} (${items.length})`} note={note}>
-      <ShowMore items={items} first={8}>{(item) => <ConnectionRow key={`${item.from.path}>${item.to.path}`} from={item.from} to={item.to} onOpen={onOpen} note={REASONS[item.reason](kind)} />}</ShowMore>
+      <ShowMore items={items} first={8}>{(item) => <ConnectionRow key={`${item.from.path}>${item.to.path}`} from={item.from} to={item.to} evidence={item.evidence} onOpen={onOpen} note={REASONS[item.reason](kind)} />}</ShowMore>
     </Section>
   );
 }

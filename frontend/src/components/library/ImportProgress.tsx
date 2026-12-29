@@ -95,7 +95,7 @@ export function ImportProgress({ id, signedIn, onRetry, onClose }: {
         {repo && !failed ? <span className="tabular-nums text-secondary">{seconds} s</span> : null}
       </div>
       {failed ? (
-        <p role="alert" className="mt-2 flex gap-2 text-danger"><CircleAlert size={15} className="mt-0.5 shrink-0" /> {repo.error}</p>
+        <p role="alert" className="mt-2 flex gap-2 text-danger"><CircleAlert size={14} className="mt-0.5 shrink-0" /> {repo.error}</p>
       ) : (
         <>
           <ol className="mt-3 space-y-1.5">

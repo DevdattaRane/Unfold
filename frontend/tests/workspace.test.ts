@@ -6,7 +6,7 @@ import { panelSizes, RAIL_WIDTH } from "../src/workspace/panelSizes.ts";
 const read = (query: string) => readPlace(new URLSearchParams(query));
 const change = (query: string, next: Partial<Place>) => writePlace(new URLSearchParams(query), next).toString();
 
-const nothing: Place = { fileId: null, panel: null, line: null, full: false, mode: null, section: "relations", focus: null, depth: null, from: null, to: null, anyDirection: false };
+const nothing: Place = { fileId: null, subject: null, panel: null, line: null, full: false, mode: null, section: "relations", focus: null, depth: null, from: null, to: null, anyDirection: false, inside: null, folder: null, uses: null, usedBy: null };
 
 test("reads the address and ignores values it does not know", () => {
   assert.deepEqual(read(""), nothing);
@@ -15,7 +15,8 @@ test("reads the address and ignores values it does not know", () => {
   assert.deepEqual(read("file=a&tab=trace&from=a&to=b&any=1&focus=2"), { ...nothing, fileId: "a", panel: "details", section: "trace", from: "a", to: "b", anyDirection: true, focus: 2 });
 });
 
-test("a focused or traced graph keeps its file when the panel closes", () => {
+test("a graph of one file keeps it when the panel closes", () => {
+  assert.equal(change("file=a&tab=impact&depth=2", { panel: null }), "file=a&tab=impact&depth=2&panel=none");
   assert.equal(change("file=a&focus=2", { panel: null }), "file=a&focus=2&panel=none");
   assert.equal(read("file=a&focus=2&panel=none").panel, null);
   assert.equal(change("file=a&focus=2&panel=none", { fileId: "b" }), "file=b&focus=2");
@@ -23,8 +24,30 @@ test("a focused or traced graph keeps its file when the panel closes", () => {
 });
 
 test("closing the file also ends focus, impact and trace", () => {
-  assert.equal(change("file=a&tab=impact&depth=2", { panel: null }), "");
+  assert.equal(change("file=a&tab=impact&depth=2", { fileId: null }), "");
   assert.equal(change("panel=chat&file=a&focus=1&tab=trace&from=a&to=b&any=1", { fileId: null }), "panel=chat");
+});
+
+test("the source that proves a connection does not change what the graph is about", () => {
+  const peek = change("file=a&tab=impact", { fileId: "b", subject: "a", panel: "source", line: 4 });
+  assert.equal(peek, "file=b&tab=impact&of=a&panel=source&line=4");
+  assert.equal(read(peek).subject, "a");
+  assert.equal(change(peek, { panel: "details" }), "file=a&tab=impact");
+  assert.equal(change(peek, { panel: null }), "file=a&tab=impact&panel=none");
+  assert.equal(change(peek, { depth: 1 }), `${peek}&depth=1`);
+  // Another file is a new subject, also the one that is open.
+  assert.equal(change(peek, { fileId: "b", panel: "details" }), "file=b&tab=impact");
+  assert.equal(change("file=a", { fileId: "a", subject: "a", panel: "source", line: 2 }), "file=a&panel=source&line=2");
+  assert.equal(read("of=a").subject, null);
+});
+
+test("the folder map keeps its place, and one connection at a time", () => {
+  assert.equal(change("inside=a", { folder: "a/b", uses: "a/c" }), "inside=a&folder=a%2Fb&uses=a%2Fc");
+  assert.equal(change("folder=a&uses=b", { usedBy: "c" }), "folder=a&usedBy=c");
+  assert.equal(change("folder=a&uses=b", { folder: "c" }), "folder=c");
+  assert.equal(change("folder=a&uses=b", { inside: "a" }), "inside=a");
+  assert.equal(change("inside=a&folder=b&uses=c", { folder: null }), "inside=a");
+  assert.equal(change("folder=a&uses=b", { fileId: "x", panel: "source", line: 3 }), "folder=a&uses=b&file=x&panel=source&line=3");
 });
 
 test("opening a file keeps the panel tab that is open", () => {

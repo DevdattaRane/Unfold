@@ -34,8 +34,8 @@ def build_syllabus(analysis: dict[str, Any]) -> list[dict[str, Any]]:
     by_id = {file["id"]: file for file in files}
     inbound = analysis.get("inbound") or {}
     outbound = analysis.get("outbound") or {}
-    specs = {
-        (edge["source"], edge["target"]): (edge.get("data") or {}).get("spec", "")
+    evidence = {
+        (edge["source"], edge["target"]): edge.get("data") or {}
         for edge in (analysis.get("graph") or {}).get("edges") or []
         if edge.get("label") == "imports"
     }
@@ -43,14 +43,16 @@ def build_syllabus(analysis: dict[str, Any]) -> list[dict[str, Any]]:
     steps: list[dict[str, Any]] = []
 
     def item(file: File, note: str, line: int | None = None) -> dict[str, Any]:
-        return {"id": file["id"], "path": file["path"], "note": note, "line": line}
+        return {"id": file["id"], "path": file["path"], "note": note, "line": line, "connected": bool(inbound.get(file["id"]) or outbound.get(file["id"]))}
 
     def link(source: str, target: str, note: str = "") -> dict[str, Any]:
-        spec = specs.get((source, target), "")
+        proof = evidence.get((source, target), {})
+        spec = proof.get("spec")
         return {
             "from": {"id": source, "path": by_id[source]["path"]},
             "to": {"id": target, "path": by_id[target]["path"]},
             "note": note or (f"Imports it as {spec}" if spec else ""),
+            "evidence": proof,
         }
 
     def step(sid: str, title: str, goal: str, explanation: str, items: list, relations: list, action: dict) -> None:
@@ -153,7 +155,7 @@ def build_syllabus(analysis: dict[str, Any]) -> list[dict[str, Any]]:
     )
 
     # 7. Connections between parts
-    crossing = _crossing(code, specs)
+    crossing = _crossing(code, evidence)
     step(
         "connections", "How the parts work together", "See which parts of the project depend on each other.",
         "Counted from imports between folders. One example is shown for each pair.",
@@ -218,14 +220,14 @@ def _long_route(entries: list[str], files: list[File], outbound: dict[str, list[
     return best[:7]
 
 
-def _crossing(files: list[File], specs: dict[tuple[str, str], str]) -> list[tuple[tuple[str, str], tuple[int, str, str]]]:
+def _crossing(files: list[File], imports: dict[tuple[str, str], dict[str, Any]]) -> list[tuple[tuple[str, str], tuple[int, str, str]]]:
     """Pairs of folders with imports between them, from the highest level that has at least two pairs."""
     paths = {file["id"]: file["path"] for file in files}
     pairs: Counter[tuple[str, str]] = Counter()
     for level in (1, 2, 3):
         pairs = Counter()
         example: dict[tuple[str, str], tuple[str, str]] = {}
-        for source, target in specs:
+        for source, target in imports:
             if source not in paths or target not in paths:
                 continue
             pair = (_part(paths[source], level), _part(paths[target], level))

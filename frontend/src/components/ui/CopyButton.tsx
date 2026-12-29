@@ -23,7 +23,7 @@ export function CopyButton({ label, text, className = "", children }: { label: s
         Promise.resolve().then(() => navigator.clipboard.writeText(text)).then(() => setResult("copied"), () => setResult("failed"));
       }}
     >
-      <Icon size={13} /> {children && (message || children)}
+      <Icon size={14} /> {children && (message || children)}
       <span role="status" className="sr-only">{children ? "" : message}</span>
     </button>
   );

@@ -14,7 +14,7 @@ export interface Layout {
 /** With more files than this they are placed in a grid. */
 export const LARGE = 500;
 
-export function layoutGraph(nodes: Node[], edges: Edge[], down = false): Layout {
+export function layoutGraph(nodes: Node[], edges: Edge[], down = false, { width, height, beside, between } = { width: NODE_WIDTH, height: NODE_HEIGHT, beside: 20, between: 90 }): Layout {
   // Keep large repositories compact and group neighboring source paths together.
   // Place isolated files last so hiding them leaves a contiguous graph.
   if (nodes.length > LARGE || edges.length === 0) {
@@ -41,8 +41,8 @@ export function layoutGraph(nodes: Node[], edges: Edge[], down = false): Layout 
   graph.setGraph({
     rankdir: down ? "TB" : "LR",
     ranker: "network-simplex",
-    nodesep: 20,
-    ranksep: 90,
+    nodesep: beside,
+    ranksep: between,
     edgesep: 12,
     marginx: 48,
     marginy: 48,
@@ -54,7 +54,7 @@ export function layoutGraph(nodes: Node[], edges: Edge[], down = false): Layout 
   );
 
   sortedNodes.forEach((node) => {
-    graph.setNode(node.id, { width: NODE_WIDTH, height: NODE_HEIGHT });
+    graph.setNode(node.id, { width, height });
   });
   sortedEdges.forEach((edge) => {
     graph.setEdge(edge.source, edge.target);
@@ -72,11 +72,11 @@ export function layoutGraph(nodes: Node[], edges: Edge[], down = false): Layout 
     const position = graph.node(node.id);
     return {
       ...node,
-      width: NODE_WIDTH,
-      height: NODE_HEIGHT,
+      width,
+      height,
       position: {
-        x: position.x - NODE_WIDTH / 2,
-        y: position.y - NODE_HEIGHT / 2,
+        x: position.x - width / 2,
+        y: position.y - height / 2,
       },
     };
   });

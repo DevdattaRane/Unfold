@@ -2,6 +2,7 @@ import { ArrowUpDown, MessageSquare } from "lucide-react";
 import { useId, useState } from "react";
 import type { GraphPayload } from "../../types";
 import { useWorkspace } from "../../workspace/useWorkspace";
+import { EvidenceLink } from "../graph/EvidenceLink";
 import { findPath, importLinks } from "../graph/paths";
 import { useFileActions } from "../graph/useFileActions";
 import { Button } from "../ui/Button";
@@ -22,7 +23,7 @@ export function Trace({ graph, nodes, fileId }: { graph: GraphPayload; nodes: Ma
         <FilePicker label="From" nodes={nodes} value={from} onChange={(id) => show({ from: id })} />
         <FilePicker label="To" nodes={nodes} value={to} onChange={(id) => show({ from, to: id })} />
         <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" disabled={!from && !to} onClick={swap}><ArrowUpDown size={13} /> Swap</Button>
+          <Button size="sm" disabled={!from && !to} onClick={swap}><ArrowUpDown size={14} /> Swap</Button>
           <Button size="sm" variant="ghost" disabled={!chosenFrom && !to} onClick={() => show({ from: null, to: null, anyDirection: false })}>Clear</Button>
         </div>
         <label className="flex cursor-pointer items-center gap-2">
@@ -40,12 +41,12 @@ export function Trace({ graph, nodes, fileId }: { graph: GraphPayload; nodes: Ma
           <ol className="-mx-2">
             {path.map(({ id, edge }) => (
               <li key={id}>
-                {edge ? <p className="pl-4 text-[11px] text-secondary">↓ {edge.target === id ? "imports" : "is imported by"}{edge.data?.spec ? <> · <code className="break-all font-mono">{edge.data.spec}</code></> : null}</p> : null}
+                {edge ? <p className="flex flex-wrap items-center gap-x-1 pl-4 text-[11px] text-secondary">↓ {edge.target === id ? "imports" : "is imported by"} <EvidenceLink from={{ id: edge.source, path: nodes.get(edge.source)!.data.path }} evidence={edge.data} /></p> : null}
                 <FileLink node={nodes.get(id)!} />
               </li>
             ))}
           </ol>
-          <Button size="sm" className="mt-2" onClick={() => ask({ fileId, path: path.map(({ id }) => id) }, "Explain how these files work together.")}><MessageSquare size={13} /> Ask about this path</Button>
+          <Button size="sm" className="mt-2" onClick={() => ask({ fileId, path: path.map(({ id }) => id) }, "Explain how these files work together.")}><MessageSquare size={14} /> Ask about this path</Button>
         </section>
       ) : (
         <div role="status" className="space-y-2">

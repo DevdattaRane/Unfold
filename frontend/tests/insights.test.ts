@@ -52,7 +52,7 @@ test("files alone are source files that were read and are not empty", () => {
 });
 
 const graph: ExportGraph = {
-  view: "File graph", arrows: "An arrow is an import.", filters: ['path contains "<x>"'], down: false, nodeWidth: 200, nodeHeight: 48,
+  view: "File graph", arrows: "An arrow is an import.", filters: ['path contains "<x>"'], down: false, nodeWidth: 200, nodeHeight: 48, headings: [{ x: 0, text: "Uses & <more>" }],
   nodes: [
     { id: "a", name: 'a"<b>&#.py', path: 'app/a"<b>&#.py', type: "File", lines: 3, x: -50, y: 0, selected: true },
     { id: "b", name: "b\u0001.py", path: "b\u0001.py", type: "API", lines: 1, x: 300, y: 80, selected: false },

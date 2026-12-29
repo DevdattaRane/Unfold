@@ -27,6 +27,12 @@ export function ExplorePage() {
     return () => { active = false; };
   }, [repoId]);
 
+  // The graph shows the way back to the step it was opened from.
+  const missing = !params.get("step") && steps ? (steps.find((item) => !item.completed) ?? steps[0])?.id : undefined;
+  useEffect(() => {
+    if (missing) setParams((current) => { current.set("step", missing); return current; }, { replace: true });
+  }, [missing, setParams]);
+
   if (!steps) return error
     ? <ErrorState message={error} />
     : <div className="grid h-full place-items-center bg-bg p-6"><LoadingSkeleton label="Preparing the steps" /></div>;
@@ -57,7 +63,7 @@ export function ExplorePage() {
 
   function start() {
     const { kind, file, from, to, line } = step.action;
-    if (kind === "folders") void navigate(`/r/${repoId}/graph?view=overview`);
+    if (kind === "folders") actions.inGraph({ mode: "overview", inside: null });
     else if (kind === "trace" && from && to) actions.inGraph({ fileId: from, section: "trace", from, to, anyDirection: false });
     else if (!file) return;
     else if (kind === "source") actions.openSource(file, line ?? undefined);
@@ -118,11 +124,11 @@ export function ExplorePage() {
             ) : null}
             {error ? <p role="alert" className="mt-3 text-danger">{error}</p> : null}
             <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3">
-              <Button disabled={!index} onClick={() => go(index - 1)}><ArrowLeft size={13} /> Back</Button>
+              <Button disabled={!index} onClick={() => go(index - 1)}><ArrowLeft size={14} /> Back</Button>
               <Button aria-pressed={Boolean(step.completed)} onClick={() => void save(() => api.toggleExploration(repoId, step.id), (item) => (item.id === step.id ? { ...item, completed: !item.completed } : item))}>
-                {step.completed ? <Check size={13} className="text-success" /> : <Circle size={13} />} {step.completed ? "Done" : "Mark as done"}
+                {step.completed ? <Check size={14} className="text-success" /> : <Circle size={14} />} {step.completed ? "Done" : "Mark as done"}
               </Button>
-              <Button className="ml-auto" disabled={index === steps.length - 1} onClick={() => go(index + 1)}>Next <ArrowRight size={13} /></Button>
+              <Button className="ml-auto" disabled={index === steps.length - 1} onClick={() => go(index + 1)}>Next <ArrowRight size={14} /></Button>
             </div>
           </section>
         </div>

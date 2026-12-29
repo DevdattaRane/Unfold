@@ -94,8 +94,10 @@ Instead of manually navigating file after file, UNFOLD analyzes the repository a
 
 </div>
 
-- Three views: folders, files, and Python functions and classes. The file graph is available while source previews are being prepared.
-- Select a file to see what it uses and what uses it, or focus on one to three steps around it.
+- Three views: a folder map, a file graph, and Python functions and classes. The first two are available while source previews are being prepared.
+- The folder map shows which folder depends on which, with the number of imports. Large folders are split into their parts. An arrow leads to its imports.
+- Select a file to see what it uses and what uses it. Focus shows one to three steps around it, Impact shows what a change could affect.
+- Every connection leads to its line of source. A connection whose target is a guess is dashed and marked as inferred. [How connections are proven](docs/evidence.md)
 - One toolbar with search, filters, legend, direction (left to right or top to bottom) and full screen.
 - The open file, view and panel are in the address, so refresh, Back and shared links keep them.
 <br/>
@@ -166,7 +168,7 @@ Powered by an optional Google-hosted Gemma integration.
 - Insights: import loops, imports between the parts, files that many others use, source files without connections, long files, imports that were not found. Each one names its files, says why it matters and what to keep in mind. There is no score.
 - Compare two versions of a project: files and imports that were added, removed or changed. For GitHub projects, name a branch, tag or commit to import and compare it. Differences that may come only from the analysis are listed apart.
 - Export the graph as it is shown, with version, filters and date: SVG, PNG, Mermaid or JSON. Save the insights as a Markdown report. Exports are made in the browser.
-- A link to a file, view or comparison opens the same place for everyone who may see the project. There are no public links to projects of an account.
+- A link to a file, view or comparison opens the same place for everyone who may see the project: the account that added it, or the browser of the guest who added it. There are no public links.
 
 ### Settings and accessibility
 
@@ -571,7 +573,7 @@ Register a Google OAuth web client and a GitHub OAuth App. With the default Vite
 
 Put the credentials in `backend/.env` and restart the backend. In production set `APP_ORIGIN` to the public HTTPS frontend origin and update both registered callbacks. If the browser accesses the backend separately, set `OAUTH_API_ORIGIN` to its public origin and register the callbacks there. Use same-site hosting for session cookies. For PostgreSQL deployments, run `python -m app.migrate` from the backend directory before starting the new version.
 
-Signing in with GitHub loads accessible repositories and stars into the dashboard. Select a repository to analyze its default branch and open the architecture graph. The GitHub OAuth App requests the `repo` scope for private repository access. Organization policies can limit which repositories appear. Google users can upload ZIPs and import public repositories. Signed-in analyses belong to the importing account. Guest analyses use the shared guest workspace, which also contains pre-login imports. A guest project can only be deleted from the browser that added it. `IMPORTS_PER_HOUR` and `AI_REQUESTS_PER_HOUR` limit use per account, or per IP address for guests.
+Signing in with GitHub lists accessible repositories and stars on the start page. Select a repository to analyze its default branch and open the architecture graph. The GitHub OAuth App requests the `repo` scope for private repository access. Organization policies can limit which repositories appear. Google users can upload ZIPs and import public repositories. Signed-in analyses belong to the importing account. A guest project belongs to the browser that added it: a random value in an HttpOnly cookie (`unfold_guest`) is the only key, and the server keeps only its SHA-256 hash. Other guests and accounts get the same "not found" answer as for a project that does not exist. Clearing the cookies ends the access, and a guest project does not move to an account after signing in. Projects from before guests were told apart have no owner: they stay visible on a local Unfold without PostgreSQL and are hidden online. `IMPORTS_PER_HOUR` and `AI_REQUESTS_PER_HOUR` limit use per account, or per IP address for guests.
 
 ### 04 — Start the backend
 
@@ -646,7 +648,7 @@ The Python analyzer uses the built-in `ast` module to identify imports, function
 
 The lightweight parser discovers supported ES module imports, re-exports, CommonJS `require` calls, and literal dynamic imports.
 
-**UNFOLD performs static analysis.** It does not execute repository source code or guarantee resolution of dynamic runtime dependencies.
+**UNFOLD performs static analysis.** It does not execute repository source code or guarantee resolution of dynamic runtime dependencies. Every connection keeps the line that proves it, and says when its target is only a guess. See [the evidence contract](docs/evidence.md).
 
 ---
 

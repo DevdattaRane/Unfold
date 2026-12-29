@@ -170,11 +170,6 @@
 
 .react-flow {
   --xy-background-color: var(--graph-bg);
-  --xy-controls-button-background-color: var(--surface);
-  --xy-controls-button-background-color-hover: var(--surface-hover);
-  --xy-controls-button-color: var(--text-secondary);
-  --xy-controls-button-color-hover: var(--text);
-  --xy-controls-button-border-color: var(--border);
   --xy-minimap-background-color: var(--surface);
   --xy-minimap-mask-background-color: color-mix(in srgb, var(--surface-raised) 72%, transparent);
   --xy-attribution-background-color: var(--surface);
@@ -189,22 +184,23 @@ svg .react-flow__edge-path {
   stroke: var(--edge-default);
 }
 
+.react-flow .react-flow__edge {
+  cursor: pointer;
+}
+
+.folder-map .react-flow__edge-text {
+  font-size: 13px;
+}
+
 [data-zoom="far"] .react-flow__edge-path {
   stroke-width: 2;
 }
 
 .react-flow .edge-out .react-flow__edge-path,
-.react-flow .edge-path .react-flow__edge-path,
 .react-flow__edge:hover .react-flow__edge-path,
-svg.edge-out path,
-svg.edge-path path {
+svg.edge-out path {
   stroke: var(--edge-active);
   stroke-width: 2;
-}
-
-.react-flow .edge-path .react-flow__edge-path,
-svg.edge-path path {
-  stroke-width: 4;
 }
 
 .react-flow .edge-in .react-flow__edge-path,
@@ -213,7 +209,6 @@ svg.edge-in path {
   stroke-width: 2;
 }
 
-.react-flow__controls,
 .react-flow__minimap {
   overflow: hidden;
   border: 1px solid var(--border);
@@ -329,6 +324,21 @@ svg.edge-in path {
   background: var(--surface);
 }
 
+.file-node.is-row {
+  width: 220px;
+  height: 32px;
+  padding: 0 8px;
+  border-color: var(--border);
+  font-size: 13px;
+}
+
+.file-node.is-part {
+  width: 172px;
+  height: 44px;
+  padding: 0 8px;
+  font-size: 13px;
+}
+
 .file-node-name {
   font-size: 13px;
 }
@@ -350,7 +360,12 @@ svg.edge-in path {
 .file-node.is-selected {
   border-color: var(--accent);
   background: var(--accent-soft);
-  box-shadow: 0 0 0 2px var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+/* Its source is open as evidence. */
+.is-open .file-node {
+  border-color: var(--accent);
 }
 
 /* Arrows start and end at the edge of a file. The dots themselves have no use. */

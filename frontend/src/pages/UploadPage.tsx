@@ -89,8 +89,10 @@ export function UploadPage({ user }: { user: Account | null }) {
         <h1 className="text-[28px] font-semibold leading-tight tracking-tight sm:text-[32px]">Understand your next codebase.</h1>
         <p className="mt-2 text-[15px] text-secondary">Explore architecture, trace dependencies and discover how a repository works.</p>
         <form onSubmit={submit} className="mt-6">
+          <label htmlFor="github-link" className="mb-1.5 block text-[13px] font-medium">GitHub repository</label>
           <div className="flex flex-col gap-2 sm:flex-row">
             <Input
+              id="github-link"
               icon={<GitBranch size={16} />}
               required
               value={link}
@@ -99,8 +101,7 @@ export function UploadPage({ user }: { user: Account | null }) {
                 setExisting(null);
               }}
               placeholder="https://github.com/owner/repository"
-              aria-label="GitHub repository link"
-              aria-describedby={error ? "import-error" : undefined}
+              aria-describedby={error ? "import-error" : "import-hint"}
               autoCapitalize="off"
               autoComplete="off"
               spellCheck={false}
@@ -108,6 +109,7 @@ export function UploadPage({ user }: { user: Account | null }) {
             />
             <Button type="submit" variant="primary" size="lg" disabled={busy}>{starting && !upload ? "Starting…" : "Analyze repository"}</Button>
           </div>
+          <p id="import-hint" className="mt-1.5 text-[12px] text-secondary">A public repository. The short form owner/repository works too.</p>
           <details className="mt-2 text-[13px]">
             <summary className="w-fit cursor-pointer rounded-control text-secondary hover:text-text">Choose a branch, tag or commit</summary>
             <Input
@@ -142,37 +144,34 @@ export function UploadPage({ user }: { user: Account | null }) {
         void refresh();
       }} /> : null}
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        <section className="flex flex-col items-start rounded-card border border-border bg-surface p-4">
-          <h2 className="flex items-center gap-2 text-[14px] font-semibold"><FlaskConical size={15} className="text-accent" /> Try the sample</h2>
-          <p className="mb-3 mt-1 flex-1 text-[13px] text-secondary">HelixBoard, a small task app with a Python backend and a React frontend. It shows the graph, impact, tracing and source. No sign in needed.</p>
-          <Button onClick={openSample} disabled={busy}>Explore sample</Button>
-        </section>
-        <section
-          onDragOver={(event) => {
-            event.preventDefault();
-            setDrag(true);
-          }}
-          onDragLeave={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDrag(false);
-          }}
-          onDrop={(event) => {
-            event.preventDefault();
-            setDrag(false);
-            chooseFile(event.dataTransfer.files[0]);
-          }}
-          className={`flex flex-col items-start rounded-card border border-dashed p-4 ${drag ? "border-accent bg-accent-soft" : "border-input bg-surface"}`}
-        >
-          <h2 className="flex items-center gap-2 text-[14px] font-semibold"><FileArchive size={15} className="text-accent" /> Upload a ZIP</h2>
-          <p className="mb-3 mt-1 flex-1 text-[13px] text-secondary">
-            {drag ? "Drop the ZIP file to upload it." : `Drop one ZIP file here, or choose it.${limits ? ` Up to ${limits.mb} MB and ${limits.files.toLocaleString("en")} files.` : ""}`}
-          </p>
-          {upload ? (
-            <div role="status" className="w-full text-[12px] text-secondary">
-              <p className="truncate">{upload.percent < 100 ? `Uploading ${upload.name}: ${upload.percent}%` : `Checking ${upload.name}…`}</p>
-              <progress value={upload.percent} max={100} aria-label="Upload" className="mt-1.5 block h-1 w-full appearance-none overflow-hidden rounded-pill bg-surface-active [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-surface-active [&::-webkit-progress-value]:bg-accent" />
-            </div>
-          ) : <Button disabled={busy} onClick={() => fileInput.current?.click()}>Choose ZIP</Button>}
+      <section
+        aria-label="Other ways to start"
+        onDragOver={(event) => {
+          event.preventDefault();
+          setDrag(true);
+        }}
+        onDragLeave={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDrag(false);
+        }}
+        onDrop={(event) => {
+          event.preventDefault();
+          setDrag(false);
+          chooseFile(event.dataTransfer.files[0]);
+        }}
+        className={`divide-y divide-border rounded-card border text-[13px] ${drag ? "border-dashed border-accent bg-accent-soft" : "border-border"}`}
+      >
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
+          <FileArchive size={16} className="shrink-0 text-muted" />
+          <div className="min-w-0 flex-1 basis-60">
+            <h2 className="font-medium">Upload a ZIP</h2>
+            {upload ? (
+              <div role="status" className="text-[12px] text-secondary">
+                <p className="truncate">{upload.percent < 100 ? `Uploading ${upload.name}: ${upload.percent}%` : `Checking ${upload.name}…`}</p>
+                <progress value={upload.percent} max={100} aria-label="Upload" className="mt-1.5 block h-1 w-full appearance-none overflow-hidden rounded-pill bg-surface-active [&::-moz-progress-bar]:bg-accent [&::-webkit-progress-bar]:bg-surface-active [&::-webkit-progress-value]:bg-accent" />
+              </div>
+            ) : <p className="text-secondary">{drag ? "Drop the ZIP file to upload it." : `Drop one here, or choose it.${limits ? ` Up to ${limits.mb} MB and ${limits.files.toLocaleString("en")} files.` : ""}`}</p>}
+          </div>
+          {upload ? null : <Button disabled={busy} onClick={() => fileInput.current?.click()}>Choose ZIP</Button>}
           <input
             ref={fileInput}
             type="file"
@@ -184,8 +183,16 @@ export function UploadPage({ user }: { user: Account | null }) {
               event.target.value = "";
             }}
           />
-        </section>
-      </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
+          <FlaskConical size={16} className="shrink-0 text-muted" />
+          <div className="min-w-0 flex-1 basis-60">
+            <h2 className="font-medium">Try the sample</h2>
+            <p className="text-secondary">HelixBoard, a small task app with a Python backend and a React frontend. No sign in needed.</p>
+          </div>
+          <Button onClick={openSample} disabled={busy}>Explore sample</Button>
+        </div>
+      </section>
       <p className="-mt-4 text-[12px] leading-5 text-secondary">
         Imports are analyzed in Python, JavaScript and TypeScript, functions and classes in Python. Other text files are listed and can be read. Unfold reads the code and never runs it.
       </p>
@@ -205,7 +212,7 @@ export function UploadPage({ user }: { user: Account | null }) {
         ) : listError ? null : <p className="text-[13px] text-secondary">{repos ? "Nothing here yet. Your projects appear here after the first import." : "Loading…"}</p>}
         {user ? null : (
           <p className="mt-3 text-[12px] text-secondary">
-            You are a guest. Everyone who uses this Unfold without signing in sees the same projects. <Link to="/login" className="text-accent hover:underline">Sign in</Link> for your own list and your private GitHub repositories.
+            You are a guest. Only this browser can open the projects you add. <Link to="/login" className="text-accent hover:underline">Sign in</Link> to open them anywhere and to use your private GitHub repositories.
           </p>
         )}
       </section>

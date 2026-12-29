@@ -62,18 +62,9 @@ export function findPath(links: Links, from: string, to: string, anyDirection = 
   }
 }
 
-/** What a file uses and what uses it, up to the given steps. Not the other users of the files it uses. */
-export function neighborhood(links: Links, id: string, maxSteps: number, limit: number): { ids: Set<string>; total: number } {
-  const found = [...reach(links, id, "out", maxSteps), ...reach(links, id, "in", maxSteps)]
-    .sort((a, b) => a[1].steps - b[1].steps)
-    .map(([found]) => found);
-  const ids = [...new Set(found)];
-  return { ids: new Set(ids.slice(0, limit)), total: ids.length };
-}
-
 const importLinksOf = new WeakMap<Edge[], Links>();
 
-/** Imports only. "extends" in the file graph is matched by class name alone, so it can point to the wrong file. */
+/** Imports only. Every certain "extends" has an import too, and the others are matched by class name alone. */
 export function importLinks(edges: Edge[]): Links {
   let links = importLinksOf.get(edges);
   if (!links) {

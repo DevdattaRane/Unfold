@@ -38,6 +38,16 @@ export interface FileNodeData {
   [key: string]: unknown;
 }
 
+/** What proves a connection. See docs/evidence.md. */
+export interface Evidence {
+  relationship: string;
+  spec?: string;
+  /** The line in the source file. Older projects have none until they are analyzed again. */
+  line?: number;
+  /** Set when the target is only a guess, with the reason. */
+  inferred?: string;
+}
+
 export interface GraphPayload {
   packages?: Record<string, string>;
   nodes: Array<{
@@ -52,7 +62,7 @@ export interface GraphPayload {
     target: string;
     type?: string;
     label?: string;
-    data?: { relationship: string; spec?: string };
+    data?: Evidence;
   }>;
   stats: {
     nodeCount: number;
@@ -62,19 +72,6 @@ export interface GraphPayload {
     externalDependencies: number;
     visibleEdges: number;
   };
-}
-
-export interface MapStep {
-  node: GraphPayload["nodes"][number];
-  via: string;
-  symbol?: boolean;
-}
-
-/** Where the user is in the package map or folder overview. */
-export interface MapPlace {
-  projectKey: string;
-  group: string;
-  steps: MapStep[];
 }
 
 export interface FileRecord {
@@ -92,6 +89,8 @@ export interface FileRecord {
   internal_dependencies: string[];
   external_dependencies: string[];
   unresolved_dependencies: string[];
+  /** The lines of the imports that have no file in this project, by name. */
+  import_lines?: Record<string, number>;
   dependents: string[];
   in_degree: number;
   out_degree: number;
@@ -140,8 +139,8 @@ export interface ExplorationStep {
   title: string;
   goal: string;
   explanation: string;
-  files: Array<FileLink & { note: string; line: number | null }>;
-  relations: Array<{ from: FileLink; to: FileLink; note: string }>;
+  files: Array<FileLink & { note: string; line: number | null; connected?: boolean }>;
+  relations: Array<{ from: FileLink; to: FileLink; note: string; evidence?: Partial<Evidence> }>;
   action: { kind?: "source" | "focus" | "folders" | "trace" | "impact"; label?: string; file?: string; line?: number; from?: string; to?: string };
   completed?: boolean;
 }
@@ -152,6 +151,7 @@ export interface ImportChange {
   from: FileLink;
   to: FileLink;
   reason: ImportReason;
+  evidence?: Evidence;
 }
 
 /** What changed from an older version, base, to the open one. */

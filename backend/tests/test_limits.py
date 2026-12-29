@@ -32,16 +32,6 @@ class LimitTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.text)
         return response.json()["id"]
 
-    def test_guests_can_only_delete_their_own_projects(self) -> None:
-        repo_id = self.add_sample(self.client)
-        self.add_sample(self.other)
-        path = f"/api/repositories/{repo_id}"
-
-        self.assertEqual(self.other.get(path).status_code, 200)
-        self.assertEqual(self.other.delete(path).status_code, 403)
-        self.assertEqual(TestClient(app).delete(path).status_code, 403)
-        self.assertEqual(self.client.delete(path).status_code, 200)
-
     def test_imports_and_ai_requests_have_separate_hourly_limits(self) -> None:
         with patch.object(settings, "imports_per_hour", 2), patch.object(settings, "ai_requests_per_hour", 1):
             repo_id = self.add_sample(self.client)

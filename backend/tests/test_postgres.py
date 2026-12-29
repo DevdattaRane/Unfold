@@ -11,6 +11,7 @@ from app.migrate import migrate
 from app.store import store
 from tests.test_analysis_jobs import AnalysisJobTests
 from tests.test_comparison import ComparisonTests
+from tests.test_guests import GuestIsolationTests
 from tests.test_limits import LimitTests
 
 URL = os.getenv("TEST_DATABASE_URL", "")
@@ -46,7 +47,13 @@ class PostgresComparisonTests(ComparisonTests):
     prepare_database = PostgresAnalysisJobTests.prepare_database
 
 
-del AnalysisJobTests, ComparisonTests, LimitTests
+@unittest.skipUnless(URL, "TEST_DATABASE_URL is not set")
+class PostgresGuestIsolationTests(GuestIsolationTests):
+    database_url = URL
+    prepare_database = PostgresAnalysisJobTests.prepare_database
+
+
+del AnalysisJobTests, ComparisonTests, GuestIsolationTests, LimitTests
 
 
 @unittest.skipUnless(URL, "TEST_DATABASE_URL is not set")
@@ -63,7 +70,7 @@ class PostgresStoreTests(unittest.TestCase):
             connection.execute(query)
 
     def create(self, repo_id: str, **values) -> None:
-        store.create({"id": repo_id, "name": repo_id, "created_at": "2026-01-01", "status": "uploaded", **values})
+        store.create({"id": repo_id, "name": repo_id, "created_at": "2026-01-01", "status": "uploaded", "guest_id": "tester", **values})
 
     def test_interrupted_jobs_are_shown_as_failed(self) -> None:
         for repo_id in ("running", "stuck", "done"):
@@ -74,7 +81,7 @@ class PostgresStoreTests(unittest.TestCase):
         )
 
         self.assertEqual(
-            {repo["id"]: repo["status"] for repo in store.list()},
+            {repo["id"]: repo["status"] for repo in store.list(guest="tester")},
             {"running": "analyzing", "stuck": "failed", "done": "ready"},
         )
         self.assertIn("interrupted", store.public("stuck")["error"])

@@ -1,11 +1,15 @@
 import { useRef } from "react";
 
-/** The line between a side panel and the main area. Drag it, or focus it and use the arrow keys. */
-export function ResizeHandle({ label, side, width, min, max, onResize }: {
+/** The line between a side panel and the main area. Drag it, or focus it and use the arrow keys, Home and End. A double click gives it its first width. */
+export function ResizeHandle({ label, controls, side, width, usual, min, max, onResize }: {
   label: string;
+  /** The id of the panel. */
+  controls: string;
   /** The edge of the panel the handle sits on. */
   side: "left" | "right";
   width: number;
+  /** The width of a new browser. */
+  usual: number;
   min: number;
   max: number;
   onResize: (width: number) => void;
@@ -24,6 +28,9 @@ export function ResizeHandle({ label, side, width, min, max, onResize }: {
       aria-valuemin={min}
       aria-valuemax={max}
       aria-valuenow={width}
+      aria-valuetext={`${width} pixels wide`}
+      aria-controls={controls}
+      title="Drag to resize. Double click for the usual width."
       tabIndex={0}
       onPointerDown={(event) => {
         event.preventDefault();
@@ -35,10 +42,12 @@ export function ResizeHandle({ label, side, width, min, max, onResize }: {
       }}
       onPointerUp={stop}
       onPointerCancel={stop}
+      onDoubleClick={() => resize(usual)}
       onKeyDown={(event) => {
-        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        const next = { ArrowRight: width + 24 * grows, ArrowLeft: width - 24 * grows, Home: min, End: max, Enter: usual }[event.key];
+        if (next === undefined) return;
         event.preventDefault();
-        resize(width + (event.key === "ArrowRight" ? 24 : -24) * grows);
+        resize(next);
       }}
       className={`group absolute inset-y-0 z-10 w-2 cursor-col-resize touch-none ${side === "left" ? "-left-1" : "-right-1"}`}
     >

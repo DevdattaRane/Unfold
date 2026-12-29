@@ -11,7 +11,7 @@ import { signOut } from "../services/signOut";
 import { FONT_SIZES, usePanelStore } from "../workspace/usePanelStore";
 
 const THEMES = [{ value: "system", label: "Like the system" }, { value: "light", label: "Light" }, { value: "dark", label: "Dark" }] as const;
-const VIEWS = [{ value: "auto", label: "By size" }, { value: "overview", label: "Folders" }, { value: "files", label: "Files" }, { value: "symbols", label: "Functions" }] as const;
+const VIEWS = [{ value: "auto", label: "By size" }, { value: "overview", label: "Folder map" }, { value: "files", label: "Files" }, { value: "symbols", label: "Functions" }] as const;
 const DIRECTIONS = [{ value: "right", label: "Left to right" }, { value: "down", label: "Top to bottom" }] as const;
 
 export function SettingsPage() {
@@ -58,7 +58,7 @@ export function SettingsPage() {
         <p className="py-3 text-secondary">Nothing goes to the AI service until you ask a question or press a button for a summary. Then it gets your text and parts of matching files. Values that look like secrets are hidden first. In Ask Unfold you can read the exact text before you send it.</p>
       </Section>
       <Section title="Data">
-        <Row name="Projects" note={user ? "Only your account can open them. They stay until you delete them." : "All guests of this Unfold share these projects. They stay until someone deletes them."}>
+        <Row name="Projects" note={user ? "Only your account can open them. They stay until you delete them." : "Only this browser can open them. If you clear its cookies, you lose access."}>
           <Link to="/repositories" className={buttonClass()}>{repos ? `Manage ${repos.length}` : "Manage"}</Link>
         </Row>
         <Row name="This browser" note="Resets these settings except the theme, and forgets panel sizes, open tabs, recent files and conversations. Projects are not touched.">

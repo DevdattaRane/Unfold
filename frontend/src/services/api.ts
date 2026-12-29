@@ -21,6 +21,15 @@ function fetchApi(url: string, init?: RequestInit) {
   return fetch(url, { credentials: "include", ...init });
 }
 
+/** The server answered, but not with what was asked for. */
+export class RequestError extends Error {
+  readonly status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
 const json = async <T>(response: Response | Promise<Response>): Promise<T> => {
   let resolved: Response;
   try {
@@ -52,7 +61,7 @@ const json = async <T>(response: Response | Promise<Response>): Promise<T> => {
         : detail !== undefined
           ? JSON.stringify(detail)
           : fallback;
-    throw new Error(message || fallback);
+    throw new RequestError(message || fallback, resolved.status);
   }
   return resolved.json() as Promise<T>;
 };
@@ -139,7 +148,6 @@ export const api = {
   analysis: (id: string) => json<AnalysisOverview>(fetchApi(apiUrl(`/api/repositories/${id}/analysis`))),
   /** What changed from the project base to this one. */
   compare: (id: string, base: string) => json<Comparison>(fetchApi(apiUrl(`/api/repositories/${id}/compare?base=${encodeURIComponent(base)}`))),
-  packages: (id: string) => json<Record<string, number>>(fetchApi(apiUrl(`/api/repositories/${id}/packages`))),
   graph: (id: string, mode: "files" | "overview" | "symbols" = "files") =>
     json<GraphPayload>(fetchApi(apiUrl(`/api/repositories/${id}/graph?mode=${mode}`))),
   files: (id: string) =>

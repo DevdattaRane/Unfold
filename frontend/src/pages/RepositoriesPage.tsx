@@ -85,7 +85,7 @@ export function RepositoriesPage() {
           : <EmptyState title="No repositories yet" action={<Link to="/" className={buttonClass("primary")}>Add a repository</Link>}>Import from GitHub, upload a ZIP, or explore the sample.</EmptyState>
       ) : null}
       <p className="mt-3 text-[12px] text-secondary">
-        {user === null ? "Everyone who uses this Unfold without signing in sees these projects. " : ""}Deleting here only removes the analysis from Unfold, never a repository on GitHub.
+        {user === null ? "Only this browser can open these projects. " : ""}Deleting here only removes the analysis from Unfold, never a repository on GitHub.
       </p>
     </main>
   );

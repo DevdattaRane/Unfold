@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { findPath, importLinks, linksOf, neighborhood, reach, type Edge } from "../src/components/graph/paths.ts";
+import { findPath, importLinks, linksOf, reach, type Edge } from "../src/components/graph/paths.ts";
 import { routePath } from "../src/components/graph/route.ts";
 
 const edge = (pair: string, relationship = "imports"): Edge => {
@@ -33,15 +33,6 @@ test("impact follows importers up to the chosen steps", () => {
   assert.equal(steps(2), "a0 b1 c2");
   assert.equal(steps(1), "a0 b1");
   assert.equal(reach(links, "a", "in").get("c")!.edge!.target, "b");
-});
-
-test("a neighborhood has no other users of a shared file, and keeps the nearest", () => {
-  const links = graph("a>shared", "other>shared", "user>a", "user2>user", "shared>deep");
-  assert.deepEqual([...neighborhood(links, "a", 1, 50).ids].sort(), ["a", "shared", "user"]);
-  assert.deepEqual([...neighborhood(links, "a", 2, 50).ids].sort(), ["a", "deep", "shared", "user", "user2"]);
-  const limited = neighborhood(links, "a", 2, 3);
-  assert.deepEqual([...limited.ids].sort(), ["a", "shared", "user"]);
-  assert.equal(limited.total, 5);
 });
 
 test("class names do not count as imports", () => {

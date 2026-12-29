@@ -139,17 +139,20 @@ function SourceHeader({ repoId, projectKey, file, editor }: { repoId: string; pr
     <div className="@container flex h-9 shrink-0 items-center gap-0.5 border-b border-border px-1.5">
       <IconButton label="Back" onClick={() => navigate(-1)}><ArrowLeft size={14} /></IconButton>
       <IconButton label="Forward" onClick={() => navigate(1)}><ArrowRight size={14} /></IconButton>
-      <nav aria-label="Path" title={file?.path} className="mx-1 flex min-w-0 flex-1 items-center font-mono text-[11px] text-secondary">
+      <nav aria-label="Path" title={file?.path} className="mx-1 flex min-w-0 flex-1 flex-row-reverse overflow-hidden font-mono text-[11px] text-secondary">
+        {/* Too long: the start is cut off, because the file name matters most. Reversed, so the keyboard can still bring it into sight. */}
+        <span className="mr-auto flex shrink-0 items-center">
         {file ? parts.map((part, index) => {
           const last = index === parts.length - 1;
           const folder = `${parts.slice(0, index + 1).join("/")}/`;
-          return last ? <span key={folder} className="min-w-0 shrink-0 truncate text-text" style={{ maxWidth: "100%" }}>{part}</span> : (
-            <span key={folder} className="flex min-w-0 items-center">
-              <button type="button" title={`Find files in ${folder}`} onClick={() => setPalette(folder)} className="h-6 min-w-6 cursor-pointer truncate rounded-code hover:text-accent">{part}</button>
+          return last ? <span key={folder} className="whitespace-nowrap text-text">{part}</span> : (
+            <span key={folder} className="flex shrink-0 items-center">
+              <button type="button" title={`Find files in ${folder}`} onClick={() => setPalette(folder)} className="h-6 min-w-6 cursor-pointer rounded-code hover:text-accent">{part}</button>
               <span className="px-0.5 text-muted">/</span>
             </span>
           );
         }) : "Loading…"}
+        </span>
       </nav>
       {file ? (
         <>
@@ -185,7 +188,7 @@ function SourceHeader({ repoId, projectKey, file, editor }: { repoId: string; pr
               <CopyButton label="Copy source" text={file.content ?? ""} className={item}>Copy source</CopyButton>
               <hr className="my-1 border-border" />
               <Button variant="ghost" size="sm" className={item} data-close onClick={() => actions.inGraph({ fileId: file.id, full: false })}>Show in graph</Button>
-              <Button variant="ghost" size="sm" className={item} data-close onClick={() => show({ panel: "details", section: "relations" })}>Show connections</Button>
+              <Button variant="ghost" size="sm" className={item} data-close onClick={() => show({ fileId: file.id, panel: "details", section: "relations" })}>Show connections</Button>
               <Button variant="ghost" size="sm" className={item} data-close onClick={() => actions.showImpact(file.id)}>Show impact</Button>
               {github ? <a href={github} target="_blank" rel="noreferrer" data-close className={`${buttonClass("ghost", "sm")} ${item}`}>Open on GitHub</a> : null}
               <hr className="my-1 border-border" />

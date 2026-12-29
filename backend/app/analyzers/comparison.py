@@ -16,8 +16,8 @@ def compare_analyses(base: Analysis, head: Analysis) -> dict[str, Any]:
     states = {path: _state(path, old, new, base_hashes, head_hashes) for path in old.keys() | new.keys()}
 
     before, after = _imports(base), _imports(head)
-    added = [(edge, _why(edge, states, old, "added")) for edge in sorted(after - before)]
-    removed = [(edge, _why(edge, states, new, "removed")) for edge in sorted(before - after)]
+    added = [(edge, _why(edge, states, old, "added")) for edge in sorted(after.keys() - before.keys())]
+    removed = [(edge, _why(edge, states, new, "removed")) for edge in sorted(before.keys() - after.keys())]
 
     folders: dict[str, dict[str, int]] = defaultdict(lambda: dict.fromkeys(("added", "removed", "changed", "imports_added", "imports_removed"), 0))
     for path, state in states.items():
@@ -40,9 +40,9 @@ def compare_analyses(base: Analysis, head: Analysis) -> dict[str, Any]:
             "unknown": len(paths("unknown")),
         },
         "imports": {
-            "added": [{"from": _link(source, new), "to": _link(target, new), "reason": reason} for (source, target), reason in added],
-            "removed": [{"from": _link(source, old), "to": _link(target, old), "reason": reason} for (source, target), reason in removed],
-            "unchanged": len(before & after),
+            "added": [{"from": _link(source, new), "to": _link(target, new), "reason": reason, "evidence": after[source, target]} for (source, target), reason in added],
+            "removed": [{"from": _link(source, old), "to": _link(target, old), "reason": reason, "evidence": before[source, target]} for (source, target), reason in removed],
+            "unchanged": len(before.keys() & after.keys()),
         },
         "folders": [{"name": name, **counts} for name, counts in sorted(folders.items())],
     }
@@ -64,11 +64,12 @@ def _state(path: str, old: dict, new: dict, base_hashes: dict[str, str], head_ha
     return "changed" if old[path]["size_bytes"] != new[path]["size_bytes"] else "unknown"
 
 
-def _imports(analysis: Analysis) -> set[tuple[str, str]]:
+def _imports(analysis: Analysis) -> dict[tuple[str, str], dict[str, Any]]:
+    """Every import with what proves it."""
     # "extends" is matched by class name alone, so it can point to the wrong file.
     path_of = {file["id"]: file["path"] for file in analysis["files"]}
     return {
-        (path_of[edge["source"]], path_of[edge["target"]])
+        (path_of[edge["source"]], path_of[edge["target"]]): edge["data"]
         for edge in analysis["graph"]["edges"]
         if (edge.get("data") or {}).get("relationship") == "imports"
     }

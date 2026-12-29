@@ -17,7 +17,7 @@ def build_symbol_graph(files, parsed, path_index):
         path = file["path"]
         _, refs, imports = parsed[file["id"]].get("symbol_info", ([], [], {}))
         aliases = sorted(imports, key=len, reverse=True)
-        for caller, relation, name, exact in refs:
+        for caller, relation, name, exact, line in refs:
             target = (path, name)
             if not exact:
                 parts = caller.split(".")[:-1]
@@ -43,8 +43,8 @@ def build_symbol_graph(files, parsed, path_index):
                 source_id = nodes[(path, caller)]["id"]
                 target_id = nodes[target]["id"]
                 edge_id = f"{source_id}>{relation}>{target_id}"
-                edges[edge_id] = {"id": edge_id, "source": source_id, "target": target_id,
-                                  "label": relation, "data": {"relationship": relation}}
+                edges.setdefault(edge_id, {"id": edge_id, "source": source_id, "target": target_id,
+                                           "label": relation, "data": {"relationship": relation, "line": line}})
     count, links = len(nodes), len(edges)
     return {"nodes": list(nodes.values()), "edges": list(edges.values()),
             "stats": {"nodeCount": count, "edgeCount": links, "visibleEdges": links,
