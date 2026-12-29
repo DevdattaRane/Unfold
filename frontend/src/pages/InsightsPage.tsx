@@ -153,7 +153,7 @@ function LoopRow({ loop, files, edges }: { loop: Loop; files: Map<string, FileRe
         </span>
         {loop.size > loop.files.length ? <span className="text-[12px] text-secondary">One loop of a group of {loop.size} files that all reach each other.</span> : null}
       </div>
-      <Button size="sm" variant="accent" title="Shows the way from the first file to the last. The last one imports the first again." onClick={() => inGraph({ fileId: first, section: "trace", from: first, to: last, anyDirection: false })}><Route size={13} /> Show in graph</Button>
+      <Button size="sm" variant="accent" title="Shows the way from the first file to the last. The last one imports the first again." onClick={() => inGraph({ fileId: first, section: "trace", from: first, to: last, anyDirection: false })}><Route size={14} /> Show in graph</Button>
     </li>
   );
 }

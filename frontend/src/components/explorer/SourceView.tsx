@@ -139,9 +139,9 @@ function SourceHeader({ repoId, projectKey, file, editor }: { repoId: string; pr
     <div className="@container flex h-9 shrink-0 items-center gap-0.5 border-b border-border px-1.5">
       <IconButton label="Back" onClick={() => navigate(-1)}><ArrowLeft size={14} /></IconButton>
       <IconButton label="Forward" onClick={() => navigate(1)}><ArrowRight size={14} /></IconButton>
-      <nav aria-label="Path" title={file?.path} className="mx-1 flex min-w-0 flex-1 justify-end overflow-hidden font-mono text-[11px] text-secondary">
-        {/* Too long: the start is cut off, because the file name matters most. */}
-        <span className="mr-auto flex items-center">
+      <nav aria-label="Path" title={file?.path} className="mx-1 flex min-w-0 flex-1 flex-row-reverse overflow-hidden font-mono text-[11px] text-secondary">
+        {/* Too long: the start is cut off, because the file name matters most. Reversed, so the keyboard can still bring it into sight. */}
+        <span className="mr-auto flex shrink-0 items-center">
         {file ? parts.map((part, index) => {
           const last = index === parts.length - 1;
           const folder = `${parts.slice(0, index + 1).join("/")}/`;

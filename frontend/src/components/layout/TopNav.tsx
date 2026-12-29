@@ -46,7 +46,7 @@ export function TopNav({ repoId, repo }: { repoId: string; repo: Repository | nu
         onClick={() => setPalette("")}
         className="hidden h-8 min-w-0 flex-1 cursor-pointer items-center gap-2 rounded-control border border-input px-2.5 text-[13px] text-secondary hover:bg-surface-hover md:flex md:max-w-80"
       >
-        <Search size={13} className="shrink-0" />
+        <Search size={14} className="shrink-0" />
         <span className="min-w-0 flex-1 truncate text-left">Search</span>
         <kbd className="shrink-0 text-[11px]">{/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K"}</kbd>
       </button>

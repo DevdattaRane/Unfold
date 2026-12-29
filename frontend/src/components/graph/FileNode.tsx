@@ -26,7 +26,7 @@ export const FileNode = memo(function FileNode({ data, selected, sourcePosition,
   return (
     <div className={`file-node ${selected ? "is-selected" : ""}`} title={`${node.path} · ${node.category}`}>
       <Handle type="target" position={targetPosition ?? Position.Left} />
-      <CategoryIcon category={node.category} size={15} />
+      <CategoryIcon category={node.category} size={14} />
       <div className="min-w-0 flex-1">
         <div className="file-node-name truncate font-medium text-text">{node.name}</div>
         <div className="file-node-more truncate text-[11px] text-secondary">

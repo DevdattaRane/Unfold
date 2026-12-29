@@ -62,7 +62,7 @@ export function Impact({ graph, nodes, fileId }: { graph: GraphPayload; nodes: M
           )}
         />
       ))}
-      {reached.length ? <Button size="sm" onClick={() => ask({ fileId }, `What could a change in ${nodes.get(fileId)?.data.name} affect?`)}><MessageSquare size={13} /> Ask about the impact</Button> : null}
+      {reached.length ? <Button size="sm" onClick={() => ask({ fileId }, `What could a change in ${nodes.get(fileId)?.data.name} affect?`)}><MessageSquare size={14} /> Ask about the impact</Button> : null}
       <p className="text-[12px] text-secondary">Based on static imports. Not every change breaks these files, and connections made while the program runs are not seen.</p>
     </>
   );

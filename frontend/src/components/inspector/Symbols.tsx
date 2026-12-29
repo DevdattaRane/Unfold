@@ -28,7 +28,7 @@ export function Symbols({ repoId, projectKey, file }: { repoId: string; projectK
                 <span className="min-w-0 flex-1 break-all font-mono text-[12px] text-text">{node.data.name}</span>
                 <span className="shrink-0 text-[11px] text-secondary">{node.data.category} · <span className="font-mono text-accent">line {String(node.data.line)}</span></span>
               </button>
-              <IconButton label={`Ask about ${node.data.name}`} onClick={() => ask({ fileId: file.id, lines: linesOf(node, symbols) }, `Explain ${node.data.name}.`)}><MessageSquare size={13} /></IconButton>
+              <IconButton label={`Ask about ${node.data.name}`} onClick={() => ask({ fileId: file.id, lines: linesOf(node, symbols) }, `Explain ${node.data.name}.`)}><MessageSquare size={14} /></IconButton>
             </li>
           )}
         />

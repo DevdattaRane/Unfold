@@ -84,9 +84,9 @@ function OpenFile({ repoId, projectKey, fileId, graph, nodes }: { repoId: string
         <p className="break-all font-mono text-[11px] text-secondary">{data.path}</p>
         <p className="mt-1 text-[12px] text-secondary">{data.category} · {data.linesOfCode} lines · {data.dependencyCount} imports · used by {data.dependents ?? 0}</p>
         <div data-guide-target="details-actions" className="mt-2 flex flex-wrap gap-1.5">
-          <Button size="sm" onClick={() => actions.openSource(fileId)}><FileCode2 size={13} /> Open source</Button>
-          <Button size="sm" className={besideGraph ? "md:hidden" : ""} onClick={() => actions.focus(fileId)}><Focus size={13} /> Focus in graph</Button>
-          <Button size="sm" onClick={() => actions.traceFrom(fileId)}><Route size={13} /> Trace from here</Button>
+          <Button size="sm" onClick={() => actions.openSource(fileId)}><FileCode2 size={14} /> Open source</Button>
+          <Button size="sm" className={besideGraph ? "md:hidden" : ""} onClick={() => actions.focus(fileId)}><Focus size={14} /> Focus in graph</Button>
+          <Button size="sm" onClick={() => actions.traceFrom(fileId)}><Route size={14} /> Trace from here</Button>
         </div>
       </header>
       <div role="group" aria-label="About this file" data-guide-target="details-views" className="flex flex-wrap gap-x-0.5 border-b border-border">

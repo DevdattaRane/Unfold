@@ -391,7 +391,7 @@ export function GuideButton() {
               <span>{guide.label}</span>
               {statuses[guide.id] ? (
                 <span className="flex items-center gap-1 text-[11px] text-secondary">
-                  <Check size={11} /> {statuses[guide.id]}
+                  <Check size={12} /> {statuses[guide.id]}
                 </span>
               ) : null}
             </button>

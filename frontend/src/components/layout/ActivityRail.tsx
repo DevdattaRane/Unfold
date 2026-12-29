@@ -33,17 +33,17 @@ export function ActivityRail({ repoId, explorerOpen, onToggleExplorer }: {
     >
       {VIEWS.map(([path, label, Icon]) => (
         <NavLink key={path} to={{ pathname: `/r/${repoId}/${path}`, search }} className={({ isActive }) => `${item} ${isActive || (path === "insights" && comparing) ? active : idle}`}>
-          <Icon size={17} />
+          <Icon size={16} />
           {label}
         </NavLink>
       ))}
       <span className="my-1 w-px bg-border md:mx-2 md:my-0 md:h-px md:w-auto" />
       <button type="button" aria-expanded={explorerOpen} aria-controls={explorerOpen ? "file-explorer" : undefined} title={explorerOpen ? "Hide the file list" : "Show the file list"} onClick={onToggleExplorer} className={`${item} ${idle}`}>
-        <FilesIcon size={17} />
+        <FilesIcon size={16} />
         Files
       </button>
       <button type="button" onClick={() => setPalette("")} className={`${item} ${idle} md:hidden`}>
-        <Search size={17} />
+        <Search size={16} />
         Search
       </button>
     </nav>

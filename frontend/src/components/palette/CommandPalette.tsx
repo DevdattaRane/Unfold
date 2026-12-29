@@ -196,7 +196,7 @@ function Palette({ initial, repo, onToggleFiles }: { initial: string; repo: Repo
     >
       <div className="flex max-h-[min(480px,76vh)] flex-col">
         <label className="flex shrink-0 items-center gap-2 border-b border-border px-3 focus-within:border-accent">
-          <Search size={15} className="text-muted" aria-hidden="true" />
+          <Search size={14} className="text-muted" aria-hidden="true" />
           <input
             // eslint-disable-next-line jsx-a11y/no-autofocus -- the window only exists to type in it
             autoFocus

@@ -49,7 +49,7 @@ export function GitHubLibrary({ select, busy }: { select: (url: string) => void;
   return <section className="mb-6 rounded-card border border-border bg-surface p-5">
     <h2 className="mb-3 text-[15px] font-semibold">GitHub repositories</h2>
     <SegmentedControl label="Repository list" options={KINDS} value={kind} onChange={setKind} />
-    <div className="my-3"><Input icon={<Search size={15} />} type="search" aria-label="Filter repositories" placeholder="Filter by owner or repository" value={query} onChange={e => setQuery(e.target.value)} /></div>
+    <div className="my-3"><Input icon={<Search size={14} />} type="search" aria-label="Filter repositories" placeholder="Filter by owner or repository" value={query} onChange={e => setQuery(e.target.value)} /></div>
     <ul className="max-h-80 overflow-auto divide-y divide-border">{filtered.map(repo => <li key={repo.id}>
       <button type="button" disabled={busy} onClick={() => select(repo.html_url)} className="flex w-full items-center gap-2 py-3 text-left hover:text-accent disabled:opacity-50">
         <span className="min-w-0 flex-1 break-all text-sm font-medium">{repo.full_name}</span>

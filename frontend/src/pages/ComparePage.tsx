@@ -270,7 +270,7 @@ function Files({ title, kind, files, note, onOpen, onOpenOld }: { title: string;
       <ShowMore items={files} first={8}>
         {({ id, path }) => (
           <li key={path} className="flex items-center gap-2 py-1">
-            <Icon size={13} className={`shrink-0 ${color}`} aria-label={kind} />
+            <Icon size={14} className={`shrink-0 ${color}`} aria-label={kind} />
             <button type="button" title={`Open ${path}`} onClick={() => onOpen(id)} className="min-h-6 min-w-0 flex-1 cursor-pointer text-left hover:underline"><PathText path={path} /></button>
             {onOpenOld ? <Button size="sm" variant="ghost" aria-label={`Older version of ${path}`} onClick={() => onOpenOld(id)}>Older version</Button> : null}
           </li>

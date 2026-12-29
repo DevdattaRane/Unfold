@@ -141,7 +141,7 @@ export function ChatPanel({ repoId, projectKey }: { repoId: string; projectKey: 
             className="max-h-40 min-h-13 min-w-0 flex-1 resize-none rounded-control border border-input bg-surface px-3 py-1.5 text-text field-sizing-content placeholder:text-muted"
           />
           {busy
-            ? <Button aria-label="Stop the answer" title="Stop the answer" onClick={() => stop(repoId)}><Square size={13} fill="currentColor" /></Button>
+            ? <Button aria-label="Stop the answer" title="Stop the answer" onClick={() => stop(repoId)}><Square size={14} fill="currentColor" /></Button>
             : <Button type="submit" variant="primary" aria-label="Send" title="Send" disabled={!draft.trim() || !available}><Send size={14} /></Button>}
         </div>
         <div data-guide-target="chat-context" className="text-[12px] text-secondary">
@@ -171,7 +171,7 @@ function Preview({ repoId, text, about, history }: { repoId: string; text: strin
       if (!event.currentTarget.open || result) return;
       api.chatContext(repoId, requestBody(text.trim() || "(your question)", about, history)).then(setResult, (reason: Error) => setError(reason.message));
     }}>
-      <summary className="w-fit cursor-pointer rounded-code text-accent">See what is sent</summary>
+      <summary className="w-fit cursor-pointer rounded-code py-1 text-accent">See what is sent</summary>
       {error ? <p role="alert" className="text-danger">{error}</p> : !result ? <p role="status">Loading…</p> : (
         <div className="max-h-60 overflow-auto">
           <Sent files={result.files} />

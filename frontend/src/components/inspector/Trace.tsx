@@ -23,7 +23,7 @@ export function Trace({ graph, nodes, fileId }: { graph: GraphPayload; nodes: Ma
         <FilePicker label="From" nodes={nodes} value={from} onChange={(id) => show({ from: id })} />
         <FilePicker label="To" nodes={nodes} value={to} onChange={(id) => show({ from, to: id })} />
         <div className="flex flex-wrap items-center gap-2">
-          <Button size="sm" disabled={!from && !to} onClick={swap}><ArrowUpDown size={13} /> Swap</Button>
+          <Button size="sm" disabled={!from && !to} onClick={swap}><ArrowUpDown size={14} /> Swap</Button>
           <Button size="sm" variant="ghost" disabled={!chosenFrom && !to} onClick={() => show({ from: null, to: null, anyDirection: false })}>Clear</Button>
         </div>
         <label className="flex cursor-pointer items-center gap-2">
@@ -46,7 +46,7 @@ export function Trace({ graph, nodes, fileId }: { graph: GraphPayload; nodes: Ma
               </li>
             ))}
           </ol>
-          <Button size="sm" className="mt-2" onClick={() => ask({ fileId, path: path.map(({ id }) => id) }, "Explain how these files work together.")}><MessageSquare size={13} /> Ask about this path</Button>
+          <Button size="sm" className="mt-2" onClick={() => ask({ fileId, path: path.map(({ id }) => id) }, "Explain how these files work together.")}><MessageSquare size={14} /> Ask about this path</Button>
         </section>
       ) : (
         <div role="status" className="space-y-2">

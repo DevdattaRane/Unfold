@@ -124,11 +124,11 @@ export function ExplorePage() {
             ) : null}
             {error ? <p role="alert" className="mt-3 text-danger">{error}</p> : null}
             <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-3">
-              <Button disabled={!index} onClick={() => go(index - 1)}><ArrowLeft size={13} /> Back</Button>
+              <Button disabled={!index} onClick={() => go(index - 1)}><ArrowLeft size={14} /> Back</Button>
               <Button aria-pressed={Boolean(step.completed)} onClick={() => void save(() => api.toggleExploration(repoId, step.id), (item) => (item.id === step.id ? { ...item, completed: !item.completed } : item))}>
-                {step.completed ? <Check size={13} className="text-success" /> : <Circle size={13} />} {step.completed ? "Done" : "Mark as done"}
+                {step.completed ? <Check size={14} className="text-success" /> : <Circle size={14} />} {step.completed ? "Done" : "Mark as done"}
               </Button>
-              <Button className="ml-auto" disabled={index === steps.length - 1} onClick={() => go(index + 1)}>Next <ArrowRight size={13} /></Button>
+              <Button className="ml-auto" disabled={index === steps.length - 1} onClick={() => go(index + 1)}>Next <ArrowRight size={14} /></Button>
             </div>
           </section>
         </div>

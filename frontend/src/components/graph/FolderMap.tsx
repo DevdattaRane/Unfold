@@ -269,7 +269,7 @@ function PartList({ parts, links, onSelect, children }: { parts: Map<string, unk
         <h2 className="text-[14px] font-semibold">Folders</h2>
         <span className="text-[12px] text-secondary">{parts.size}</span>
       </div>
-      <Input icon={<Search size={13} />} aria-label="Find a folder" placeholder="Find a folder" value={query} onChange={(event) => setQuery(event.target.value)} />
+      <Input icon={<Search size={14} />} aria-label="Find a folder" placeholder="Find a folder" value={query} onChange={(event) => setQuery(event.target.value)} />
       <ul className="-mx-2">
         {shown.map(([id, files]) => {
           const out = links.filter((link) => link.from === id).length;
@@ -332,10 +332,10 @@ function PartDetails({ part, files, links, openFile, onBack, onInside, onLink, o
   return (
     <div className="space-y-4">
       <div>
-        <Button variant="accent" size="sm" className="-ml-2" onClick={onBack}><ArrowLeft size={13} /> All folders</Button>
+        <Button variant="accent" size="sm" className="-ml-2" onClick={onBack}><ArrowLeft size={14} /> All folders</Button>
         <h2 className="mt-1 wrap-anywhere text-[14px] font-semibold">{partName(part)}</h2>
         <p className="text-[12px] text-secondary">{plural(files.length, "file")}{part.endsWith("/*") ? " directly in this folder" : ""}</p>
-        {deeper ? <Button size="sm" className="mt-2" onClick={onInside}><FolderOpen size={13} /> Map of this folder</Button> : null}
+        {deeper ? <Button size="sm" className="mt-2" onClick={onInside}><FolderOpen size={14} /> Map of this folder</Button> : null}
       </div>
       {list("Uses", links.filter((item) => item.from === part), (item) => item.to, "Imports nothing from the other folders.")}
       {list("Used by", links.filter((item) => item.to === part), (item) => item.from, "No other folder imports from it.")}
@@ -365,8 +365,8 @@ function LinkImports({ link, links, files, back, onBack, onOpen }: { link: PartL
   const end = (id: string) => ({ id, path: paths.get(id) ?? id });
   return (
     <div>
-      <Button variant="accent" size="sm" className="-ml-2" onClick={onBack}><ArrowLeft size={13} /> {partName(back)}</Button>
-      <h2 className="mt-1 wrap-anywhere text-[14px] font-semibold">{partName(link.from)} <ArrowRight size={13} className="inline text-muted" aria-label="uses" role="img" /> {partName(link.to)}</h2>
+      <Button variant="accent" size="sm" className="-ml-2" onClick={onBack}><ArrowLeft size={14} /> {partName(back)}</Button>
+      <h2 className="mt-1 wrap-anywhere text-[14px] font-semibold">{partName(link.from)} <ArrowRight size={14} className="inline text-muted" aria-label="uses" role="img" /> {partName(link.to)}</h2>
       <p className="text-[12px] text-secondary">{plural(link.edges.length, "import")}{link.edges.every((edge) => edge.data?.line) ? ", each with the line that proves it" : ""}</p>
       {reverse ? <Button size="sm" className="mt-2" onClick={() => onOpen(reverse)}>Other direction: {plural(reverse.edges.length, "import")}</Button> : null}
       <ShowMore items={link.edges} first={20} label={`Imports from ${partName(link.from)} to ${partName(link.to)}`}>

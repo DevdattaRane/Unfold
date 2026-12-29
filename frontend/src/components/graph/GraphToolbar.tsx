@@ -98,7 +98,7 @@ function NodeSearch({ nodes, onOpen }: { nodes: GraphPayload["nodes"]; onOpen: (
       }}
     >
       <Input
-        icon={<Search size={13} />}
+        icon={<Search size={14} />}
         value={text}
         onChange={(event) => {
           setText(event.target.value);

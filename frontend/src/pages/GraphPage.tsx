@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { ArrowLeft, FolderTree, Network, X } from "lucide-react";
+import { ArrowLeft, Braces, FolderTree, Network, X } from "lucide-react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 const FolderMap = lazy(() => import("../components/graph/FolderMap").then(module => ({ default: module.FolderMap })));
 const ArchitectureGraph = lazy(() => import("../components/graph/ArchitectureGraph").then(module => ({ default: module.ArchitectureGraph })));
@@ -85,16 +85,16 @@ export function GraphPage() {
             show({ mode: next });
           }}
           options={[
-            { value: "overview", label: "Folder map", icon: <FolderTree size={13} /> },
-            { value: "files", label: large ? "Full graph" : "File graph", icon: <Network size={13} /> },
-            { value: "symbols", label: "Functions & classes", icon: <Network size={13} /> },
+            { value: "overview", label: "Folder map", icon: <FolderTree size={14} /> },
+            { value: "files", label: large ? "Full graph" : "File graph", icon: <Network size={14} /> },
+            { value: "symbols", label: "Functions & classes", icon: <Braces size={14} /> },
           ]}
         />
         </div>
       </header>
       {params.get("step") ? (
         <div className="flex shrink-0 items-center gap-2 border-b border-border bg-accent-soft px-3 py-1 text-[12px]">
-          <Link to={`/r/${repoId}/explore?${params}`} className={buttonClass("accent", "sm")}><ArrowLeft size={13} /> Back to the guided exploration</Link>
+          <Link to={`/r/${repoId}/explore?${params}`} className={buttonClass("accent", "sm")}><ArrowLeft size={14} /> Back to the guided exploration</Link>
           <IconButton label="Leave the guided exploration" className="ml-auto" onClick={() => setParams((current) => { current.delete("step"); return current; }, { replace: true })}><X size={14} /></IconButton>
         </div>
       ) : hintSeen ? null : (

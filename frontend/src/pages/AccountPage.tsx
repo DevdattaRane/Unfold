@@ -19,9 +19,9 @@ export function AccountPage() {
       <h1 className="text-2xl font-semibold">Sign in to Unfold</h1>
       <p className="mb-6 mt-2 text-[14px] leading-6 text-secondary">Get your own project list. With GitHub you can also open your private and starred repositories.</p>
       {problem && <p role="alert" className="mb-4 text-sm text-danger">{problem === "configuration" ? "This sign-in is not set up on this Unfold yet." : "Sign-in did not finish. Please try again."}</p>}
-      <a className={`${buttonClass("primary", "lg")} w-full`} href={apiUrl("/api/auth/github/login")}><GitFork size={18} /> Continue with GitHub</a>
+      <a className={`${buttonClass("primary", "lg")} w-full`} href={apiUrl("/api/auth/github/login")}><GitFork size={16} /> Continue with GitHub</a>
       <a className={`${buttonClass("secondary", "lg")} mt-3 w-full`} href={apiUrl("/api/auth/google/login")}><span aria-hidden="true" className="font-bold text-info">G</span> Continue with Google</a>
-      <Link to="/" className="mt-6 inline-flex items-center gap-1 text-sm text-secondary hover:text-accent">Continue without signing in <ArrowUpRight size={15} /></Link>
+      <Link to="/" className="mt-6 inline-flex items-center gap-1 text-sm text-secondary hover:text-accent">Continue without signing in <ArrowUpRight size={14} /></Link>
     </section>
   </main>;
 }
