@@ -54,9 +54,9 @@ export function FolderMap({ graph }: { graph: GraphPayload }) {
   return (
     <div className="@container flex h-full text-text">
       <ReactFlowProvider key={root}>
-        <Drawing parts={parts} links={links} part={part} link={link} onSelect={select} onLink={openLink} />
+        <Drawing parts={parts} links={links} part={part} open={fileId ? index[fileId] ?? null : null} link={link} onSelect={select} onLink={openLink} />
       </ReactFlowProvider>
-      <section aria-label="Folders" className="min-h-0 min-w-0 flex-1 overflow-auto bg-surface p-4 text-[13px] @2xl:w-80 @2xl:flex-none @2xl:border-l @2xl:border-border">
+      <section aria-label="Folders" data-guide-target="map-list" className="min-h-0 min-w-0 flex-1 overflow-auto bg-surface p-4 text-[13px] @2xl:w-80 @2xl:flex-none @2xl:border-l @2xl:border-border">
         {root ? <Trail folder={root} onOpen={(to) => show({ inside: to })} /> : null}
         {link ? (
           <LinkImports key={`${link.from}>${link.to}`} link={link} links={links} files={graph.nodes} back={part!} onBack={() => select(part)} onOpen={openLink} />
@@ -90,10 +90,12 @@ function PartNode({ data, selected, sourcePosition, targetPosition }: NodeProps)
 
 const keyOf = (link: PartLink) => `${link.from}>${link.to}`;
 
-function Drawing({ parts, links, part, link, onSelect, onLink }: {
+function Drawing({ parts, links, part, open, link, onSelect, onLink }: {
   parts: Map<string, unknown[]>;
   links: PartLink[];
   part: string | null;
+  /** The part of the file that is open. */
+  open: string | null;
   link: PartLink | null;
   onSelect: (id: string | null) => void;
   onLink: (link: PartLink) => void;
@@ -106,6 +108,7 @@ function Drawing({ parts, links, part, link, onSelect, onLink }: {
     type: "part",
     data: { id: node.id, count: parts.get(node.id)!.length },
     selected: node.id === part,
+    className: node.id === open ? "is-open" : undefined,
     ariaLabel: `${partName(node.id)}, ${plural(parts.get(node.id)!.length, "file")}`,
     style: { opacity: !part || node.id === part || near.has(node.id) ? 1 : 0.35 },
   }));

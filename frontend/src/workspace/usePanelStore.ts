@@ -40,7 +40,7 @@ function without<T>(record: Record<string, T>, key: string): Record<string, T> {
   return Object.fromEntries(Object.entries(record).filter(([name]) => name !== key));
 }
 
-const DEFAULTS = {
+export const DEFAULTS = {
   explorerWidth: 260,
   inspectorWidth: 380,
   minimap: true,

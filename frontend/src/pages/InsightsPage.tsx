@@ -62,7 +62,7 @@ function InsightList({ repo, analysis, files, graph }: Loaded & { repo: Reposito
   return (
     <div className="relative h-full overflow-auto bg-bg px-5 py-6">
       <div className="@container mx-auto max-w-5xl space-y-6 text-[13px]">
-        <header className="flex flex-wrap items-start justify-between gap-3">
+        <header data-guide-target="insights-intro" className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 flex-1 basis-80">
             <h1 className="text-xl font-semibold text-text">Insights</h1>
             <p className="mt-0.5 max-w-2xl text-secondary">Things in the structure that are worth a look, each with the files behind it. They are observations, not mistakes, and there is no score. The code was read, not run.</p>

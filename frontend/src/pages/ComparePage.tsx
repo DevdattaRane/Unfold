@@ -1,6 +1,6 @@
-import { ArrowLeftRight, ExternalLink, Minus, Pencil, Plus } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, ExternalLink, Minus, Pencil, Plus } from "lucide-react";
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ConnectionRow } from "../components/graph/ConnectionRow";
 import { partName } from "../components/graph/parts";
 import { useFileActions } from "../components/graph/useFileActions";
@@ -76,11 +76,12 @@ export function ComparePage() {
     <div className="relative h-full overflow-auto bg-bg px-5 py-6">
       <div className="@container mx-auto max-w-5xl space-y-6 text-[13px]">
         <header>
+          <Link to={`/r/${repo.id}/insights`} className="inline-flex min-h-6 items-center gap-1 text-[12px] text-accent hover:underline"><ArrowLeft size={12} /> Insights</Link>
           <h1 className="text-xl font-semibold text-text">Compare versions</h1>
           <p className="mt-0.5 max-w-2xl text-secondary">What changed in the files and imports of {fullName(repo)}, from an older version to the open one.</p>
         </header>
 
-        <section aria-label="Versions" className="rounded-card border border-border bg-surface px-4 py-3">
+        <section aria-label="Versions" data-guide-target="compare-versions" className="rounded-card border border-border bg-surface px-4 py-3">
           <div className="grid items-end gap-3 @2xl:grid-cols-[1fr_auto_1fr]">
             <label className="block min-w-0">
               <span className="mb-1 block text-[12px] text-secondary">From</span>

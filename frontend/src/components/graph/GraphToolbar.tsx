@@ -27,7 +27,7 @@ export function GraphToolbar({ nodes, fixed, moved, onOpen, onReset, children }:
   const down = usePanelStore((state) => state.graphDirection === "down");
   const setPanels = usePanelStore((state) => state.set);
   return (
-    <div role="toolbar" aria-label="Graph tools" className="@container shrink-0 border-b border-border bg-surface">
+    <div role="toolbar" aria-label="Graph tools" data-guide-target="graph-tools" className="@container shrink-0 border-b border-border bg-surface">
       <div className="flex items-center gap-x-1 px-3 py-1.5">
         <NodeSearch nodes={nodes} onOpen={onOpen} />
         {children}

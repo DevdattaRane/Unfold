@@ -27,6 +27,12 @@ export function ExplorePage() {
     return () => { active = false; };
   }, [repoId]);
 
+  // The graph shows the way back to the step it was opened from.
+  const missing = !params.get("step") && steps ? (steps.find((item) => !item.completed) ?? steps[0])?.id : undefined;
+  useEffect(() => {
+    if (missing) setParams((current) => { current.set("step", missing); return current; }, { replace: true });
+  }, [missing, setParams]);
+
   if (!steps) return error
     ? <ErrorState message={error} />
     : <div className="grid h-full place-items-center bg-bg p-6"><LoadingSkeleton label="Preparing the steps" /></div>;
@@ -57,7 +63,7 @@ export function ExplorePage() {
 
   function start() {
     const { kind, file, from, to, line } = step.action;
-    if (kind === "folders") void navigate(`/r/${repoId}/graph?view=overview`);
+    if (kind === "folders") actions.inGraph({ mode: "overview", inside: null });
     else if (kind === "trace" && from && to) actions.inGraph({ fileId: from, section: "trace", from, to, anyDirection: false });
     else if (!file) return;
     else if (kind === "source") actions.openSource(file, line ?? undefined);

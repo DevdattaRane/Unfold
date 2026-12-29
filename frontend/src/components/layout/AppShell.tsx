@@ -1,10 +1,10 @@
 import { lazy, Suspense, useEffect, useState, useSyncExternalStore } from "react";
 import { Link, Outlet, useLocation, useParams } from "react-router-dom";
-import { api } from "../../services/api";
+import { api, RequestError } from "../../services/api";
 import { projectKeyFor } from "../../services/projectCache";
 import { useAppStore } from "../../store/useAppStore";
 import { EXPLORER_MIN, INSPECTOR_MIN, panelSizes } from "../../workspace/panelSizes";
-import { usePanelStore } from "../../workspace/usePanelStore";
+import { DEFAULTS, usePanelStore } from "../../workspace/usePanelStore";
 import { useWorkspace } from "../../workspace/useWorkspace";
 import { CommandPalette } from "../palette/CommandPalette";
 import { FileExplorer } from "../explorer/FileExplorer";
@@ -43,7 +43,7 @@ export function AppShell() {
   const panels = usePanelStore();
   const { noteFile, noteOpened } = panels;
   const [overlayOpen, setOverlayOpen] = useState(false);
-  const [loadError, setLoadError] = useState<{ repoId: string; message: string } | null>(null);
+  const [loadError, setLoadError] = useState<{ repoId: string; message: string; gone?: boolean } | null>(null);
   const windowWidth = useSyncExternalStore(onWindowResize, () => window.innerWidth);
   const sizes = panelSizes(windowWidth, {
     explorerOpen: panels.explorerOpen,
@@ -52,6 +52,7 @@ export function AppShell() {
     inspector: panels.inspectorWidth,
   });
   const error = loadError?.repoId === repoId ? loadError.message : "";
+  const gone = Boolean(error && loadError?.gone);
   const analyzing = Boolean(repo && repo.status !== "ready" && repo.status !== "failed");
   // The panel lies on top of the page, on small screens and when the source uses the full width.
   const covered = panel !== null && !error && (full || !sizes.inspectorBeside);
@@ -75,7 +76,7 @@ export function AppShell() {
       .catch((reason: unknown) => {
         if (!active) return;
         const message = reason instanceof Error ? reason.message : "Could not load repository.";
-        setLoadError({ repoId, message });
+        setLoadError({ repoId, message, gone: reason instanceof RequestError && reason.status === 404 });
       });
     void refresh();
     return () => {
@@ -143,17 +144,21 @@ export function AppShell() {
                 />
               ) : <p className="p-3 text-[12px] text-secondary">{error ? "No files to show." : "Preparing source files…"}</p>}
               {sizes.explorerBeside ? (
-                <ResizeHandle label="Resize files panel" side="right" width={sizes.explorer} min={EXPLORER_MIN} max={sizes.explorerMax} onResize={(explorerWidth) => panels.set({ explorerWidth })} />
+                <ResizeHandle label="Resize files panel" controls="file-explorer" usual={DEFAULTS.explorerWidth} side="right" width={sizes.explorer} min={EXPLORER_MIN} max={sizes.explorerMax} onResize={(explorerWidth) => panels.set({ explorerWidth })} />
               ) : null}
             </aside>
           ) : null}
           <main inert={covered} className="min-w-0 flex-1 overflow-hidden bg-bg">
             {error ? (
-              <ErrorState message={error} action={<div className="flex gap-2">{repo?.status === "failed" ? null : <Button onClick={() => window.location.reload()}>Try again</Button>}<Link to="/repositories" className={buttonClass()}>All repositories</Link></div>} />
+              <ErrorState
+                message={gone ? "This project cannot be opened here" : error}
+                hint={gone ? "It was deleted, or it belongs to someone else. The projects of a guest open only in the browser that added them, and those of an account only after signing in." : undefined}
+                action={<div className="flex gap-2">{gone ? <Link to="/login" className={buttonClass()}>Sign in</Link> : repo?.status === "failed" ? null : <Button onClick={() => window.location.reload()}>Try again</Button>}<Link to="/repositories" className={buttonClass()}>All repositories</Link></div>} />
             ) : ready || (graphPage && repo?.stage === "preparing_sources") ? <Outlet /> : <p role="status" className="p-4 text-sm text-secondary">{repo?.stage_label || "Loading repository"}…</p>}
           </main>
           {panel && !error ? (
             <aside
+              id="repository-panel"
               aria-label="Repository panel"
               style={covered ? { left: explorerOpen && sizes.explorerBeside ? sizes.explorer : 0 } : { width: sizes.inspector }}
               className={`flex min-h-0 flex-col bg-surface ${covered ? "absolute inset-y-0 right-0 z-20" : "relative shrink-0 border-l border-border"}`}
@@ -162,7 +167,7 @@ export function AppShell() {
                 {ready ? <RepositoryDrawer key={repoId} repoId={repoId} projectKey={projectKeyFor(repoId, repo.graph_version)} /> : <p className="p-4 text-sm text-secondary">Preparing source files…</p>}
               </Suspense>
               {!covered ? (
-                <ResizeHandle label="Resize repository panel" side="left" width={sizes.inspector} min={INSPECTOR_MIN} max={sizes.inspectorMax} onResize={(inspectorWidth) => panels.set({ inspectorWidth })} />
+                <ResizeHandle label="Resize repository panel" controls="repository-panel" usual={DEFAULTS.inspectorWidth} side="left" width={sizes.inspector} min={INSPECTOR_MIN} max={sizes.inspectorMax} onResize={(inspectorWidth) => panels.set({ inspectorWidth })} />
               ) : null}
             </aside>
           ) : null}

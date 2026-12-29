@@ -28,7 +28,7 @@ export function ScopeBar({ scope, selected, symbols, children }: {
     else if (next !== "trace") show({ section: plain, focus: next === "focus" ? focus ?? 1 : null, from: null, to: null });
   }
   return (
-    <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-surface px-3 py-1 text-[12px]">
+    <div data-guide-target="graph-scope" className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-surface px-3 py-1 text-[12px]">
       {selected || scope === "trace" ? <SegmentedControl label="Show" options={options} value={scope} onChange={choose} /> : null}
       {scope === "focus" || scope === "impact" ? (
         <div className="flex items-center gap-1.5">

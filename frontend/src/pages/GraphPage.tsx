@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
-import { FolderTree, Network } from "lucide-react";
-import { Link, useParams } from "react-router-dom";
+import { ArrowLeft, FolderTree, Network, X } from "lucide-react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 const FolderMap = lazy(() => import("../components/graph/FolderMap").then(module => ({ default: module.FolderMap })));
 const ArchitectureGraph = lazy(() => import("../components/graph/ArchitectureGraph").then(module => ({ default: module.ArchitectureGraph })));
 import { LoadingSkeleton } from "../components/layout/LoadingSkeleton";
@@ -12,6 +12,7 @@ import { usePanelStore } from "../workspace/usePanelStore";
 import { useWorkspace } from "../workspace/useWorkspace";
 import { Button } from "../components/ui/Button";
 import { buttonClass } from "../components/ui/buttonClass";
+import { IconButton } from "../components/ui/IconButton";
 import { SegmentedControl } from "../components/ui/SegmentedControl";
 import { EmptyState, ErrorState } from "../components/ui/states";
 
@@ -20,6 +21,7 @@ const readable = () => (window.innerWidth < 768 ? 0 : 60);
 
 export function GraphPage() {
   const { repoId = "" } = useParams();
+  const [params, setParams] = useSearchParams();
   const { mode: chosenMode, fileId, show } = useWorkspace();
   const startView = usePanelStore(state => state.startView);
   const hintSeen = usePanelStore(state => state.hintSeen);
@@ -74,6 +76,7 @@ export function GraphPage() {
           <h1 className="text-[13px] font-semibold text-text">Architecture</h1>
           <p className="text-[12px] text-secondary">{mode === "symbols" ? "Python functions, classes and methods · calls, containment and inheritance" : mode === "overview" ? "What depends on what, by folder." : "An arrow points from a file to a file it imports."}</p>
         </div>
+        <div data-guide-target="graph-views">
         <SegmentedControl
           label="Graph view"
           value={mode}
@@ -87,15 +90,21 @@ export function GraphPage() {
             { value: "symbols", label: "Functions & classes", icon: <Network size={13} /> },
           ]}
         />
+        </div>
       </header>
-      {hintSeen ? null : (
+      {params.get("step") ? (
+        <div className="flex shrink-0 items-center gap-2 border-b border-border bg-accent-soft px-3 py-1 text-[12px]">
+          <Link to={`/r/${repoId}/explore?${params}`} className={buttonClass("accent", "sm")}><ArrowLeft size={13} /> Back to the guided exploration</Link>
+          <IconButton label="Leave the guided exploration" className="ml-auto" onClick={() => setParams((current) => { current.delete("step"); return current; }, { replace: true })}><X size={14} /></IconButton>
+        </div>
+      ) : hintSeen ? null : (
         <div role="note" className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-accent-soft px-4 py-1.5 text-[12px] text-text">
           <p className="min-w-0 flex-1 basis-60">New here? Select a file to see what it uses and what uses it, or let the guided exploration lead you.</p>
           <Link to={`/r/${repoId}/explore`} className={buttonClass("secondary", "sm")}>Guided exploration</Link>
           <Button size="sm" variant="ghost" onClick={() => setPanels({ hintSeen: true })}>Got it</Button>
         </div>
       )}
-      <div className="relative min-h-0 flex-1">
+      <div data-guide-target="graph-area" className="relative min-h-0 flex-1">
         {loading ? (
           <div className="absolute inset-0 z-10 grid place-items-center bg-bg p-6">
             <LoadingSkeleton label="Loading architecture" />

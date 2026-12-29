@@ -43,7 +43,7 @@ def build_syllabus(analysis: dict[str, Any]) -> list[dict[str, Any]]:
     steps: list[dict[str, Any]] = []
 
     def item(file: File, note: str, line: int | None = None) -> dict[str, Any]:
-        return {"id": file["id"], "path": file["path"], "note": note, "line": line}
+        return {"id": file["id"], "path": file["path"], "note": note, "line": line, "connected": bool(inbound.get(file["id"]) or outbound.get(file["id"]))}
 
     def link(source: str, target: str, note: str = "") -> dict[str, Any]:
         proof = evidence.get((source, target), {})

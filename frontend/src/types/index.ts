@@ -139,7 +139,7 @@ export interface ExplorationStep {
   title: string;
   goal: string;
   explanation: string;
-  files: Array<FileLink & { note: string; line: number | null }>;
+  files: Array<FileLink & { note: string; line: number | null; connected?: boolean }>;
   relations: Array<{ from: FileLink; to: FileLink; note: string; evidence?: Partial<Evidence> }>;
   action: { kind?: "source" | "focus" | "folders" | "trace" | "impact"; label?: string; file?: string; line?: number; from?: string; to?: string };
   completed?: boolean;

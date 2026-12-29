@@ -65,8 +65,8 @@ function Overview({ repo, analysis, files, graph }: Loaded & { repo: Repository 
   const readme = files.find((file) => !file.path.includes("/") && /^readme\./i.test(file.name));
   // First what a script really starts, then the files that pull in the most.
   const entries = analysis.entry_points
-    .flatMap((entry) => ({ entry, file: byId.get(entry.file_id) }))
-    .sort((a, b) => Number(b.entry.confidence === "confirmed") - Number(a.entry.confidence === "confirmed") || (b.file?.out_degree ?? 0) - (a.file?.out_degree ?? 0));
+    .flatMap((entry) => { const file = byId.get(entry.file_id); return file ? [{ entry, file }] : []; })
+    .sort((a, b) => Number(b.entry.confidence === "confirmed") - Number(a.entry.confidence === "confirmed") || b.file.out_degree - a.file.out_degree);
   const connected = files.filter((file) => file.in_degree).sort((a, b) => b.in_degree - a.in_degree || b.out_degree - a.out_degree).slice(0, 8);
   const largest = files.filter((file) => file.analyzed).sort((a, b) => b.lines_of_code - a.lines_of_code).slice(0, 8);
   const technologies = [...analysis.frameworks, ...analysis.libraries];
@@ -98,10 +98,10 @@ function Overview({ repo, analysis, files, graph }: Loaded & { repo: Repository 
         <Section title="Where to start" note="Found by file names, start scripts and main blocks. A likely entry point is a good guess, not a fact." target="dashboard-start">
           <ul className="divide-y divide-border">
             {readme ? <Row file={readme} note="What the authors say about the project" icon={<BookOpen size={14} />} /> : null}
-            {entries.map(({ entry, file }) => file ? (
-              <Row key={entry.file_id} file={file} note={entry.reason} badge={entry.confidence === "confirmed" ? <Badge tone="success">Confirmed entry</Badge> : <Badge>Likely entry</Badge>} />
-            ) : null)}
           </ul>
+          <ShowMore items={entries} first={6}>
+            {({ entry, file }) => <Row key={entry.file_id} file={file} note={`${entry.confidence === "confirmed" ? "" : "Likely entry. "}${entry.reason}`} badge={entry.confidence === "confirmed" ? <Badge tone="success">Confirmed entry</Badge> : null} />}
+          </ShowMore>
           {!entries.length ? <p className="py-2 text-secondary">No entry point was found. The files that others use most, below, are a good place to start.</p> : null}
         </Section>
 

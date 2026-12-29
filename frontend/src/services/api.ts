@@ -21,6 +21,15 @@ function fetchApi(url: string, init?: RequestInit) {
   return fetch(url, { credentials: "include", ...init });
 }
 
+/** The server answered, but not with what was asked for. */
+export class RequestError extends Error {
+  readonly status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.status = status;
+  }
+}
+
 const json = async <T>(response: Response | Promise<Response>): Promise<T> => {
   let resolved: Response;
   try {
@@ -52,7 +61,7 @@ const json = async <T>(response: Response | Promise<Response>): Promise<T> => {
         : detail !== undefined
           ? JSON.stringify(detail)
           : fallback;
-    throw new Error(message || fallback);
+    throw new RequestError(message || fallback, resolved.status);
   }
   return resolved.json() as Promise<T>;
 };
