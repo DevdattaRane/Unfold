@@ -60,14 +60,14 @@ export function TopNav({ repoId, repo }: { repoId: string; repo: Repository | nu
         <Button
           variant="ghost"
           className="max-md:px-2"
-          aria-label="AI chat"
-          title="AI chat"
+          aria-label="Ask Unfold"
+          title="Ask Unfold"
           aria-pressed={panel === "chat"}
           // Closing the chat goes back to the open file, if there is one.
           onClick={() => show({ panel: panel !== "chat" ? "chat" : fileId ? "details" : null })}
         >
           <MessageSquare size={14} />
-          <span className="hidden md:inline">Chat</span>
+          <span className="hidden md:inline">Ask</span>
         </Button>
         <GuideButton />
         <ThemeToggle />

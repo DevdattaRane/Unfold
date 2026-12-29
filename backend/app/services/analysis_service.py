@@ -12,7 +12,6 @@ from anyio.to_thread import run_sync
 
 from app.analyzers.graph_builder import build_analysis
 from app.analyzers.scanner import scan_repository
-from app.analyzers.syllabus import build_syllabus
 from app.config import settings
 from app.services.blob_storage import delete_blob_paths, upload_repository_sources
 from app.store import store
@@ -55,7 +54,6 @@ def create_repository(name: str, extract_dir: Path, owner: str = "local", repo_i
         "analysis": None,
         "summaries": {},
         "repo_summary": None,
-        "chat": [],
         "syllabus_progress": {},
         "file_count": 0,
         "analyzed_files": 0,
@@ -108,8 +106,6 @@ def run_analysis(repo_id: str) -> None:
                 graph_version=new_id(),
                 analysis={"graph": analysis["graph"], "overview": analysis["overview"], "symbol_graph": analysis["symbol_graph"]},
             )
-            syllabus = build_syllabus(analysis)
-            analysis["syllabus"] = syllabus
             languages = analysis.get("languages") or {}
             primary = max(languages, key=languages.get) if languages else "Unknown"
             warning = scanned.get("warning")

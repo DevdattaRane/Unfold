@@ -9,7 +9,7 @@ import { IconButton } from "../ui/IconButton";
 const TABS: [Panel, string, LucideIcon][] = [
   ["details", "File", Info],
   ["source", "Source", FileCode2],
-  ["chat", "Chat", MessageSquare],
+  ["chat", "Ask", MessageSquare],
 ];
 
 export function RepositoryDrawer({ repoId, projectKey }: { repoId: string; projectKey: string }) {
@@ -41,7 +41,7 @@ export function RepositoryDrawer({ repoId, projectKey }: { repoId: string; proje
       </header>
       <div id="drawer-panel" role="tabpanel" aria-labelledby={`drawer-tab-${panel}`} className="flex min-h-0 flex-1 flex-col overflow-hidden">
         {panel === "chat" ? (
-          <ChatPanel repoId={repoId} />
+          <ChatPanel repoId={repoId} projectKey={projectKey} />
         ) : panel === "source" ? (
           <SourceView repoId={repoId} projectKey={projectKey} fileId={fileId} />
         ) : (

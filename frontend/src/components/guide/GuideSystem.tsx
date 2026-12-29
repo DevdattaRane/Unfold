@@ -7,7 +7,7 @@ import { useWorkspace } from "../../workspace/useWorkspace";
 import { Button } from "../ui/Button";
 import { IconButton } from "../ui/IconButton";
 
-type GuideId = "chat" | "syllabus" | "dashboard" | "graph-details";
+type GuideId = "chat" | "explore" | "dashboard" | "graph-details";
 type GuideStatus = "completed" | "skipped";
 
 interface GuideStep {
@@ -43,58 +43,28 @@ const STORAGE_KEY = "unfold:guide-status:v1";
 const GUIDES: Record<GuideId, GuideDefinition> = {
   chat: {
     id: "chat",
-    label: "AI Chat",
+    label: "Ask Unfold",
     steps: [
       {
-        title: "AI Chat",
-        description: "Ask questions about the repository you imported. Answers are generated from its analysis and selected source context.",
-        target: "chat-panel",
-      },
-      {
-        title: "Ask a question",
-        description: "Type a question about files, dependencies, or architecture here, then press Enter or Send.",
+        title: "Ask about the code",
+        description: "The open file is attached to your question. In the source you can also select lines, or ask about one function.",
         target: "chat-input",
       },
       {
-        title: "Repository context",
-        description: "Unfold retrieves relevant analyzed files and snippets for your question. Secret-like values are redacted before AI context is sent.",
+        title: "Know what is sent",
+        description: "Parts of matching files go to an AI service. Open this to read the exact text first. Values that look like secrets are hidden.",
         target: "chat-context",
-      },
-      {
-        title: "Read the response",
-        description: "Responses can explain repository structure and cite file paths. They describe static analysis, not proven runtime behavior.",
-        target: "chat-messages",
-      },
-      {
-        title: "Explore further",
-        description: "Ask a follow-up question to investigate another part of the repository. Earlier messages are included as conversation context.",
-        target: "chat-input",
       },
     ],
   },
-  syllabus: {
-    id: "syllabus",
-    label: "Roadmap",
+  explore: {
+    id: "explore",
+    label: "Guided exploration",
     steps: [
       {
-        title: "Repository learning roadmap",
-        description: "This roadmap organizes analyzed repository files into a suggested order for exploring the codebase.",
-        target: "syllabus-intro",
-      },
-      {
-        title: "Learning modules",
-        description: "Each section is derived from actual analyzed paths, symbols, and imports, and lists files related to that topic.",
-        target: "syllabus-modules",
-      },
-      {
-        title: "Track your progress",
-        description: "Use the progress bar and completion controls to keep track of the sections you have marked complete.",
-        target: "syllabus-progress",
-      },
-      {
-        title: "Explore a file",
-        description: "Select a file link in a section to read its source next to the graph.",
-        target: "syllabus-file",
+        title: "A way through the project",
+        description: "Every step comes from the files and imports of this project. Go in any order and skip what you like.",
+        target: "explore-steps",
       },
     ],
   },
@@ -113,26 +83,16 @@ const GUIDES: Record<GuideId, GuideDefinition> = {
         target: "dashboard-start",
       },
       {
-        title: "Parts, technologies and important files",
-        description: "Main folders, the packages the project lists, and the files that others use most. Everything here opens.",
-        target: "dashboard-insights",
-      },
-      {
         title: "Move around Unfold",
-        description: "Switch between Overview, Graph and Roadmap here. Files shows or hides the file list. Chat is in the bar at the top.",
+        description: "Overview, graph and guided exploration are here. Files shows or hides the file list. Ask is in the bar at the top.",
         target: "app-navigation",
       },
     ],
   },
   "graph-details": {
     id: "graph-details",
-    label: "Graph Component Details",
+    label: "File panel",
     steps: [
-      {
-        title: "Selected file",
-        description: "The top shows the file, its type, its size and how many files are connected to it.",
-        target: "details-file",
-      },
       {
         title: "What you can do",
         description: "Read the source, show only the files around this one in the graph, or trace how it reaches another file.",
@@ -183,7 +143,7 @@ export function GuideButton() {
   const availableGuides = useMemo(() => {
     const guides: GuideDefinition[] = [];
     if (panel === "chat") guides.push(GUIDES.chat);
-    if (pathname.endsWith("/syllabus")) guides.push(GUIDES.syllabus);
+    if (pathname.endsWith("/explore")) guides.push(GUIDES.explore);
     if (pathname.endsWith("/dashboard")) guides.push(GUIDES.dashboard);
     if (pathname.endsWith("/graph") && fileId && panel === "details") guides.push(GUIDES["graph-details"]);
     return guides;

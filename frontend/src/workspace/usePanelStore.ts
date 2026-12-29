@@ -17,6 +17,8 @@ interface PanelState {
   /** Per project: the open source tabs in their order, and the files opened last, newest first. */
   tabs: Record<string, string[]>;
   recent: Record<string, string[]>;
+  /** The first-time hint above the graph was closed or followed. */
+  hintSeen: boolean;
   /** When each project was last opened in this browser. */
   opened: Record<string, number>;
   noteOpened: (repoId: string) => void;
@@ -45,6 +47,7 @@ export const usePanelStore = create<PanelState>()(
       wrapLines: false,
       tabs: {},
       recent: {},
+      hintSeen: false,
       opened: {},
       noteOpened: (repoId) => set(({ opened }) => ({ opened: { ...opened, [repoId]: Date.now() } })),
       forget: (repoId) => set(({ tabs, recent, opened, graphViews }) => ({

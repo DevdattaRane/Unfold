@@ -1,5 +1,5 @@
 import Editor, { type OnMount } from "@monaco-editor/react";
-import { ArrowLeft, ArrowRight, Braces, Ellipsis, Maximize2, Minimize2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Braces, Ellipsis, Maximize2, MessageSquare, Minimize2 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTheme } from "../../context/ThemeContext";
@@ -78,7 +78,7 @@ export function SourceView({ repoId, projectKey, fileId }: { repoId: string; pro
       {failed?.fileId === fileId ? <ErrorState message={failed.message} /> : (
         <>
           <SourceHeader repoId={repoId} projectKey={projectKey} file={file} editor={editor} />
-          {file?.content?.includes("[redacted") ? <p className="shrink-0 border-b border-border bg-surface-raised px-3 py-1 text-[12px] text-secondary">Values that look like secrets are hidden.</p> : null}
+          {/\[redacted/i.test(file?.content ?? "") ? <p className="shrink-0 border-b border-border bg-surface-raised px-3 py-1 text-[12px] text-secondary">Values that look like secrets are hidden.</p> : null}
           {file?.content === "" ? <p className="px-3 py-2 text-[13px] text-secondary">This file is empty.</p> : null}
           <div className="min-h-0 flex-1" aria-busy={shownId !== fileId}>
             <Editor
@@ -121,6 +121,15 @@ function SourceHeader({ repoId, projectKey, file, editor }: { repoId: string; pr
   const actions = useFileActions();
   const { python, symbols } = useSymbols(repoId, projectKey, file);
   const parts = file?.path.split("/") ?? [];
+  const [selected, setSelected] = useState<[number, number] | null>(null);
+  useEffect(() => {
+    const listener = editor?.onDidChangeCursorSelection(({ selection }) => {
+      // A selection that ends at the start of a line does not include that line.
+      const end = selection.endColumn === 1 && selection.endLineNumber > selection.startLineNumber ? selection.endLineNumber - 1 : selection.endLineNumber;
+      setSelected(selection.isEmpty() ? null : [selection.startLineNumber, end]);
+    });
+    return () => listener?.dispose();
+  }, [editor]);
   const editorAction = (id: string) => {
     editor?.focus();
     void editor?.getAction(id)?.run();
@@ -145,6 +154,13 @@ function SourceHeader({ repoId, projectKey, file, editor }: { repoId: string; pr
       {file ? (
         <>
           <CopyButton label="Copy path" text={file.path} />
+          <IconButton
+            label={selected ? `Ask about lines ${selected.join("–")}` : "Ask about this file"}
+            className={selected ? "bg-accent-soft text-accent!" : ""}
+            onClick={() => actions.ask({ fileId: file.id, lines: selected ?? undefined }, selected ? "Explain the selected lines." : `Explain ${file.name}.`)}
+          >
+            <MessageSquare size={14} />
+          </IconButton>
           {python && symbols?.length ? (
             <Popover label="Functions and classes" icon={<Braces size={14} />} width={280}>
               <ul className="-m-1.5">

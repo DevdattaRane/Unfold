@@ -5,6 +5,7 @@ import { api } from "../../services/api";
 import { ago, canOpen, fullName, githubUrl, isBusy, revisionOf, sourceOf } from "../../services/repository";
 import type { Repository } from "../../types";
 import { usePanelStore } from "../../workspace/usePanelStore";
+import { useChat } from "../chat/useChat";
 import { Button } from "../ui/Button";
 import { buttonClass } from "../ui/buttonClass";
 import { CopyButton } from "../ui/CopyButton";
@@ -96,6 +97,7 @@ export function RepositoryRow({ repo, signedIn, onChange }: { repo: Repository; 
               void run(async () => {
                 await api.deleteRepo(repo.id);
                 forget(repo.id);
+                useChat.getState().clear(repo.id);
               });
             }}
           >

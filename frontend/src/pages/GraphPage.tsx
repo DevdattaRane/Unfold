@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { FolderTree, Network } from "lucide-react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { PackageMap } from "../components/graph/PackageMap";
 import { FolderOverview } from "../components/graph/FolderOverview";
 const ArchitectureGraph = lazy(() => import("../components/graph/ArchitectureGraph").then(module => ({ default: module.ArchitectureGraph })));
@@ -11,6 +11,8 @@ import { useAppStore } from "../store/useAppStore";
 import type { GraphPayload } from "../types";
 import { usePanelStore } from "../workspace/usePanelStore";
 import { useWorkspace } from "../workspace/useWorkspace";
+import { Button } from "../components/ui/Button";
+import { buttonClass } from "../components/ui/buttonClass";
 import { SegmentedControl } from "../components/ui/SegmentedControl";
 import { EmptyState, ErrorState } from "../components/ui/states";
 
@@ -19,7 +21,8 @@ const READABLE = 60;
 
 export function GraphPage() {
   const { repoId = "" } = useParams();
-  const { mode: chosenMode, show } = useWorkspace();
+  const { mode: chosenMode, fileId, show } = useWorkspace();
+  const hintSeen = usePanelStore(state => state.hintSeen);
   const [graph, setGraph] = useState<GraphPayload | null>(null);
   const [loadedKey, setLoadedKey] = useState("");
   const [error, setError] = useState("");
@@ -30,6 +33,10 @@ export function GraphPage() {
   const setPanels = usePanelStore(state => state.set);
   const mode = chosenMode ?? remembered ?? (analyzed > READABLE ? "overview" : "files");
   const large = analyzed > 500;
+  // Whoever opened a file has found out how it works.
+  useEffect(() => {
+    if (fileId && !hintSeen) setPanels({ hintSeen: true });
+  }, [fileId, hintSeen, setPanels]);
   // A shared link has to open the same view for someone who last used another one.
   useEffect(() => {
     if (loaded && !chosenMode) show({ mode }, true);
@@ -81,6 +88,13 @@ export function GraphPage() {
           ]}
         />
       </header>
+      {hintSeen ? null : (
+        <div role="note" className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border bg-accent-soft px-4 py-1.5 text-[12px] text-text">
+          <p className="min-w-0 flex-1 basis-60">New here? Select a file to see what it uses and what uses it, or let the guided exploration lead you.</p>
+          <Link to={`/r/${repoId}/explore`} className={buttonClass("secondary", "sm")}>Guided exploration</Link>
+          <Button size="sm" variant="ghost" onClick={() => setPanels({ hintSeen: true })}>Got it</Button>
+        </div>
+      )}
       <div className="relative min-h-0 flex-1">
         {packageView ? <PackageMap key={projectKey} projectKey={projectKey} repoId={repoId} openFile={(fileId) => show({ fileId, panel: "source" })} /> : loading ? (
           <div className="absolute inset-0 z-10 grid place-items-center bg-bg p-6">

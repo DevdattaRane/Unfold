@@ -1,10 +1,11 @@
 import { upload as uploadBlob } from "@vercel/blob/client";
+import type { SentFile } from "../components/chat/stream";
 import type {
+  ExplorationStep,
   AnalysisOverview,
   FileRecord,
   GraphPayload,
   Repository,
-  SyllabusSection,
   TreeNode,
 } from "../types";
 
@@ -142,9 +143,16 @@ export const api = {
     json<{ tree: TreeNode; files: FileRecord[] }>(fetchApi(apiUrl(`/api/repositories/${id}/files`))),
   file: (id: string, fileId: string) =>
     json<FileRecord>(fetchApi(apiUrl(`/api/repositories/${id}/files/${fileId}`))),
-  syllabus: (id: string) =>
-    json<{ sections: SyllabusSection[] }>(fetchApi(apiUrl(`/api/repositories/${id}/syllabus`))),
-  toggleSyllabus: (id: string, sectionId: string) =>
+  /** The exact text that a chat question would send to the AI service. */
+  chatContext: (id: string, body: string) =>
+    json<{ files: SentFile[]; text: string }>(
+      fetchApi(apiUrl(`/api/repositories/${id}/chat/context`), { method: "POST", headers: { "Content-Type": "application/json" }, body }),
+    ),
+  exploration: (id: string) =>
+    json<{ sections: ExplorationStep[] }>(fetchApi(apiUrl(`/api/repositories/${id}/syllabus`))),
+  resetExploration: (id: string) =>
+    json<{ ok: boolean }>(fetchApi(apiUrl(`/api/repositories/${id}/syllabus/progress`), { method: "DELETE" })),
+  toggleExploration: (id: string, sectionId: string) =>
     json<{ id: string; completed: boolean }>(
       fetchApi(apiUrl(`/api/repositories/${id}/syllabus/${sectionId}/toggle`), { method: "POST" }),
     ),

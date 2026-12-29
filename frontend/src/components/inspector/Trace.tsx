@@ -1,14 +1,16 @@
-import { ArrowUpDown } from "lucide-react";
+import { ArrowUpDown, MessageSquare } from "lucide-react";
 import { useId, useState } from "react";
 import type { GraphPayload } from "../../types";
 import { useWorkspace } from "../../workspace/useWorkspace";
 import { findPath, importLinks } from "../graph/paths";
+import { useFileActions } from "../graph/useFileActions";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { FileLink, type FileNode } from "./lists";
 
 export function Trace({ graph, nodes, fileId }: { graph: GraphPayload; nodes: Map<string, FileNode>; fileId: string }) {
   const { from: chosenFrom, to, anyDirection, show } = useWorkspace();
+  const { ask } = useFileActions();
   const from = chosenFrom ?? (to ? null : fileId);
   const links = importLinks(graph.edges);
   const path = from && to ? findPath(links, from, to, anyDirection) : null;
@@ -43,6 +45,7 @@ export function Trace({ graph, nodes, fileId }: { graph: GraphPayload; nodes: Ma
               </li>
             ))}
           </ol>
+          <Button size="sm" className="mt-2" onClick={() => ask({ fileId, path: path.map(({ id }) => id) }, "Explain how these files work together.")}><MessageSquare size={13} /> Ask about this path</Button>
         </section>
       ) : (
         <div role="status" className="space-y-2">

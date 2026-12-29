@@ -1,11 +1,11 @@
 import { lazy, Suspense } from "react";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { SiteLayout } from "./components/layout/SiteLayout";
 import { AppShell } from "./components/layout/AppShell";
 import { ProfilePage } from "./pages/ProfilePage";
 import { AccountPage } from "./pages/AccountPage";
 import { DashboardPage } from "./pages/DashboardPage";
-import { SyllabusPage } from "./pages/SyllabusPage";
+import { ExplorePage } from "./pages/ExplorePage";
 import { LoadingSkeleton } from "./components/layout/LoadingSkeleton";
 
 import { PublicSearchPage } from "./pages/PublicSearch";
@@ -23,7 +23,8 @@ export default function App() {
       <Route path="/r/:repoId" element={<AppShell />}>
         <Route index element={<Navigate to="graph" replace />} />
         <Route path="dashboard" element={<DashboardPage />} />
-        <Route path="syllabus" element={<SyllabusPage />} />
+        <Route path="explore" element={<ExplorePage />} />
+        <Route path="syllabus" element={<OldExploreAddress />} />
         <Route path="graph" element={<Suspense fallback={<LoadingView />}><GraphPage /></Suspense>} />
       </Route>
       <Route element={<SiteLayout />}>
@@ -38,6 +39,11 @@ export default function App() {
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
+}
+
+/** Links from before the page was renamed. */
+function OldExploreAddress() {
+  return <Navigate to={{ pathname: "../explore", search: useLocation().search }} replace />;
 }
 
 function LoadingView() {

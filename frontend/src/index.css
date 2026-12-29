@@ -243,7 +243,40 @@ svg.edge-in path {
   font-size: 12px;
 }
 
+.markdown-body pre code {
+  border: 0;
+  padding: 0;
+}
+
+.markdown-body :is(ul, ol) {
+  margin: 0 0 0.7em;
+  padding-left: 1.4em;
+  list-style: disc;
+}
+
+.markdown-body ol {
+  list-style: decimal;
+}
+
+.markdown-body :is(h1, h2, h3, h4) {
+  margin: 1em 0 0.4em;
+  font-weight: 600;
+}
+
+.markdown-body table {
+  display: block;
+  overflow-x: auto;
+  margin-bottom: 0.7em;
+}
+
+.markdown-body :is(th, td) {
+  border: 1px solid var(--border);
+  padding: 3px 8px;
+  text-align: left;
+}
+
 .markdown-body pre {
+  margin-bottom: 0.7em;
   overflow: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius-control);

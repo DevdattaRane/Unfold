@@ -9,9 +9,13 @@ class ChatMessage(BaseModel):
 
 
 class ChatRequest(BaseModel):
-    message: str
+    message: str = Field(min_length=1, max_length=8_000)
     selected_file_id: str | None = None
-    history: list[ChatMessage] = Field(default_factory=list)
+    # The first and last selected line of that file.
+    lines: tuple[int, int] | None = None
+    # The files of a traced path, in order.
+    path_file_ids: list[str] = Field(default_factory=list, max_length=50)
+    history: list[ChatMessage] = Field(default_factory=list, max_length=200)
 
 
 class ImpactRequest(BaseModel):

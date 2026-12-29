@@ -1,12 +1,12 @@
-import { ArrowRight, BookOpen, Folder, Network } from "lucide-react";
+import { ArrowRight, BookOpen, Folder } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { FileRow } from "../components/graph/FileRow";
 import { useFileActions } from "../components/graph/useFileActions";
 import { LoadingSkeleton } from "../components/layout/LoadingSkeleton";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { buttonClass } from "../components/ui/buttonClass";
-import { IconButton } from "../components/ui/IconButton";
 import { ErrorState } from "../components/ui/states";
 import { api } from "../services/api";
 import { cached, projectKeyFor } from "../services/projectCache";
@@ -78,7 +78,10 @@ function Overview({ repo, analysis, files, folders, projectKey }: Loaded & { rep
                 {" · "}{repo.analyzed_at ? `analyzed ${ago(repo.analyzed_at)}` : `added ${ago(repo.created_at)}`}
               </p>
             </div>
-            <Link to={`/r/${repo.id}/graph`} className={buttonClass("primary")}>Explore graph <ArrowRight size={14} /></Link>
+            <div className="flex flex-wrap gap-2">
+              <Link to={`/r/${repo.id}/explore`} className={buttonClass("secondary")}>Guided exploration</Link>
+              <Link to={`/r/${repo.id}/graph`} className={buttonClass("primary")}>Explore graph <ArrowRight size={14} /></Link>
+            </div>
           </div>
           {analysis.description ? (
             <p className="mt-3 max-w-3xl text-[15px] leading-6 text-text">
@@ -89,9 +92,9 @@ function Overview({ repo, analysis, files, folders, projectKey }: Loaded & { rep
 
         <Section title="Where to start" note="Found by file names, start scripts and main blocks. A likely entry point is a good guess, not a fact." target="dashboard-start">
           <ul className="divide-y divide-border">
-            {readme ? <FileRow file={readme} note="What the authors say about the project" icon={<BookOpen size={14} />} /> : null}
+            {readme ? <Row file={readme} note="What the authors say about the project" icon={<BookOpen size={14} />} /> : null}
             {entries.map(({ entry, file }) => file ? (
-              <FileRow key={entry.file_id} file={file} note={entry.reason} badge={entry.confidence === "confirmed" ? <Badge tone="success">Confirmed entry</Badge> : <Badge>Likely entry</Badge>} />
+              <Row key={entry.file_id} file={file} note={entry.reason} badge={entry.confidence === "confirmed" ? <Badge tone="success">Confirmed entry</Badge> : <Badge>Likely entry</Badge>} />
             ) : null)}
           </ul>
           {!entries.length ? <p className="py-2 text-secondary">No entry point was found. The files that others use most, below, are a good place to start.</p> : null}
@@ -113,13 +116,13 @@ function Overview({ repo, analysis, files, folders, projectKey }: Loaded & { rep
           </Section>
           <Section title="Files that others use most" note="A change here can reach many other files.">
             <ul className="divide-y divide-border">
-              {connected.map((file) => <FileRow key={file.id} file={file} note={`Used by ${plural(file.in_degree, "file")} · imports ${file.out_degree}`} />)}
+              {connected.map((file) => <Row key={file.id} file={file} note={`Used by ${plural(file.in_degree, "file")} · imports ${file.out_degree}`} />)}
             </ul>
             {!connected.length ? <p className="py-2 text-secondary">No file imports another one.</p> : null}
           </Section>
           <Section title="Largest source files" note="Lines with text. Large is not the same as bad.">
             <ul className="divide-y divide-border">
-              {largest.map((file) => <FileRow key={file.id} file={file} note={plural(file.lines_of_code, "line")} />)}
+              {largest.map((file) => <Row key={file.id} file={file} note={plural(file.lines_of_code, "line")} />)}
             </ul>
             {!largest.length ? <p className="py-2 text-secondary">No Python, JavaScript or TypeScript files.</p> : null}
           </Section>
@@ -143,18 +146,8 @@ function Section({ title, note, target, children }: { title: string; note?: stri
   );
 }
 
-function FileRow({ file, note, icon, badge }: { file: FileRecord; note: string; icon?: ReactNode; badge?: ReactNode }) {
-  const { openSource, focus } = useFileActions();
-  return (
-    <li className="flex items-center gap-2 py-1">
-      <button type="button" title={`Open ${file.path}`} onClick={() => openSource(file.id)} className="-mx-1 min-w-0 flex-1 cursor-pointer rounded-control px-1 py-0.5 text-left hover:bg-surface-hover">
-        <span className="flex items-center gap-1.5 font-mono text-[12px] text-accent">{icon}<span className="min-w-0 break-all">{file.path}</span></span>
-        <span className="text-[12px] text-secondary">{note}</span>
-      </button>
-      {badge}
-      {file.in_degree + file.out_degree ? <IconButton label={`Show the connections of ${file.name}`} onClick={() => focus(file.id)}><Network size={14} /></IconButton> : null}
-    </li>
-  );
+function Row({ file, ...rest }: { file: FileRecord; note: string; icon?: ReactNode; badge?: ReactNode }) {
+  return <FileRow id={file.id} path={file.path} connected={file.in_degree + file.out_degree > 0} {...rest} />;
 }
 
 /** The file that proves a statement. */
@@ -232,7 +225,7 @@ function Few({ files, note }: { files: FileRecord[]; note: (file: FileRecord) =>
   const [all, setAll] = useState(false);
   return (
     <>
-      <ul className="mt-1 divide-y divide-border">{(all ? files : files.slice(0, 5)).map((file) => <FileRow key={file.id} file={file} note={note(file)} />)}</ul>
+      <ul className="mt-1 divide-y divide-border">{(all ? files : files.slice(0, 5)).map((file) => <Row key={file.id} file={file} note={note(file)} />)}</ul>
       {files.length > 5 ? <Button variant="accent" size="sm" className="-ml-2" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${files.length}`}</Button> : null}
     </>
   );
@@ -283,7 +276,7 @@ function AiExplanation({ repoId, saved }: { repoId: string; saved: string }) {
   }
 
   return (
-    <Section title="Explanation by AI" note="Optional. Everything above comes from the code itself. This text is written by AI from the analysis and can be wrong.">
+    <Section title="Explanation by AI" note="Optional. Everything above comes from the code itself. This text is written by Google’s AI service from the analysis above and can be wrong.">
       {text ? <p className="mt-2 whitespace-pre-wrap text-[14px] leading-6 text-text">{text}</p> : null}
       {error ? <p role="alert" className="mt-2 text-danger">{error}</p> : null}
       <Button className="mt-2" onClick={generate} disabled={busy}>{busy ? "Writing…" : text ? "Write again" : "Explain this project"}</Button>

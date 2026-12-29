@@ -90,14 +90,15 @@ function Palette({ initial, repo, onToggleFiles }: { initial: string; repo: Repo
         action("Show in graph", () => file.inGraph({ fileId: current.id, full: false }), current.name),
         action("Focus in graph", () => file.focus(current.id), current.name),
         action("Show impact", () => file.showImpact(current.id), current.name),
+        action("Ask about this file", () => file.ask({ fileId: current.id }, `Explain ${current.name}.`), current.name),
         action("Trace from this file", () => file.traceFrom(current.id), current.name),
         ...(github ? [action("Open on GitHub", () => void window.open(github, "_blank", "noopener"), current.name)] : []),
       ] : []),
       ...(repo ? [
         action("Go to graph", go(`/r/${repo.id}/graph`)),
         action("Go to overview", go(`/r/${repo.id}/dashboard`)),
-        action("Go to roadmap", go(`/r/${repo.id}/syllabus`)),
-        action("Open chat", () => show({ panel: "chat" })),
+        action("Go to guided exploration", go(`/r/${repo.id}/explore`)),
+        action("Ask Unfold", () => show({ panel: "chat" })),
         ...(panel ? [action("Close side panel", () => show({ panel: null }))] : []),
         ...(onToggleFiles ? [action("Show or hide files", onToggleFiles)] : []),
         action("Analyze this project again", () => {

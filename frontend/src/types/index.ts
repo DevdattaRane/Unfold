@@ -119,7 +119,6 @@ export interface AnalysisOverview {
   languages: Record<string, number>;
   frameworks: string[];
   libraries: string[];
-  syllabus: SyllabusSection[];
   stats: GraphPayload["stats"];
   file_count: number;
   repo_summary?: string | null;
@@ -130,15 +129,19 @@ export interface AnalysisOverview {
   skipped?: Record<string, number> | null;
 }
 
-export interface SyllabusSection {
+interface FileLink {
   id: string;
-  title: string;
-  explanation: string;
-  files: Array<{ id: string; name: string; path: string; category: string }>;
-  completed?: boolean;
+  path: string;
 }
 
-export interface ChatMessage {
-  role: "user" | "assistant";
-  content: string;
+/** One step of the guided exploration, made by the backend from the analysis. */
+export interface ExplorationStep {
+  id: string;
+  title: string;
+  goal: string;
+  explanation: string;
+  files: Array<FileLink & { note: string; line: number | null }>;
+  relations: Array<{ from: FileLink; to: FileLink; note: string }>;
+  action: { kind?: "source" | "focus" | "folders" | "trace" | "impact"; label?: string; file?: string; line?: number; from?: string; to?: string };
+  completed?: boolean;
 }

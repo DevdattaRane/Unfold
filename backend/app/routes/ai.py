@@ -9,7 +9,7 @@ from anyio.to_thread import run_sync
 from fastapi import APIRouter, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 
-from app.ai.context import SYSTEM_RULES, architecture_brief, retrieve_context
+from app.ai.context import SYSTEM_RULES, architecture_brief, as_data, chat_context, retrieve_context
 from app.ai.gemma import generate, stream_error_message, stream_generate
 from app.config import settings
 from app.limits import limit_ai
@@ -43,7 +43,7 @@ async def summarize_repo(repository_id: str, stream: bool = False, refresh: bool
         f"{SYSTEM_RULES}\n\nWrite a concise architecture overview of this repository.\n"
         "Cover purpose, technologies, important modules, likely entry points, and major internal relationships.\n"
         "Use only this context:\n\n"
-        f"{architecture_brief(analysis)}"
+        f"{as_data(architecture_brief(analysis))}"
     )
     if stream:
         def events():
@@ -119,12 +119,14 @@ async def summarize_file(repository_id: str, file_id: str, refresh: bool = False
     prompt = (
         f"{SYSTEM_RULES}\n\nSummarize this file for a developer exploring the repository.\n"
         "Explain its responsibilities, important symbols, imports, and who depends on it.\n"
-        f"File: {public['path']}\nCategory: {public['category']}\n"
-        f"Exports: {public.get('exports')}\nInternal imports: {public.get('internal_dependencies')}\n"
-        f"Dependents: {public.get('dependents')}\n\n"
-        f"Source excerpt (limited to {FILE_SUMMARY_SOURCE_CHARS} characters):\n"
-        f"{content[:FILE_SUMMARY_SOURCE_CHARS]}\n\n"
-        f"Related files:\n{json.dumps([{k: v for k, v in item.items() if k != 'snippet'} | {'snippet': item['snippet'][:1200]} for item in context], indent=2)}"
+        + as_data(
+            f"File: {public['path']}\nCategory: {public['category']}\n"
+            f"Exports: {public.get('exports')}\nInternal imports: {public.get('internal_dependencies')}\n"
+            f"Dependents: {public.get('dependents')}\n\n"
+            f"Source excerpt (limited to {FILE_SUMMARY_SOURCE_CHARS} characters):\n"
+            f"{content[:FILE_SUMMARY_SOURCE_CHARS]}\n\n"
+            f"Related files:\n{json.dumps([{k: v for k, v in item.items() if k != 'snippet'} | {'snippet': item['snippet'][:1200]} for item in context], indent=2)}"
+        )
     )
     try:
         text = await run_sync(generate, prompt, limiter=_ai_limiter)
@@ -144,7 +146,7 @@ async def summarize_file(repository_id: str, file_id: str, refresh: bool = False
             "Unexpected file summary generation failure",
             extra={"repository_id": repository_id, "file_id": file_id, "model": settings.gemma_model},
         )
-        raise HTTPException(502, "Gemma could not generate a summary. Please retry.") from exc
+        raise HTTPException(502, "The AI service could not write a summary. Please try again.") from exc
     try:
         # Read again: another summary may have been saved while this one was generated.
         summaries = dict((store.get(repository_id) or {}).get("summaries") or {})
@@ -159,42 +161,37 @@ async def summarize_file(repository_id: str, file_id: str, refresh: bool = False
     return {"summary": text, "cached": False, "model": settings.gemma_model}
 
 
-@router.post("/{repository_id}/chat", dependencies=[Depends(limit_ai)])
-async def chat(repository_id: str, payload: ChatRequest):
-    repo = _ready(repository_id)
-    analysis = repo["analysis"]
-    snippets = retrieve_context(
-        analysis,
+def _chat_prompt(repo: dict, payload: ChatRequest) -> tuple[str, list[dict]]:
+    content, sent = chat_context(
+        repo["analysis"],
         payload.message,
+        Path(repo["extract_dir"]),
         payload.selected_file_id,
-        repository_root=Path(repo["extract_dir"]),
+        payload.lines,
+        payload.path_file_ids,
     )
-    history = payload.history[-8:]
-    history_text = "\n".join(f"{msg.role}: {msg.content}" for msg in history)
-    selected = ""
-    if payload.selected_file_id:
-        public = next((item for item in analysis["files"] if item["id"] == payload.selected_file_id), None)
-        if public:
-            selected = f"Currently selected file: {public['path']}\n"
-    prompt = (
-        f"{SYSTEM_RULES}\n\nArchitecture brief:\n{architecture_brief(analysis)}\n\n"
-        f"{selected}Retrieved file context:\n"
-        f"{json.dumps(snippets, indent=2)}\n\n"
-        f"Conversation:\n{history_text}\nuser: {payload.message}\nassistant:"
-    )
+    history = "\n".join(f"{item.role}: {item.content[:4_000]}" for item in payload.history[-8:])
+    return f"{SYSTEM_RULES}\n{as_data(content)}\n\nConversation:\n{history}\nuser: {payload.message}\nassistant:", sent
+
+
+@router.post("/{repository_id}/chat/context")
+def chat_preview(repository_id: str, payload: ChatRequest):
+    """Shows what a question would send to the AI service. Nothing is sent."""
+    prompt, sent = _chat_prompt(_ready(repository_id), payload)
+    return {"files": sent, "text": prompt}
+
+
+@router.post("/{repository_id}/chat", dependencies=[Depends(limit_ai)])
+def chat(repository_id: str, payload: ChatRequest):
+    repo = _ready(repository_id)
+    prompt, sent = _chat_prompt(repo, payload)
 
     def event_stream():
-        full = []
         yield f"data: {json.dumps({'status': 'started'})}\n\n"
+        yield f"data: {json.dumps({'files': sent})}\n\n"
         try:
             for chunk in stream_generate(prompt):
-                full.append(chunk)
                 yield f"data: {json.dumps({'text': chunk})}\n\n"
-            answer = "".join(full)
-            chat_log = list(repo.get("chat") or [])
-            chat_log.append({"role": "user", "content": payload.message})
-            chat_log.append({"role": "assistant", "content": answer})
-            store.update(repository_id, chat=chat_log[-40:])
             yield f"data: {json.dumps({'done': True, 'model': settings.gemma_model})}\n\n"
         except HTTPException as exc:
             yield f"data: {json.dumps({'error': exc.detail})}\n\n"
@@ -221,9 +218,9 @@ async def impact_explain(repository_id: str, payload: ChatRequest):
         f"{SYSTEM_RULES}\n\nExplain change impact if {public['path']} is modified.\n"
         "Separate direct dependents from possible indirect impact.\n"
         "Do not claim this is a runtime call graph.\n"
-        f"Direct dependents: {[by_id.get(i) for i in inbound.get(file_id, [])]}\n"
-        f"Direct dependencies: {[by_id.get(i) for i in outbound.get(file_id, [])]}\n"
-        f"Question: {payload.message}"
+        + as_data(f"Direct dependents: {[by_id.get(i) for i in inbound.get(file_id, [])]}\n"
+                  f"Direct dependencies: {[by_id.get(i) for i in outbound.get(file_id, [])]}")
+        + f"\nQuestion: {payload.message}"
     )
     return {"summary": await run_sync(generate, prompt, limiter=_ai_limiter), "model": settings.gemma_model}
 

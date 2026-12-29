@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, BackgroundTasks, File, HTTPException, Re
 from fastapi.responses import StreamingResponse
 from starlette.concurrency import run_in_threadpool
 
+from app.analyzers.syllabus import build_syllabus
 from app.config import settings
 from app.limits import limit_imports, limit_uploads, upload_ticket
 from app.sessions import creator, may_delete, session
@@ -303,7 +304,6 @@ async def analysis(repository_id: str):
         "languages": data.get("languages"),
         "frameworks": data.get("frameworks"),
         "libraries": data.get("libraries"),
-        "syllabus": data.get("syllabus"),
         "stats": data.get("graph", {}).get("stats"),
         "file_count": len(data.get("files") or []),
         "repo_summary": repo.get("repo_summary"),
@@ -412,20 +412,27 @@ async def syllabus(repository_id: str):
     data = repo["analysis"]
     progress = repo.get("syllabus_progress") or {}
     sections = []
-    for section in data.get("syllabus") or []:
+    for section in build_syllabus(data):
         sections.append({**section, "completed": bool(progress.get(section["id"]))})
     return {"sections": sections}
 
 
 @router.post("/{repository_id}/syllabus/{section_id}/toggle")
 async def toggle_syllabus(repository_id: str, section_id: str):
-    repo = store.get(repository_id)
-    if not repo:
-        raise HTTPException(404, "Repository not found.")
+    repo = _ready_repository(repository_id)
+    if section_id not in {step["id"] for step in build_syllabus(repo["analysis"])}:
+        raise HTTPException(404, "Step not found.")
     progress = dict(repo.get("syllabus_progress") or {})
     progress[section_id] = not progress.get(section_id, False)
     store.update(repository_id, syllabus_progress=progress)
     return {"id": section_id, "completed": progress[section_id]}
+
+
+@router.delete("/{repository_id}/syllabus/progress")
+async def reset_syllabus(repository_id: str):
+    _ready_repository(repository_id)
+    store.update(repository_id, syllabus_progress={})
+    return {"ok": True}
 
 
 def _stream_json(data: dict) -> StreamingResponse:

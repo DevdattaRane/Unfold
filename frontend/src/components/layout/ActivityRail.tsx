@@ -1,11 +1,11 @@
-import { BookOpen, FolderTree, LayoutDashboard, Network, Search, type LucideIcon } from "lucide-react";
+import { Compass, FolderTree, LayoutDashboard, Network, Search, type LucideIcon } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import { useAppStore } from "../../store/useAppStore";
 
 const VIEWS: [path: string, label: string, icon: LucideIcon][] = [
   ["dashboard", "Overview", LayoutDashboard],
   ["graph", "Graph", Network],
-  ["syllabus", "Roadmap", BookOpen],
+  ["explore", "Explore", Compass],
 ];
 
 const item = "flex h-13 flex-1 cursor-pointer flex-col items-center justify-center gap-1 rounded-control text-[11px] transition-colors md:w-full md:flex-none";

@@ -16,8 +16,8 @@ def client():
         logger.warning("Gemma generation requested without an API key", extra={"model": settings.gemma_model})
         raise HTTPException(
             503,
-            "Gemma is not configured. Set GEMINI_API_KEY in backend/.env. "
-            "Unfold uses Google's hosted Gemma API; it does not run the model locally.",
+            "AI is not set up on this Unfold. Everything else works without it. "
+            "To turn it on, set GEMINI_API_KEY in backend/.env.",
         )
     from google import genai
     from google.genai import types
@@ -47,7 +47,7 @@ def generate(prompt: str) -> str:
         raise HTTPException(status_code, detail) from exc
     text = getattr(response, "text", None)
     if not isinstance(text, str) or not text.strip():
-        raise HTTPException(502, "Gemma returned an empty response.")
+        raise HTTPException(502, "The AI service returned an empty answer. Please try again.")
     return text.strip()
 
 
@@ -80,21 +80,21 @@ def _generation_error(error: Exception) -> tuple[int, str]:
 
     if isinstance(error, APIError):
         if error.code == 429:
-            return 429, "Gemma is currently rate limited. Check your Google AI Studio quota and try again shortly."
+            return 429, "The AI service is rate limited right now. Please try again in a minute."
         if error.code in {401, 403}:
-            return 503, "Gemma API authentication or model access is unavailable. Check the backend configuration."
+            return 503, "The AI service refused the authentication. Whoever runs this Unfold has to check GEMINI_API_KEY."
         if error.code == 404:
-            return 503, f"Gemma model '{settings.gemma_model}' is unavailable. Check GEMMA_MODEL in the backend configuration."
+            return 503, "The AI model is not available. Whoever runs this Unfold has to check GEMMA_MODEL."
         if error.code is not None and error.code >= 500:
-            return 503, "Google's Gemma service is temporarily unavailable. Try again shortly."
+            return 503, "The AI service is not available right now. Please try again shortly."
         if error.code is not None:
-            return 502, f"Gemma rejected the request (HTTP {error.code}). Check the model configuration and try again."
+            return 502, f"The AI service rejected the request (HTTP {error.code})."
     if isinstance(error, TimeoutError) or "timeout" in type(error).__name__.lower():
-        return 504, "Gemma took too long to respond. Try again."
+        return 504, "The AI service took too long to answer. Please try again."
     if (
         isinstance(error, OSError)
         or "network" in type(error).__name__.lower()
         or "connect" in type(error).__name__.lower()
     ):
-        return 503, "Could not reach Google's Gemma service. Check the backend network connection and retry."
-    return 502, "Gemma could not generate a response. Check the backend logs and try again."
+        return 503, "The AI service could not be reached. Please try again."
+    return 502, "The AI service could not answer. Please try again."

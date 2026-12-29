@@ -1,7 +1,9 @@
-import { Route } from "lucide-react";
+import { MessageSquare, Route } from "lucide-react";
 import type { GraphPayload } from "../../types";
 import { useWorkspace } from "../../workspace/useWorkspace";
 import { importLinks, reach } from "../graph/paths";
+import { useFileActions } from "../graph/useFileActions";
+import { Button } from "../ui/Button";
 import { IconButton } from "../ui/IconButton";
 import { SegmentedControl } from "../ui/SegmentedControl";
 import { FileLink, Listing, type FileNode } from "./lists";
@@ -15,6 +17,7 @@ const DEPTHS = [
 
 export function Impact({ graph, nodes, fileId }: { graph: GraphPayload; nodes: Map<string, FileNode>; fileId: string }) {
   const { depth, show } = useWorkspace();
+  const { ask } = useFileActions();
   const reached = [...reach(importLinks(graph.edges), fileId, "in", depth ?? Infinity)].slice(1);
   const direct = reached.filter(([, { steps }]) => steps === 1).length;
   const packages = new Map<string, typeof reached>();
@@ -52,6 +55,7 @@ export function Impact({ graph, nodes, fileId }: { graph: GraphPayload; nodes: M
           )}
         />
       ))}
+      {reached.length ? <Button size="sm" onClick={() => ask({ fileId }, `What could a change in ${nodes.get(fileId)?.data.name} affect?`)}><MessageSquare size={13} /> Ask about the impact</Button> : null}
       <p className="text-[12px] text-secondary">Based on static imports. Not every change breaks these files, and connections made while the program runs are not seen.</p>
     </>
   );

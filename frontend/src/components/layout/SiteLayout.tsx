@@ -49,6 +49,8 @@ function SiteHeader({ user }: { user?: Account | null }) {
             <Button variant="ghost" onClick={async () => {
               try {
                 await api.logout();
+                // The next person at this browser should not see the questions.
+                sessionStorage.clear();
                 window.location.assign("/login");
               } catch {
                 setError("Could not sign out. Please try again.");
