@@ -6,7 +6,8 @@ from typing import Any
 
 
 IMPORT_FROM_RE = re.compile(
-    r"""(?:import|export)\s+(?:type\s+)?(?:[\w*\s{},$]+from\s+)?['"]([^'"]+)['"]""",
+    # Never read past the next import/export, or a long run of them takes quadratic time.
+    r"""(?:import|export)\s++(?:type\s++)?(?:(?:(?!(?:import|export)\s)[\w*\s{},$])+from\s++)?['"]([^'"]+)['"]""",
     re.MULTILINE,
 )
 EXPORT_NAMES_RE = re.compile(
@@ -24,7 +25,7 @@ def parse_javascript(path: str, source: str) -> dict[str, Any]:
     for regex in (IMPORT_FROM_RE, REQUIRE_RE, DYNAMIC_IMPORT_RE):
         specs.extend(regex.findall(source))
 
-    imports = [{"module": spec, "kind": _kind_for(spec, source)} for spec in _unique(specs)]
+    imports = [{"module": spec} for spec in _unique(specs)]
     exports = EXPORT_NAMES_RE.findall(source)
     inheritance = [{"child": child, "parent": parent} for child, parent in EXTENDS_RE.findall(source)]
     return {
@@ -58,15 +59,6 @@ def resolve_js_import(spec: str, current_path: str, path_index: dict[str, str]) 
         if option in path_index:
             return option
     return None
-
-
-def _kind_for(spec: str, source: str) -> str:
-    if f"export" in source and spec in source:
-        if re.search(rf"export\s+.*from\s+['\"]{re.escape(spec)}['\"]", source):
-            return "reexport"
-    if spec.startswith("."):
-        return "relative"
-    return "package"
 
 
 def _unique(values: list[str]) -> list[str]:
