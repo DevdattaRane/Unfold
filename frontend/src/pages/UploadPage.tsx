@@ -86,9 +86,10 @@ export function UploadPage({ user }: { user?: Account }) {
     try {
       const repo = await api.upload(file, setProgress, !!user);
       setActive(repo);
-      setProgress(100);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Upload failed");
+    } finally {
+      setProgress(null);
     }
   }
 
@@ -206,7 +207,7 @@ export function UploadPage({ user }: { user?: Account }) {
           <p className="mt-2 text-[12px] text-subtle">
             {user?.provider === "github" ? "Public and authorized private repositories" : "Public GitHub repositories"} · {maxUploadMb === null ? "upload limit set by backend" : `max ${maxUploadMb} MB archive`}
           </p>
-          {progress !== null && !active ? <p className="mt-3 text-xs text-muted">Uploading {progress}%</p> : null}
+          {progress !== null ? <p className="mt-3 text-xs text-muted">Uploading {progress}%</p> : null}
         </motion.div>
 
         {active ? (
