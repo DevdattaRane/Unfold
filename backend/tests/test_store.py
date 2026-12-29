@@ -122,6 +122,12 @@ class LocalRepositoryStoreTests(unittest.TestCase):
         self.assertEqual(repository["status"], "failed")
         self.assertIn("Import this repository again", repository["error"])
 
+    def test_lists_the_newest_repository_first(self) -> None:
+        for number in (2, 3, 1):
+            repository = {"id": str(number), "name": "a", "owner": "a", "created_at": f"2026-01-0{number}"}
+            self.store.create({**repository, "status": "ready", "stage": "ready"})
+        self.assertEqual([item["id"] for item in self.store.list()], ["3", "2", "1"])
+
     def test_delete_is_idempotent(self) -> None:
         self.assertFalse(self.store.delete("missing"))
         self.store.create(

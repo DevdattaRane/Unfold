@@ -201,7 +201,9 @@ class RepositoryStore:
         if pool is None:
             with self._lock:
                 self._load_saved()
-                return [self._public_view(repo) for repo in self._repos.values() if repo.get("account_id") == account]
+                repos = [repo for repo in self._repos.values() if repo.get("account_id") == account]
+            repos.sort(key=lambda repo: repo["created_at"], reverse=True)
+            return [self._public_view(repo) for repo in repos]
         with pool.connection() as connection:
             rows = connection.execute(
                 _PUBLIC_QUERY + """
