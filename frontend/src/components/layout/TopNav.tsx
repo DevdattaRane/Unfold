@@ -63,26 +63,26 @@ export function TopNav({ repoId }: { repoId: string }) {
       <div className="flex items-center gap-2">
         {currentRepo?.status === "ready" && <button
           type="button"
-          title={currentRepo.saved ? "Project saved" : "Save project"}
-          aria-label={currentRepo.saved ? "Project saved" : "Save project"}
-          disabled={saving || currentRepo.saved}
+          title={currentRepo.saved ? "Remove from saved projects" : "Save project"}
+          aria-label={currentRepo.saved ? "Remove from saved projects" : "Save project"}
+          disabled={saving}
           className="flex items-center gap-1 rounded-control px-2 py-1.5 text-[13px] text-accent"
           onClick={async () => {
             setSaving(true);
             setSaveError("");
             try {
-              await api.saveRepo(repoId);
+              const { saved } = await api.saveRepo(repoId, !currentRepo.saved);
               const state = useAppStore.getState();
-              if (state.repo?.id === repoId) state.setRepo({ ...state.repo, saved: true });
+              if (state.repo?.id === repoId) state.setRepo({ ...state.repo, saved });
             } catch (error) {
-              setSaveError(error instanceof Error ? error.message : "Could not save project.");
+              setSaveError(error instanceof Error ? error.message : "Could not update saved projects.");
             } finally {
               setSaving(false);
             }
           }}
         >
           <Bookmark size={14} fill={currentRepo.saved ? "currentColor" : "none"} />
-          <span className="hidden sm:inline">{currentRepo.saved ? "Saved" : saving ? "Saving…" : "Save project"}</span>
+          <span className="hidden sm:inline">{saving ? "Saving…" : currentRepo.saved ? "Saved" : "Save project"}</span>
         </button>}
         {saveError && <span role="alert" className="text-xs text-danger">{saveError}</span>}
         <NavLink

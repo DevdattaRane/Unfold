@@ -57,6 +57,14 @@ class ProjectTests(unittest.TestCase):
         store.update(self.repo_id, package_counts=None)
         self.assertEqual(client.get(f"{self.path}/packages").json(), counts)
 
+    def test_a_project_can_be_saved_and_removed_from_saved(self) -> None:
+        run_analysis(self.repo_id)
+        client = TestClient(app)
+        for saved in (True, False):
+            response = client.put(f"{self.path}/saved", params={"saved": saved})
+            self.assertEqual(response.json(), {"saved": saved})
+            self.assertIs(client.get(self.path).json()["saved"], saved)
+
     def test_an_interrupted_analysis_finishes_after_a_restart(self) -> None:
         store.update(self.repo_id, status="analyzing", stage="detecting_imports")
         with TestClient(app) as client:

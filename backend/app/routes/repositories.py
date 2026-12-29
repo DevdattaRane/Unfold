@@ -218,15 +218,15 @@ async def get_repository(repository_id: str):
 
 
 @router.put("/{repository_id}/saved")
-def save_repository(repository_id: str, user=Depends(session)):
+def save_repository(repository_id: str, saved: bool = True, user=Depends(session)):
     repo = store.get(repository_id)
     if not repo or repo.get("account_id") != (user["account"] if user else None):
         raise HTTPException(404, "Repository not found.")
     if repo["status"] != "ready":
         raise HTTPException(409, "Wait for analysis to finish before saving.")
-    if not store.update(repository_id, saved=True):
+    if not store.update(repository_id, saved=saved):
         raise HTTPException(404, "Repository not found.")
-    return {"saved": True}
+    return {"saved": saved}
 
 
 @router.delete("/{repository_id}")
