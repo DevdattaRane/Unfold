@@ -222,6 +222,10 @@ def _resolve_ref(owner: str, repository: str, ref_path: tuple[str, ...], token: 
         )
         if _github_api_json(url, not_found_ok=True, **({"token": token} if token else {})) is not None:
             return candidate
+    # This reports a missing repository, so that the message below is only about the branch.
+    _github_api_json(
+        f"https://api.github.com/repos/{quote(owner)}/{quote(repository)}", **({"token": token} if token else {})
+    )
     raise GitHubImportError("The branch, tag, or commit in this GitHub URL was not found.")
 
 
@@ -243,7 +247,7 @@ def _github_api_json(url: str, not_found_ok: bool = False, token: str = "") -> d
     except urllib.error.HTTPError as exc:
         error_body = _read_http_error(exc)
         # GitHub answers 422, not 404, when the repository exists but the ref does not.
-        if not_found_ok and exc.code in {404, 422}:
+        if not_found_ok and (exc.code == 404 or (exc.code == 422 and "no commit found" in error_body)):
             return None
         _log_github_http_error("API request", exc, error_body)
         if exc.code == 404:
@@ -314,7 +318,9 @@ def _download_archive(owner: str, repository: str, ref: str, destination, token:
         _log_github_http_error("archive download", exc, error_body)
         if exc.code == 404:
             raise GitHubImportError(
-                "GitHub returned no archive for the selected branch. Confirm the repository is accessible."
+                "GitHub repository not found, private or empty. Check the link and your access."
+                if ref == "HEAD"
+                else "GitHub returned no archive for the selected branch. Confirm the repository is accessible."
             ) from exc
         if exc.code in {403, 429} and (
             exc.code == 429 or exc.headers.get("X-RateLimit-Remaining") == "0" or "rate limit" in error_body

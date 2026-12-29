@@ -49,7 +49,7 @@ def build_analysis(
             elif ext in {".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"}:
                 parsed[file["id"]] = parse_cached(ext, file["path"], source, parse_javascript)
         except Exception:  # noqa: BLE001 - one unusual file must not fail the whole repository
-            logger.exception("Could not parse %s", file["path"])
+            logger.exception("Could not parse %r", file["path"])
             parsed[file["id"]]["parse_error"] = "This file could not be analyzed, so its imports and symbols are missing."
         file["has_main_guard"] = parsed[file["id"]].get("has_main_guard", False)
         file["exports"] = parsed[file["id"]].get("exports", [])

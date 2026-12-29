@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import unittest
 import tempfile
+from io import BytesIO
 import socket
 import urllib.error
 from pathlib import Path
@@ -11,6 +12,7 @@ from fastapi import HTTPException
 
 from app.services.github_service import (
     GitHubImportError,
+    _download_archive,
     _github_api_json,
     _resolve_ref,
     _scan_for_supported_files,
@@ -86,11 +88,28 @@ class GitHubUrlTests(unittest.TestCase):
         found.__enter__.return_value.read.return_value = b'{"sha": "commit"}'
         opener = Mock()
         opener.open.side_effect = [
-            urllib.error.HTTPError("https://api.github.com", 422, "Unprocessable Entity", {}, None),
+            urllib.error.HTTPError("https://api.github.com", 422, "Unprocessable Entity", {}, BytesIO(b'{"message": "No commit found for SHA: main/frontend"}')),
             found,
         ]
         with patch("app.services.github_service.urllib.request.build_opener", return_value=opener):
             self.assertEqual(_resolve_ref("owner", "repository", ("main", "frontend")), "main")
+
+
+    def test_a_missing_repository_is_not_reported_as_a_missing_branch(self) -> None:
+        def missing(request, timeout):
+            raise urllib.error.HTTPError(request.full_url, 404, "Not Found", {}, None)
+
+        with patch("app.services.github_service.urllib.request.build_opener", return_value=Mock(open=missing)):
+            with self.assertRaisesRegex(GitHubImportError, "repository not found"):
+                _resolve_ref("owner", "missing", ("main",))
+            with self.assertRaisesRegex(GitHubImportError, "repository not found"):
+                _download_archive("owner", "missing", "HEAD", BytesIO())
+
+    def test_other_422_answers_are_not_treated_as_a_missing_branch(self) -> None:
+        error = urllib.error.HTTPError("https://api.github.com", 422, "Unprocessable", {}, BytesIO(b"{}"))
+        with patch("app.services.github_service.urllib.request.build_opener", return_value=Mock(open=Mock(side_effect=error))):
+            with self.assertRaisesRegex(GitHubImportError, "HTTP 422"):
+                _resolve_ref("owner", "repository", ("main",))
 
 
 class GitHubResponseTests(unittest.TestCase):
