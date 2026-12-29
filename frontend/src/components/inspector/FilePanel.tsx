@@ -5,7 +5,7 @@ import { cached, projectKeyFor } from "../../services/projectCache";
 import { useAppStore } from "../../store/useAppStore";
 import type { FileRecord, GraphPayload } from "../../types";
 import type { Section } from "../../workspace/address";
-import { useWorkspace } from "../../workspace/useWorkspace";
+import { useBesideGraph, useWorkspace } from "../../workspace/useWorkspace";
 import { CategoryIcon } from "../graph/CategoryIcon";
 import { useFileActions } from "../graph/useFileActions";
 import { Badge } from "../ui/Badge";
@@ -59,6 +59,7 @@ export function FilePanel({ repoId }: { repoId: string }) {
 function OpenFile({ repoId, projectKey, fileId, graph, nodes }: { repoId: string; projectKey: string; fileId: string; graph: GraphPayload; nodes: Map<string, FileNode> }) {
   const { section, show } = useWorkspace();
   const actions = useFileActions();
+  const besideGraph = useBesideGraph();
   const [file, setFile] = useState<FileRecord | null>(null);
   const [error, setError] = useState("");
   const node = nodes.get(fileId);
@@ -84,7 +85,7 @@ function OpenFile({ repoId, projectKey, fileId, graph, nodes }: { repoId: string
         <p className="mt-1 text-[12px] text-secondary">{data.category} · {data.linesOfCode} lines · {data.dependencyCount} imports · used by {data.dependents ?? 0}</p>
         <div data-guide-target="details-actions" className="mt-2 flex flex-wrap gap-1.5">
           <Button size="sm" onClick={() => actions.openSource(fileId)}><FileCode2 size={13} /> Open source</Button>
-          <Button size="sm" onClick={() => actions.focus(fileId)}><Focus size={13} /> Focus in graph</Button>
+          <Button size="sm" className={besideGraph ? "md:hidden" : ""} onClick={() => actions.focus(fileId)}><Focus size={13} /> Focus in graph</Button>
           <Button size="sm" onClick={() => actions.traceFrom(fileId)}><Route size={13} /> Trace from here</Button>
         </div>
       </header>

@@ -70,8 +70,8 @@ export function GraphPage() {
 
   return (
     <section className="flex h-full min-h-0 flex-col">
-      <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-4 py-2">
-        <div>
+      <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border bg-surface px-3 py-1">
+        <div className="flex min-w-0 flex-1 basis-60 flex-wrap items-baseline gap-x-2">
           <h1 className="text-[13px] font-semibold text-text">Architecture</h1>
           <p className="text-[12px] text-secondary">{mode === "symbols" ? "Python functions, classes and methods · calls, containment and inheritance" : mode === "overview" ? (large ? "Choose a package and a starting file to trace its dependencies." : "Choose a folder to explore its files and dependencies.") : "An arrow points from a file to a file it imports."}</p>
         </div>

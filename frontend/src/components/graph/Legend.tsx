@@ -27,7 +27,6 @@ export function Legend({ symbols, types, stats, visibleNodes, visibleEdges }: {
           <ul className="space-y-1">
             <Line className="edge-out">Used by the selected {symbols ? "item" : "file"}</Line>
             <Line className="edge-in">Uses the selected {symbols ? "item" : "file"}, or impact</Line>
-            {symbols ? null : <Line className="edge-path">Traced path</Line>}
             {symbols ? <Line dash="2 3">contains</Line> : null}
             <Line dash="6 4">extends{symbols ? "" : ", matched by class name"}</Line>
           </ul>

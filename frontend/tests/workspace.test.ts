@@ -15,7 +15,8 @@ test("reads the address and ignores values it does not know", () => {
   assert.deepEqual(read("file=a&tab=trace&from=a&to=b&any=1&focus=2"), { ...nothing, fileId: "a", panel: "details", section: "trace", from: "a", to: "b", anyDirection: true, focus: 2 });
 });
 
-test("a focused or traced graph keeps its file when the panel closes", () => {
+test("a graph of one file keeps it when the panel closes", () => {
+  assert.equal(change("file=a&tab=impact&depth=2", { panel: null }), "file=a&tab=impact&depth=2&panel=none");
   assert.equal(change("file=a&focus=2", { panel: null }), "file=a&focus=2&panel=none");
   assert.equal(read("file=a&focus=2&panel=none").panel, null);
   assert.equal(change("file=a&focus=2&panel=none", { fileId: "b" }), "file=b&focus=2");
@@ -23,7 +24,7 @@ test("a focused or traced graph keeps its file when the panel closes", () => {
 });
 
 test("closing the file also ends focus, impact and trace", () => {
-  assert.equal(change("file=a&tab=impact&depth=2", { panel: null }), "");
+  assert.equal(change("file=a&tab=impact&depth=2", { fileId: null }), "");
   assert.equal(change("panel=chat&file=a&focus=1&tab=trace&from=a&to=b&any=1", { fileId: null }), "panel=chat");
 });
 

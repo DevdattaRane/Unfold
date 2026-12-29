@@ -1,6 +1,12 @@
 import { useCallback } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { readPlace, writePlace, type Place } from "./address";
+
+/** Whether the file graph is on the page. Its own bar then has the choice of focus, impact and steps. */
+export function useBesideGraph() {
+  const { mode } = useWorkspace();
+  return useLocation().pathname.endsWith("/graph") && mode === "files";
+}
 
 /** The open file, panel and graph view. They live in the address, so refresh, back and links keep them. */
 export function useWorkspace() {

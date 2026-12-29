@@ -1,7 +1,9 @@
 import { useOnViewportChange, useReactFlow, useStoreApi, type Viewport } from "@xyflow/react";
 import { useEffect, useRef } from "react";
 import { motion } from "../../workspace/motion";
+import { firstView } from "./columns";
 import { NODE_HEIGHT, NODE_WIDTH } from "./layout";
+import type { Point } from "./route";
 
 const viewports = new Map<string, Viewport>();
 
@@ -9,16 +11,20 @@ const viewports = new Map<string, Viewport>();
  * Moves the graph only when it has to: a new view is fitted or put back where it was,
  * and a chosen file is brought into sight.
  */
-export function Camera({ viewKey, large, selectedId, clicked, pathIds }: {
+export function Camera({ viewKey, large, selectedId, clicked, scene }: {
   viewKey: string;
   /** Too many files to fit, so the view starts at a readable size. */
   large: boolean;
   selectedId: string | null;
   /** The file was clicked in the graph, so the user already sees it. */
   clicked: (id: string) => boolean;
-  /** The ids of a traced path, joined by a space. */
-  pathIds: string;
+  /** Files in columns or on a path. They start at a readable size, around the file they are about. */
+  scene: { box: { x: number; y: number; width: number; height: number }; start: Point; top: number } | null;
 }) {
+  const latest = useRef(scene);
+  useEffect(() => {
+    latest.current = scene;
+  }, [scene]);
   const { fitView, getInternalNode, getNodes, getViewport, setCenter, setViewport } = useReactFlow();
   const store = useStoreApi();
   const shown = useRef("");
@@ -49,12 +55,12 @@ export function Camera({ viewKey, large, selectedId, clicked, pathIds }: {
       frame = requestAnimationFrame(() => {
         const fresh = shown.current !== viewKey;
         shown.current = viewKey;
-        if (pathIds) {
-          void fitView({ nodes: pathIds.split(" ").map((id) => ({ id })), padding: 0.2, maxZoom: 1, duration: fresh ? 0 : motion() });
-          return;
-        }
         const before = viewports.get(viewKey);
         if (fresh && before) void setViewport(before);
+        else if (fresh && latest.current) {
+          const { box, start, top } = latest.current;
+          void setViewport(firstView(box, start, store.getState(), top));
+        }
         else if (fresh && large) {
           const nodes = getNodes();
           const id = selectedId ?? nodes[Math.floor(nodes.length / 2)]?.id;
@@ -64,7 +70,7 @@ export function Camera({ viewKey, large, selectedId, clicked, pathIds }: {
       });
     });
     return () => cancelAnimationFrame(frame);
-  }, [viewKey, large, selectedId, clicked, pathIds, store, fitView, getInternalNode, getNodes, getViewport, setCenter, setViewport]);
+  }, [viewKey, large, selectedId, clicked, store, fitView, getInternalNode, getNodes, getViewport, setCenter, setViewport]);
 
   return null;
 }

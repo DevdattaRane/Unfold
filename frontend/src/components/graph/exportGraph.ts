@@ -32,6 +32,8 @@ export interface ExportGraph {
   down: boolean;
   nodeWidth: number;
   nodeHeight: number;
+  /** The names of the columns. */
+  headings: { x: number; text: string }[];
   nodes: ExportNode[];
   edges: ExportEdge[];
 }
@@ -127,6 +129,7 @@ export function toSvg(repo: Repository, graph: ExportGraph, colors: Colors): { s
     right = Math.max(right, x + nodeWidth);
     bottom = Math.max(bottom, y + nodeHeight);
   }
+  if (graph.headings.length) top -= 28;
   // Lines that go backwards leave the area of the files a little.
   const width = Math.ceil(Math.max(720, right - left + MARGIN * 2));
   // In a wide picture the title would be too small to read.
@@ -153,13 +156,16 @@ export function toSvg(repo: Repository, graph: ExportGraph, colors: Colors): { s
     ...head.map((line, index) => text(line, MARGIN + size + row * (index + 1.2))),
     `<g transform="translate(${MARGIN - left} ${graphTop - top})">`,
     ...edges.map((edge) => `<path d="${edge.line}" fill="none" stroke="${edge.color}" stroke-width="1.3"${edge.dash ? ` stroke-dasharray="${edge.dash}"` : ""} marker-end="url(#arrow${markers.indexOf(edge.color)})"/>`),
+    ...graph.headings.map(({ x, text }) => `<text x="${x}" y="${top + 13}" font-size="12" font-weight="500" fill="${colors.secondary}">${xml(text)}</text>`),
     ...nodes.flatMap((node) => [
       `<g transform="translate(${node.x} ${node.y})"><title>${xml(node.path)}</title>`,
       `<rect width="${nodeWidth}" height="${nodeHeight}" rx="6" fill="${colors.surface}" stroke="${node.selected ? colors.accent : colors.border}" stroke-width="${node.selected ? 2 : 1}"/>`,
       `<rect x="8" y="10" width="4" height="${nodeHeight - 20}" rx="2" fill="${colors.type(node.type)}"/>`,
+      ...(nodeHeight < 48 ? [`<text x="20" y="${nodeHeight / 2 + 4.5}" font-size="13" fill="${colors.secondary}"><tspan font-weight="500" fill="${colors.text}">${xml(shorten(node.name, 26))}</tspan> ${xml(node.name.length < 20 ? shorten(node.path.split("/").at(-2) ?? "", 26 - node.name.length) : "")}</text>`, "</g>"] : [
       `<text x="20" y="20" font-size="13" font-weight="500" fill="${colors.text}">${xml(shorten(node.name, 24))}</text>`,
       `<text x="20" y="36" font-size="11" fill="${colors.secondary}">${xml(shorten(node.path.endsWith(node.name) ? node.path.split("/").slice(-3, -1).join("/") || "Top folder" : node.path, 30))}</text>`,
       "</g>",
+      ]),
     ]),
     "</g>",
     ...foot.map((line, index) => text(line, graphBottom + row * (index + 0.8))),

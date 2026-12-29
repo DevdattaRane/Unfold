@@ -65,8 +65,8 @@ export function writePlace(params: URLSearchParams, change: Partial<Place>): URL
   if (change.fileId && change.panel === undefined) place.panel ??= "details";
   // A line belongs to one file.
   if (change.fileId !== undefined && change.line === undefined) place.line = null;
-  // A focused or traced graph needs its file, so closing the panel then only gives the room back.
-  const keepsFile = Boolean(place.focus || (place.section === "trace" && place.from && place.to));
+  // A graph of one file needs that file, so closing the panel then only gives the room back.
+  const keepsFile = Boolean(place.focus || place.section === "impact" || (place.section === "trace" && place.from && place.to));
   if (change.panel === null && !keepsFile) place.fileId = null;
   // Without a file only the chat has something to show.
   if (change.fileId === null && place.panel !== "chat") place.panel = null;

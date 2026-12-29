@@ -1,66 +1,53 @@
 import { useReactFlow, useStore } from "@xyflow/react";
-import { Ellipsis, Scan, Search } from "lucide-react";
+import { Ellipsis, Minus, Plus, Scan, Search } from "lucide-react";
 import { useId, useState, type ReactNode } from "react";
 import type { GraphPayload } from "../../types";
 import { motion } from "../../workspace/motion";
 import { usePanelStore } from "../../workspace/usePanelStore";
-import { useWorkspace } from "../../workspace/useWorkspace";
 import { Button } from "../ui/Button";
+import { IconButton } from "../ui/IconButton";
 import { Input } from "../ui/Input";
 import { Popover } from "../ui/Popover";
-import { SegmentedControl } from "../ui/SegmentedControl";
-
-const STEPS = [
-  { value: "0", label: "All" },
-  { value: "1", label: "1" },
-  { value: "2", label: "2" },
-  { value: "3", label: "3" },
-] as const;
 
 /** All controls of the graph in one bar, so nothing covers the files. */
-export function GraphToolbar({ nodes, selected, grid, onOpen, onReset, children }: {
+export function GraphToolbar({ nodes, fixed, moved, onOpen, onReset, children }: {
   nodes: GraphPayload["nodes"];
-  selected: boolean;
-  /** The files are in a grid, which has no direction. */
-  grid: boolean;
+  /** The files are in a grid or in columns, so their direction cannot change. */
+  fixed: boolean;
+  /** Files can be dragged to another place. */
+  moved: boolean;
   onOpen: (node: GraphPayload["nodes"][number]) => void;
   /** Puts dragged files back. */
   onReset: () => void;
   children: ReactNode;
 }) {
-  const { fitView, zoomTo } = useReactFlow();
+  const { fitView, zoomIn, zoomOut, zoomTo } = useReactFlow();
   const percent = useStore((state) => Math.round(state.transform[2] * 100));
-  const { focus, show } = useWorkspace();
   const minimap = usePanelStore((state) => state.minimap);
   const down = usePanelStore((state) => state.graphDirection === "down");
   const setPanels = usePanelStore((state) => state.set);
   return (
     <div role="toolbar" aria-label="Graph tools" className="@container shrink-0 border-b border-border bg-surface">
-      <div className="flex flex-wrap items-center gap-x-1 gap-y-1.5 px-3 py-1.5">
+      <div className="flex items-center gap-x-1 px-3 py-1.5">
         <NodeSearch nodes={nodes} onOpen={onOpen} />
         {children}
-        {selected ? (
-          <div className="flex items-center gap-1.5 pl-1">
-            <span className="text-[12px] text-secondary">Steps</span>
-            <SegmentedControl
-              label="Steps shown around the selected file"
-              value={String(focus ?? 0)}
-              options={STEPS}
-              onChange={(value) => show({ focus: Number(value) || null })}
-            />
-          </div>
-        ) : null}
         <div className="ml-auto flex items-center">
-          <span className="px-1.5 text-[12px] tabular-nums text-secondary" title="Zoom">{percent}%</span>
+          <IconButton label="Zoom out" onClick={() => zoomOut({ duration: motion() })}><Minus size={14} /></IconButton>
+          <span className="hidden w-9 text-center text-[12px] tabular-nums text-secondary @lg:inline" title="Zoom">{percent}%</span>
+          <IconButton label="Zoom in" onClick={() => zoomIn({ duration: motion() })}><Plus size={14} /></IconButton>
           <Button variant="ghost" size="sm" aria-label="Fit everything" title="Fit everything" onClick={() => fitView({ padding: 0.08, duration: motion() })}>
             <Scan size={14} /> <span className="hidden @lg:inline">Fit</span>
           </Button>
           <Popover label="More graph options" icon={<Ellipsis size={14} />} width={200}>
             <div className="-m-1.5 grid">
               <Button variant="ghost" size="sm" className="justify-start" onClick={() => zoomTo(1, { duration: motion() })}>Zoom to 100%</Button>
-              <Button variant="ghost" size="sm" className="justify-start" onClick={onReset}>Put moved files back</Button>
-              <Button variant="ghost" size="sm" className="justify-start" aria-pressed={minimap} onClick={() => setPanels({ minimap: !minimap })}>Small overview map</Button>
-              {grid ? null : <Button variant="ghost" size="sm" className="justify-start" aria-pressed={down} onClick={() => setPanels({ graphDirection: down ? "right" : "down" })}>Top to bottom</Button>}
+              {moved ? (
+                <>
+                  <Button variant="ghost" size="sm" className="justify-start" onClick={onReset}>Put moved files back</Button>
+                  <Button variant="ghost" size="sm" className="justify-start" aria-pressed={minimap} onClick={() => setPanels({ minimap: !minimap })}>Small overview map</Button>
+                </>
+              ) : null}
+              {fixed ? null : <Button variant="ghost" size="sm" className="justify-start" aria-pressed={down} onClick={() => setPanels({ graphDirection: down ? "right" : "down" })}>Top to bottom</Button>}
               {document.fullscreenEnabled ? (
                 <Button
                   variant="ghost"
@@ -98,7 +85,7 @@ function NodeSearch({ nodes, onOpen }: { nodes: GraphPayload["nodes"]; onOpen: (
     <form
       role="search"
       aria-label="Graph"
-      className="relative w-52 max-w-full"
+      className="relative min-w-24 max-w-52 flex-1"
       onSubmit={(event) => {
         event.preventDefault();
         if (matches[0]) choose(matches[0]);

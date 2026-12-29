@@ -1,6 +1,6 @@
 import { MessageSquare, Route } from "lucide-react";
 import type { GraphPayload } from "../../types";
-import { useWorkspace } from "../../workspace/useWorkspace";
+import { useBesideGraph, useWorkspace } from "../../workspace/useWorkspace";
 import { importLinks, reach } from "../graph/paths";
 import { useFileActions } from "../graph/useFileActions";
 import { Button } from "../ui/Button";
@@ -18,6 +18,8 @@ const DEPTHS = [
 export function Impact({ graph, nodes, fileId }: { graph: GraphPayload; nodes: Map<string, FileNode>; fileId: string }) {
   const { depth, show } = useWorkspace();
   const { ask } = useFileActions();
+  // On the graph page the same control stands above the graph, unless a phone shows only this panel.
+  const besideGraph = useBesideGraph();
   const reached = [...reach(importLinks(graph.edges), fileId, "in", depth ?? Infinity)].slice(1);
   const direct = reached.filter(([, { steps }]) => steps === 1).length;
   const packages = new Map<string, typeof reached>();
@@ -27,7 +29,7 @@ export function Impact({ graph, nodes, fileId }: { graph: GraphPayload; nodes: M
   }
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className={`flex flex-wrap items-center justify-between gap-2 ${besideGraph ? "md:hidden" : ""}`}>
         <span className="text-secondary">Steps to follow</span>
         <SegmentedControl label="Steps to follow" value={depth ? (String(depth) as "1" | "2" | "3") : "all"} options={DEPTHS} onChange={(value) => show({ depth: value === "all" ? null : Number(value) })} />
       </div>
