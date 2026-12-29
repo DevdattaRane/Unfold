@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { Folder, ArrowLeft, ChevronRight } from "lucide-react";
 import { api } from "../../services/api";
+import { cached } from "../../services/projectCache";
+import { useAppStore } from "../../store/useAppStore";
 import type { GraphPayload } from "../../types";
 
-export function FolderOverview({ repoId, graph, openFile }: { repoId: string; graph: GraphPayload; openFile: (id: string) => void }) {
-  const [folderId, setFolderId] = useState("");
+export function FolderOverview({ repoId, projectKey, graph, openFile }: { repoId: string; projectKey: string; graph: GraphPayload; openFile: (id: string) => void }) {
+  const place = useAppStore((state) => state.mapPlace);
+  const setMapPlace = useAppStore((state) => state.setMapPlace);
+  const folderId = place.projectKey === projectKey ? place.group : "";
   const [query, setQuery] = useState("");
   const [files, setFiles] = useState<GraphPayload["nodes"] | null>(null);
   const [error, setError] = useState("");
@@ -12,14 +16,15 @@ export function FolderOverview({ repoId, graph, openFile }: { repoId: string; gr
   useEffect(() => {
     if (!browsing || files) return;
     let active = true;
-    setError("");
-    api.graph(repoId, "files").then(result => {
-      if (active) setFiles(result.nodes);
+    cached(projectKey, "files", () => api.graph(repoId, "files")).then(result => {
+      if (!active) return;
+      setFiles(result.nodes);
+      setError("");
     }).catch(() => {
       if (active) setError("Could not load files.");
     });
     return () => { active = false; };
-  }, [repoId, browsing, files]);
+  }, [repoId, projectKey, browsing, files]);
   const folders = [...graph.nodes].sort((a, b) =>
     (b.data.fileIds?.length ?? 0) - (a.data.fileIds?.length ?? 0) || a.data.name.localeCompare(b.data.name)
   );
@@ -28,7 +33,7 @@ export function FolderOverview({ repoId, graph, openFile }: { repoId: string; gr
   const sources = new Set(graph.edges.filter(edge => edge.target === folderId).map(edge => edge.source));
 
   function choose(id: string) {
-    setFolderId(id);
+    setMapPlace({ projectKey, group: id, steps: [] });
     setQuery("");
   }
 

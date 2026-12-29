@@ -57,6 +57,19 @@ export interface GraphPayload {
   };
 }
 
+export interface MapStep {
+  node: GraphPayload["nodes"][number];
+  via: string;
+  symbol?: boolean;
+}
+
+/** Where the user is in the package map or folder overview. */
+export interface MapPlace {
+  projectKey: string;
+  group: string;
+  steps: MapStep[];
+}
+
 export interface FileRecord {
   id: string;
   name: string;

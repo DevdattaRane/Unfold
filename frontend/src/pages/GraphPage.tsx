@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { FolderTree, Network } from "lucide-react";
 import { useParams } from "react-router-dom";
 import { PackageMap } from "../components/graph/PackageMap";
@@ -6,6 +6,7 @@ import { FolderOverview } from "../components/graph/FolderOverview";
 const ArchitectureGraph = lazy(() => import("../components/graph/ArchitectureGraph").then(module => ({ default: module.ArchitectureGraph })));
 import { LoadingSkeleton } from "../components/layout/LoadingSkeleton";
 import { api } from "../services/api";
+import { cached } from "../services/projectCache";
 import { useAppStore } from "../store/useAppStore";
 import type { GraphPayload } from "../types";
 
@@ -17,29 +18,19 @@ export function GraphPage() {
   const [graph, setGraph] = useState<GraphPayload | null>(null);
   const [loadedKey, setLoadedKey] = useState("");
   const [error, setError] = useState("");
-  const cache = useRef(new Map<string, GraphPayload>());
   const version = useAppStore((state) => state.repo?.graph_version);
   const large = useAppStore(state => (state.repo?.analyzed_files ?? 0) > 500);
   const packageView = mode === "overview" && large;
-  const payloadMode = mode === "overview" && large ? "files" : mode;
-  const requestKey = `${repoId}:${version ?? "original"}:${payloadMode}`;
+  const projectKey = `${repoId}:${version ?? "original"}`;
+  const requestKey = `${projectKey}:${mode}`;
   const loading = loadedKey !== requestKey;
 
   useEffect(() => {
     if (packageView) return;
-    const cached = cache.current.get(requestKey);
-    if (cached) {
-      setGraph(cached);
-      setError("");
-      setLoadedKey(requestKey);
-      return;
-    }
     let active = true;
-    api
-      .graph(repoId, payloadMode)
+    cached(projectKey, mode, () => api.graph(repoId, mode))
       .then((result) => {
         if (active) {
-          cache.current.set(requestKey, result);
           setGraph(result);
           setError("");
         }
@@ -53,7 +44,7 @@ export function GraphPage() {
     return () => {
       active = false;
     };
-  }, [repoId, payloadMode, requestKey, packageView]);
+  }, [repoId, projectKey, mode, requestKey, packageView]);
 
   return (
     <section className="flex h-full min-h-0 flex-col">
@@ -83,7 +74,7 @@ export function GraphPage() {
         </div>
       </header>
       <div className="relative min-h-0 flex-1">
-        {packageView ? <PackageMap key={requestKey} repoId={repoId} openFile={setSelectedFileId} /> : loading ? (
+        {packageView ? <PackageMap key={projectKey} projectKey={projectKey} repoId={repoId} openFile={setSelectedFileId} /> : loading ? (
           <div className="absolute inset-0 z-10 grid place-items-center bg-surface/90 p-6">
             <LoadingSkeleton label="Loading architecture" />
           </div>
@@ -99,7 +90,7 @@ export function GraphPage() {
           <p className="p-6 text-sm text-muted">No Python functions or classes found in this repository.</p>
         ) : graph && !loading ? (
           mode === "overview"
-            ? <FolderOverview key={requestKey} graph={graph} repoId={repoId} openFile={setSelectedFileId} />
+            ? <FolderOverview key={projectKey} projectKey={projectKey} graph={graph} repoId={repoId} openFile={setSelectedFileId} />
             : <Suspense fallback={<LoadingSkeleton label="Loading graph" />}><ArchitectureGraph repoId={repoId} graph={graph} /></Suspense>
         ) : null}
       </div>
