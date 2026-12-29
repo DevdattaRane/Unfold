@@ -6,24 +6,6 @@ import type { GraphPayload } from "../../types";
 type GraphNode = GraphPayload["nodes"][number];
 type Step = { node: GraphNode; via: string; symbol?: boolean };
 const button = "rounded-control border border-border bg-surface px-3 py-2 text-left text-sm hover:border-accent";
-const manifests = new Set(["package.json", "pyproject.toml", "Cargo.toml", "go.mod", "pom.xml"]);
-
-function groupPackages(nodes: GraphNode[]) {
-  const roots = new Set(nodes.filter(n => manifests.has(n.data.name)).map(n => n.data.path.split("/").slice(0, -1).join("/")));
-  const groups = new Map<string, GraphNode[]>();
-  for (const node of nodes) {
-    const parts = node.data.path.split("/").slice(0, -1);
-    let group = parts[0] || ".";
-    for (let depth = parts.length; depth > 0; depth--) {
-      const path = parts.slice(0, depth).join("/");
-      if (roots.has(path)) { group = path; break; }
-    }
-    const members = groups.get(group) ?? [];
-    members.push(node);
-    groups.set(group, members);
-  }
-  return [...groups].sort((a,b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
-}
 
 export function PackageMap({ repoId, openFile }: { repoId: string; openFile: (id: string) => void }) {
   const [counts, setCounts] = useState<Record<string, number> | null>(null);
@@ -48,7 +30,6 @@ export function PackageMap({ repoId, openFile }: { repoId: string; openFile: (id
     else if (browsing && !graph) request("files", () => api.graph(repoId, "files"), setGraph);
     return () => { active = false; };
   }, [repoId, counts, browsing, graph, attempt]);
-  const groups = useMemo(() => graph ? groupPackages(graph.nodes) : [], [graph]);
   const [steps, setSteps] = useState<Step[]>([]);
   const [query, setQuery] = useState("");
   const [limit, setLimit] = useState(6);
@@ -73,7 +54,7 @@ export function PackageMap({ repoId, openFile }: { repoId: string; openFile: (id
 
   const fileIndex = useMemo(() => new Map(graph?.nodes.map(n => [n.id, n])), [graph]);
   const symbolIndex = useMemo(() => new Map(symbols?.nodes.map(n => [n.id, n])), [symbols]);
-  const members = groups.find(([name]) => name === group)?.[1] ?? [];
+  const members = graph?.nodes.filter(node => graph.packages?.[node.id] === group) ?? [];
   const options: { label: string; detail: string; select: () => void }[] = [];
   let heading = "Packages and folders";
   if (!group) {

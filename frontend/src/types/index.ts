@@ -45,6 +45,7 @@ export interface FileNodeData {
 }
 
 export interface GraphPayload {
+  packages?: Record<string, string>;
   nodes: Array<{
     id: string;
     type?: string;

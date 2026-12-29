@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 from threading import BoundedSemaphore
@@ -65,10 +66,11 @@ def create_repository(name: str, extract_dir: Path, owner: str = "local", repo_i
     return repo
 
 
-def package_counts(nodes: list[dict]) -> dict[str, int]:
+def package_names(nodes: list[dict]) -> dict[str, str]:
+    """Package of every file: the closest folder with a manifest, else the top folder."""
     manifests = {"package.json", "pyproject.toml", "Cargo.toml", "go.mod", "pom.xml"}
     roots = {n["data"]["path"].rpartition("/")[0] for n in nodes if n["data"]["name"] in manifests}
-    counts: dict[str, int] = {}
+    names: dict[str, str] = {}
     directory_groups: dict[str, str] = {}
     for node in nodes:
         directory = node["data"]["path"].rpartition("/")[0]
@@ -77,9 +79,12 @@ def package_counts(nodes: list[dict]) -> dict[str, int]:
             while root and root not in roots:
                 root = root.rpartition("/")[0]
             directory_groups[directory] = root or directory.partition("/")[0] or "."
-        group = directory_groups[directory]
-        counts[group] = counts.get(group, 0) + 1
-    return counts
+        names[node["id"]] = directory_groups[directory]
+    return names
+
+
+def package_counts(nodes: list[dict]) -> dict[str, int]:
+    return dict(Counter(package_names(nodes).values()))
 
 
 def run_analysis(repo_id: str) -> None:

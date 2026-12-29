@@ -14,7 +14,7 @@ from app.config import settings
 from app.limits import limit_imports, limit_uploads, upload_ticket
 from app.sessions import creator, may_delete, session
 from app.models.schemas import BlobUploadRequest, GitHubImportRequest, ImpactRequest
-from app.services.analysis_service import create_repository, package_counts, run_analysis, run_job
+from app.services.analysis_service import create_repository, package_counts, package_names, run_analysis, run_job
 from app.services.blob_storage import (
     BlobArchiveTooLargeError,
     delete_blob_paths,
@@ -317,7 +317,7 @@ async def graph(repository_id: str, mode: str = "files"):
         return _stream_json(data["symbol_graph"])
     if mode == "overview":
         return _stream_json(data["overview"])
-    return _stream_json(data["graph"])
+    return _stream_json({**data["graph"], "packages": package_names(data["graph"]["nodes"])})
 
 
 @router.get("/{repository_id}/files")
