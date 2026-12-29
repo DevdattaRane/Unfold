@@ -2,6 +2,7 @@ import { ArrowLeftRight, ExternalLink, Minus, Pencil, Plus } from "lucide-react"
 import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ConnectionRow } from "../components/graph/ConnectionRow";
+import { partName } from "../components/graph/parts";
 import { useFileActions } from "../components/graph/useFileActions";
 import { LoadingSkeleton } from "../components/layout/LoadingSkeleton";
 import { Badge } from "../components/ui/Badge";
@@ -210,7 +211,7 @@ function Changes({ from, to, data }: { from: Repository; to: Repository; data: C
               <tbody className="divide-y divide-border">
                 {folders.map((folder) => (
                   <tr key={folder.name}>
-                    <th scope="row" className="min-w-36 wrap-break-word py-1.5 pr-3 font-mono text-[12px] font-normal">{folder.name === "." ? "Files at the top" : folder.name}</th>
+                    <th scope="row" className="min-w-36 wrap-break-word py-1.5 pr-3 font-mono text-[12px] font-normal">{partName(folder.name)}</th>
                     <Count value={folder.added} sign="+" color="text-success" />
                     <Count value={folder.removed} sign="−" color="text-danger" />
                     <Count value={folder.changed} color="text-warning" />

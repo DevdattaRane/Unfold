@@ -1,8 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { FolderTree, Network } from "lucide-react";
 import { Link, useParams } from "react-router-dom";
-import { PackageMap } from "../components/graph/PackageMap";
-import { FolderOverview } from "../components/graph/FolderOverview";
+const FolderMap = lazy(() => import("../components/graph/FolderMap").then(module => ({ default: module.FolderMap })));
 const ArchitectureGraph = lazy(() => import("../components/graph/ArchitectureGraph").then(module => ({ default: module.ArchitectureGraph })));
 import { LoadingSkeleton } from "../components/layout/LoadingSkeleton";
 import { api } from "../services/api";
@@ -42,15 +41,15 @@ export function GraphPage() {
   useEffect(() => {
     if (loaded && !chosenMode) show({ mode }, true);
   }, [chosenMode, loaded, mode, show]);
-  const packageView = mode === "overview" && large;
   const projectKey = projectKeyFor(repoId, version);
-  const requestKey = `${projectKey}:${mode}`;
+  // The folder map is made from the connections of the files.
+  const source = mode === "symbols" ? "symbols" : "files";
+  const requestKey = `${projectKey}:${source}`;
   const loading = loadedKey !== requestKey;
 
   useEffect(() => {
-    if (packageView) return;
     let active = true;
-    cached(projectKey, mode, () => api.graph(repoId, mode))
+    cached(projectKey, source, () => api.graph(repoId, source))
       .then((result) => {
         if (active) {
           setGraph(result);
@@ -66,14 +65,14 @@ export function GraphPage() {
     return () => {
       active = false;
     };
-  }, [repoId, projectKey, mode, requestKey, packageView]);
+  }, [repoId, projectKey, source, requestKey]);
 
   return (
     <section className="flex h-full min-h-0 flex-col">
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-border bg-surface px-3 py-1">
         <div className="flex min-w-0 flex-1 basis-60 flex-wrap items-baseline gap-x-2">
           <h1 className="text-[13px] font-semibold text-text">Architecture</h1>
-          <p className="text-[12px] text-secondary">{mode === "symbols" ? "Python functions, classes and methods · calls, containment and inheritance" : mode === "overview" ? (large ? "Choose a package and a starting file to trace its dependencies." : "Choose a folder to explore its files and dependencies.") : "An arrow points from a file to a file it imports."}</p>
+          <p className="text-[12px] text-secondary">{mode === "symbols" ? "Python functions, classes and methods · calls, containment and inheritance" : mode === "overview" ? "What depends on what, by folder." : "An arrow points from a file to a file it imports."}</p>
         </div>
         <SegmentedControl
           label="Graph view"
@@ -83,7 +82,7 @@ export function GraphPage() {
             show({ mode: next });
           }}
           options={[
-            { value: "overview", label: large ? "Package map" : "Folders", icon: <FolderTree size={13} /> },
+            { value: "overview", label: "Folder map", icon: <FolderTree size={13} /> },
             { value: "files", label: large ? "Full graph" : "File graph", icon: <Network size={13} /> },
             { value: "symbols", label: "Functions & classes", icon: <Network size={13} /> },
           ]}
@@ -97,21 +96,21 @@ export function GraphPage() {
         </div>
       )}
       <div className="relative min-h-0 flex-1">
-        {packageView ? <PackageMap key={projectKey} projectKey={projectKey} repoId={repoId} openFile={(fileId) => show({ fileId, panel: "source" })} /> : loading ? (
+        {loading ? (
           <div className="absolute inset-0 z-10 grid place-items-center bg-bg p-6">
             <LoadingSkeleton label="Loading architecture" />
           </div>
         ) : null}
-        {packageView ? null : error ? (
+        {error ? (
           <div className="absolute inset-0 z-10 bg-bg">
             <ErrorState message={error} />
           </div>
         ) : !loading && mode === "symbols" && graph?.nodes.length === 0 ? (
           <div className="mx-auto max-w-xl p-6"><EmptyState title="No Python functions or classes found">This view supports Python only. Use the file graph for other languages.</EmptyState></div>
         ) : graph && !loading ? (
-          mode === "overview"
-            ? <FolderOverview key={projectKey} projectKey={projectKey} graph={graph} repoId={repoId} openFile={(fileId) => show({ fileId })} />
-            : <Suspense fallback={<LoadingSkeleton label="Loading graph" />}><ArchitectureGraph key={mode} projectKey={projectKey} graph={graph} symbols={mode === "symbols"} /></Suspense>
+          <Suspense fallback={<LoadingSkeleton label="Loading graph" />}>
+            {mode === "overview" ? <FolderMap graph={graph} /> : <ArchitectureGraph key={mode} projectKey={projectKey} graph={graph} symbols={mode === "symbols"} />}
+          </Suspense>
         ) : null}
       </div>
     </section>

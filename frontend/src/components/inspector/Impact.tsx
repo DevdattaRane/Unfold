@@ -1,7 +1,9 @@
+import { useMemo } from "react";
 import { MessageSquare, Route } from "lucide-react";
 import type { GraphPayload } from "../../types";
 import { useBesideGraph, useWorkspace } from "../../workspace/useWorkspace";
 import { EvidenceLink } from "../graph/EvidenceLink";
+import { partIndex, partName, partsOf } from "../graph/parts";
 import { importLinks, reach } from "../graph/paths";
 import { useFileActions } from "../graph/useFileActions";
 import { Button } from "../ui/Button";
@@ -23,10 +25,11 @@ export function Impact({ graph, nodes, fileId }: { graph: GraphPayload; nodes: M
   const besideGraph = useBesideGraph();
   const reached = [...reach(importLinks(graph.edges), fileId, "in", depth ?? Infinity)].slice(1);
   const direct = reached.filter(([, { steps }]) => steps === 1).length;
-  const packages = new Map<string, typeof reached>();
+  const index = useMemo(() => partIndex(partsOf([...nodes].map(([id, node]) => ({ id, path: node.data.path })))), [nodes]);
+  const groups = new Map<string, typeof reached>();
   for (const item of reached) {
-    const name = graph.packages?.[item[0]] ?? ".";
-    packages.set(name, [...(packages.get(name) ?? []), item]);
+    const name = index[item[0]];
+    groups.set(name, [...(groups.get(name) ?? []), item]);
   }
   return (
     <>
@@ -39,10 +42,10 @@ export function Impact({ graph, nodes, fileId }: { graph: GraphPayload; nodes: M
           ? <><strong>{reached.length} {reached.length === 1 ? "file" : "files"}</strong> could be affected: {direct} directly, {reached.length - direct} through other files.</>
           : "No file in this repository imports this one."}
       </p>
-      {[...packages].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(([name, items]) => (
+      {[...groups].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(([name, items]) => (
         <Listing
           key={name}
-          title={name === "." ? "Top folder" : name}
+          title={partName(name)}
           items={items}
           empty=""
           render={([id, { steps, edge }]) => (

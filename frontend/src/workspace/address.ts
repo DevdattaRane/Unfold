@@ -25,6 +25,13 @@ export interface Place {
   to: string | null;
   /** Trace connections in any direction, not only from a file to what it imports. */
   anyDirection: boolean;
+  /** The folder whose insides the folder map shows, or null for the whole project. */
+  inside: string | null;
+  /** The part that is selected on the folder map. */
+  folder: string | null;
+  /** The part that it uses, or that uses it. Their imports are listed. */
+  uses: string | null;
+  usedBy: string | null;
 }
 
 const PANELS: readonly string[] = ["details", "source", "chat"];
@@ -60,6 +67,10 @@ export function readPlace(params: URLSearchParams): Place {
     from: params.get("from") || null,
     to: params.get("to") || null,
     anyDirection: params.get("any") === "1",
+    inside: params.get("inside") || null,
+    folder: params.get("folder") || null,
+    uses: params.get("uses") || null,
+    usedBy: params.get("usedBy") || null,
   };
 }
 
@@ -78,6 +89,11 @@ export function writePlace(params: URLSearchParams, change: Partial<Place>): URL
   // Without a file only the chat has something to show.
   if (change.fileId === null && place.panel !== "chat") place.panel = null;
   if (!place.fileId) Object.assign(place, { subject: null, line: null, section: "relations", focus: null, depth: null, from: null, to: null, anyDirection: false });
+  // Another part has other connections, and another map other parts.
+  if (change.inside !== undefined && change.folder === undefined) place.folder = null;
+  if (change.inside !== undefined || change.folder !== undefined) Object.assign(place, { uses: change.uses ?? null, usedBy: change.usedBy ?? null });
+  if (change.uses) place.usedBy = null;
+  if (change.usedBy) place.uses = null;
   const next = new URLSearchParams(params);
   const set = (name: string, value: string | null) => (value ? next.set(name, value) : next.delete(name));
   set("file", place.fileId);
@@ -92,5 +108,9 @@ export function writePlace(params: URLSearchParams, change: Partial<Place>): URL
   set("from", place.from);
   set("to", place.to);
   set("any", place.anyDirection ? "1" : null);
+  set("inside", place.inside);
+  set("folder", place.folder);
+  set("uses", place.folder && place.uses);
+  set("usedBy", place.folder && place.usedBy);
   return next;
 }

@@ -94,8 +94,10 @@ Instead of manually navigating file after file, UNFOLD analyzes the repository a
 
 </div>
 
-- Three views: folders, files, and Python functions and classes. The file graph is available while source previews are being prepared.
-- Select a file to see what it uses and what uses it, or focus on one to three steps around it.
+- Three views: a folder map, a file graph, and Python functions and classes. The first two are available while source previews are being prepared.
+- The folder map shows which folder depends on which, with the number of imports. Large folders are split into their parts. An arrow leads to its imports.
+- Select a file to see what it uses and what uses it. Focus shows one to three steps around it, Impact shows what a change could affect.
+- Every connection leads to its line of source. A connection whose target is a guess is dashed and marked as inferred. [How connections are proven](docs/evidence.md)
 - One toolbar with search, filters, legend, direction (left to right or top to bottom) and full screen.
 - The open file, view and panel are in the address, so refresh, Back and shared links keep them.
 <br/>

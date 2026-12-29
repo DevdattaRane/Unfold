@@ -188,6 +188,10 @@ svg .react-flow__edge-path {
   cursor: pointer;
 }
 
+.folder-map .react-flow__edge-text {
+  font-size: 13px;
+}
+
 [data-zoom="far"] .react-flow__edge-path {
   stroke-width: 2;
 }
@@ -325,6 +329,13 @@ svg.edge-in path {
   height: 32px;
   padding: 0 8px;
   border-color: var(--border);
+  font-size: 13px;
+}
+
+.file-node.is-part {
+  width: 172px;
+  height: 44px;
+  padding: 0 8px;
   font-size: 13px;
 }
 

@@ -11,7 +11,7 @@ import { signOut } from "../services/signOut";
 import { FONT_SIZES, usePanelStore } from "../workspace/usePanelStore";
 
 const THEMES = [{ value: "system", label: "Like the system" }, { value: "light", label: "Light" }, { value: "dark", label: "Dark" }] as const;
-const VIEWS = [{ value: "auto", label: "By size" }, { value: "overview", label: "Folders" }, { value: "files", label: "Files" }, { value: "symbols", label: "Functions" }] as const;
+const VIEWS = [{ value: "auto", label: "By size" }, { value: "overview", label: "Folder map" }, { value: "files", label: "Files" }, { value: "symbols", label: "Functions" }] as const;
 const DIRECTIONS = [{ value: "right", label: "Left to right" }, { value: "down", label: "Top to bottom" }] as const;
 
 export function SettingsPage() {

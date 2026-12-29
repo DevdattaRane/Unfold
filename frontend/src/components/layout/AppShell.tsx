@@ -37,8 +37,9 @@ export function AppShell() {
   const { pathname } = useLocation();
   const graphPage = pathname.endsWith("/graph");
   useTitle(TITLES[pathname.split("/")[3]] ?? "Overview", repo?.name);
-  const { fileId, panel, full, focus, section, from, to, show } = useWorkspace();
+  const { fileId, panel, full, focus, section, from, to, mode, folder, uses, usedBy, show } = useWorkspace();
   const special = graphPage && Boolean(focus || section === "impact" || (section === "trace" && from && to));
+  const onMap = graphPage && mode === "overview" && folder !== null;
   const panels = usePanelStore();
   const { noteFile, noteOpened } = panels;
   const [overlayOpen, setOverlayOpen] = useState(false);
@@ -92,9 +93,9 @@ export function AppShell() {
   }, [ready, repoId, noteOpened]);
 
   const listOnTop = explorerOpen && !sizes.explorerBeside;
-  // Escape goes back one step: first out of the file list on small screens, then out of a graph of one file, then out of the panel.
+  // Escape goes back one step: first out of the file list on small screens, then out of a graph of one file, then out of the panel, then out of a folder on the map.
   useEffect(() => {
-    if (!panel && !special && !listOnTop) return;
+    if (!panel && !special && !listOnTop && !onMap) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || event.defaultPrevented) return;
       if (document.querySelector("dialog[open], [role=dialog], [role=menu], :popover-open")) return;
@@ -102,6 +103,7 @@ export function AppShell() {
       if ((event.target as Element).closest?.("input, textarea, #file-explorer, .monaco-editor")) return;
       if (full) show({ full: false });
       else if (special) show({ focus: null, from: null, to: null, ...(section === "trace" || section === "impact" ? { section: "relations" } : {}) });
+      else if (!panel) show({ folder: uses || usedBy ? folder : null });
       else {
         show({ panel: null });
         document.querySelector<HTMLElement>(`.react-flow__node[data-id="${CSS.escape(fileId ?? "")}"]`)?.focus();
@@ -109,7 +111,7 @@ export function AppShell() {
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [panel, listOnTop, full, special, section, fileId, show]);
+  }, [panel, listOnTop, full, special, onMap, folder, uses, usedBy, section, fileId, show]);
 
   return (
     <div className="flex h-dvh flex-col bg-bg">

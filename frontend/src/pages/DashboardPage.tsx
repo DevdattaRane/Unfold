@@ -1,15 +1,18 @@
 import { ArrowRight, BookOpen, Folder } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { FileRow } from "../components/graph/FileRow";
+import { partIndex, partName, partsOf } from "../components/graph/parts";
 import { useFileActions } from "../components/graph/useFileActions";
 import { LoadingSkeleton } from "../components/layout/LoadingSkeleton";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { buttonClass } from "../components/ui/buttonClass";
+import { PathText } from "../components/ui/PathText";
 import { Section } from "../components/ui/Section";
 import { ShowMore } from "../components/ui/ShowMore";
 import { ErrorState } from "../components/ui/states";
+import { partLinks } from "../insights/insights";
 import { api } from "../services/api";
 import { cached, projectKeyFor } from "../services/projectCache";
 import { ago, fullName, githubUrl, revisionOf, sourceOf } from "../services/repository";
@@ -29,7 +32,7 @@ interface Loaded {
   projectKey: string;
   analysis: AnalysisOverview;
   files: FileRecord[];
-  folders: GraphPayload;
+  graph: GraphPayload;
 }
 
 export function DashboardPage() {
@@ -44,8 +47,8 @@ export function DashboardPage() {
   useEffect(() => {
     if (!known) return;
     let active = true;
-    Promise.all([api.analysis(repoId), cached(key, "tree", () => api.files(repoId)), cached(key, "overview", () => api.graph(repoId, "overview"))])
-      .then(([analysis, { files }, folders]) => { if (active) setLoaded({ projectKey: key, analysis, files, folders }); })
+    Promise.all([api.analysis(repoId), cached(key, "tree", () => api.files(repoId)), cached(key, "files", () => api.graph(repoId, "files"))])
+      .then(([analysis, { files }, graph]) => { if (active) setLoaded({ projectKey: key, analysis, files, graph }); })
       .catch((reason: unknown) => { if (active) setError(reason instanceof Error ? reason.message : "Could not load repository analysis."); });
     return () => { active = false; };
   }, [repoId, key, known]);
@@ -55,7 +58,7 @@ export function DashboardPage() {
   return <Overview key={key} repo={repo} {...loaded} />;
 }
 
-function Overview({ repo, analysis, files, folders, projectKey }: Loaded & { repo: Repository }) {
+function Overview({ repo, analysis, files, graph }: Loaded & { repo: Repository }) {
   const url = githubUrl(repo);
   const byId = useMemo(() => new Map(files.map((file) => [file.id, file])), [files]);
   const byPath = useMemo(() => new Map(files.map((file) => [file.path, file])), [files]);
@@ -103,7 +106,7 @@ function Overview({ repo, analysis, files, folders, projectKey }: Loaded & { rep
         </Section>
 
         <div data-guide-target="dashboard-insights" className="grid items-start gap-6 @3xl:grid-cols-2">
-          <Folders repo={repo} graph={folders} projectKey={projectKey} />
+          <Folders repo={repo} files={files} graph={graph} />
           <Section title="Technologies" note="From the packages that the project lists.">
             {technologies.length ? (
               <ul className="divide-y divide-border">
@@ -149,42 +152,32 @@ function Source({ path, files }: { path: string; files: Map<string, FileRecord> 
   return file ? <button type="button" onClick={() => openSource(file.id)} className="cursor-pointer break-all text-left font-mono text-[12px] text-accent hover:underline">{path}</button> : null;
 }
 
-function Folders({ repo, graph, projectKey }: { repo: Repository; graph: GraphPayload; projectKey: string }) {
-  const navigate = useNavigate();
-  const setMapPlace = useAppStore((state) => state.setMapPlace);
-  const setPalette = useAppStore((state) => state.setPalette);
+function Folders({ repo, files, graph }: { repo: Repository; files: FileRecord[]; graph: GraphPayload }) {
   const [all, setAll] = useState(false);
-  const names = new Map(graph.nodes.map((node) => [node.id, node.data.name]));
-  const folders = [...graph.nodes].sort((a, b) => (b.data.fileIds?.length ?? 0) - (a.data.fileIds?.length ?? 0));
+  const { parts, links } = useMemo(() => {
+    const parts = partsOf(files);
+    return { parts: [...parts].sort((a, b) => b[1].length - a[1].length), links: partLinks(graph.edges, partIndex(parts)) };
+  }, [files, graph]);
   return (
-    <Section title="Main parts" note="The folders at the top of the project and what they import from each other.">
+    <Section title="Main parts" note="Folders and what they import from each other. Large folders are shown by their insides.">
       <ul className="divide-y divide-border">
-        {(all ? folders : folders.slice(0, 8)).map((node) => {
-          const uses = [...new Set(graph.edges.filter((edge) => edge.source === node.id).map((edge) => names.get(edge.target)))];
+        {(all ? parts : parts.slice(0, 8)).map(([part, members]) => {
+          const uses = links.filter((link) => link.from === part).map((link) => partName(link.to));
           return (
-            <li key={node.id}>
-              <button
-                type="button"
-                onClick={() => {
-                  // Very large projects have a package map in place of the folder view, so there the files are listed by search.
-                  if (repo.analyzed_files > 500 && node.data.path !== "/") return setPalette(`${node.data.path}/`);
-                  setMapPlace({ projectKey, group: repo.analyzed_files > 500 ? "" : node.id, steps: [] });
-                  void navigate(`/r/${repo.id}/graph?view=overview`);
-                }}
-                className="flex w-full cursor-pointer items-start gap-2 rounded-control py-1.5 text-left hover:bg-surface-hover"
-              >
+            <li key={part}>
+              <Link to={`/r/${repo.id}/graph?view=overview&folder=${encodeURIComponent(part)}`} className="flex w-full items-start gap-2 rounded-control py-1.5 text-left hover:bg-surface-hover">
                 <Folder size={14} className="mt-0.5 shrink-0 text-muted" />
                 <span className="min-w-0 flex-1">
-                  <span className="break-all text-text">{node.data.path === "/" ? "Files at the top" : node.data.name}</span>
-                  {uses.length ? <span className="block text-[12px] text-secondary">Imports from {uses.slice(0, 4).join(", ")}{uses.length > 4 ? ` and ${uses.length - 4} more` : ""}</span> : null}
+                  <PathText path={partName(part)} />
+                  {uses.length ? <span className="block wrap-anywhere text-[12px] text-secondary">Imports from {uses.slice(0, 4).join(", ")}{uses.length > 4 ? ` and ${uses.length - 4} more` : ""}</span> : null}
                 </span>
-                <span className="shrink-0 text-[12px] tabular-nums text-secondary">{plural(node.data.fileIds?.length ?? 0, "file")}</span>
-              </button>
+                <span className="shrink-0 text-[12px] tabular-nums text-secondary">{plural(members.length, "file")}</span>
+              </Link>
             </li>
           );
         })}
       </ul>
-      {folders.length > 8 ? <Button variant="accent" size="sm" className="-ml-2" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${folders.length}`}</Button> : null}
+      {parts.length > 8 ? <Button variant="accent" size="sm" className="-ml-2" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${parts.length}`}</Button> : null}
     </Section>
   );
 }

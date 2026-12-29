@@ -6,7 +6,7 @@ import { panelSizes, RAIL_WIDTH } from "../src/workspace/panelSizes.ts";
 const read = (query: string) => readPlace(new URLSearchParams(query));
 const change = (query: string, next: Partial<Place>) => writePlace(new URLSearchParams(query), next).toString();
 
-const nothing: Place = { fileId: null, subject: null, panel: null, line: null, full: false, mode: null, section: "relations", focus: null, depth: null, from: null, to: null, anyDirection: false };
+const nothing: Place = { fileId: null, subject: null, panel: null, line: null, full: false, mode: null, section: "relations", focus: null, depth: null, from: null, to: null, anyDirection: false, inside: null, folder: null, uses: null, usedBy: null };
 
 test("reads the address and ignores values it does not know", () => {
   assert.deepEqual(read(""), nothing);
@@ -39,6 +39,15 @@ test("the source that proves a connection does not change what the graph is abou
   assert.equal(change(peek, { fileId: "b", panel: "details" }), "file=b&tab=impact");
   assert.equal(change("file=a", { fileId: "a", subject: "a", panel: "source", line: 2 }), "file=a&panel=source&line=2");
   assert.equal(read("of=a").subject, null);
+});
+
+test("the folder map keeps its place, and one connection at a time", () => {
+  assert.equal(change("inside=a", { folder: "a/b", uses: "a/c" }), "inside=a&folder=a%2Fb&uses=a%2Fc");
+  assert.equal(change("folder=a&uses=b", { usedBy: "c" }), "folder=a&usedBy=c");
+  assert.equal(change("folder=a&uses=b", { folder: "c" }), "folder=c");
+  assert.equal(change("folder=a&uses=b", { inside: "a" }), "inside=a");
+  assert.equal(change("inside=a&folder=b&uses=c", { folder: null }), "inside=a");
+  assert.equal(change("folder=a&uses=b", { fileId: "x", panel: "source", line: 3 }), "folder=a&uses=b&file=x&panel=source&line=3");
 });
 
 test("opening a file keeps the panel tab that is open", () => {

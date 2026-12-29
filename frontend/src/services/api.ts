@@ -139,7 +139,6 @@ export const api = {
   analysis: (id: string) => json<AnalysisOverview>(fetchApi(apiUrl(`/api/repositories/${id}/analysis`))),
   /** What changed from the project base to this one. */
   compare: (id: string, base: string) => json<Comparison>(fetchApi(apiUrl(`/api/repositories/${id}/compare?base=${encodeURIComponent(base)}`))),
-  packages: (id: string) => json<Record<string, number>>(fetchApi(apiUrl(`/api/repositories/${id}/packages`))),
   graph: (id: string, mode: "files" | "overview" | "symbols" = "files") =>
     json<GraphPayload>(fetchApi(apiUrl(`/api/repositories/${id}/graph?mode=${mode}`))),
   files: (id: string) =>

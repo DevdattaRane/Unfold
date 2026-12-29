@@ -1,4 +1,5 @@
 import { BaseEdge, Position, type EdgeProps } from "@xyflow/react";
+import { useMemo } from "react";
 import { edgePath } from "./edgePath";
 import type { Point } from "./route";
 
@@ -11,9 +12,18 @@ export interface RouteData extends Record<string, unknown> {
   line?: [path: string, labelX: number, labelY: number];
 }
 
+function middleOf(path: string): Point {
+  const line = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  line.setAttribute("d", path);
+  return line.getPointAtLength(line.getTotalLength() / 2);
+}
+
 export function RoutedEdge({ id, data, sourceX, sourceY, targetX, targetY, sourcePosition, markerEnd, style, label }: EdgeProps) {
   const { line, passes, title } = (data ?? {}) as RouteData;
-  const [path, labelX, labelY] = line ?? edgePath({ x: sourceX, y: sourceY }, { x: targetX, y: targetY }, passes, sourcePosition === Position.Bottom);
+  const [path, midX, midY] = line ?? edgePath({ x: sourceX, y: sourceY }, { x: targetX, y: targetY }, passes, sourcePosition === Position.Bottom);
+  const around = Boolean(label) && !line;
+  // A line that goes around files does not pass the middle between its ends.
+  const { x: labelX, y: labelY } = useMemo(() => (around ? middleOf(path) : { x: midX, y: midY }), [around, midX, midY, path]);
   return (
     <>
       {title ? <title>{title}</title> : null}

@@ -1,6 +1,7 @@
 import { Download, GitCompareArrows, Route } from "lucide-react";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useParams } from "react-router-dom";
+import { partIndex, partName, partsOf } from "../components/graph/parts";
 import { EvidenceLink } from "../components/graph/EvidenceLink";
 import { ConnectionRow } from "../components/graph/ConnectionRow";
 import { exportName } from "../components/graph/exportGraph";
@@ -54,7 +55,7 @@ export function InsightsPage() {
 
 function InsightList({ repo, analysis, files, graph }: Loaded & { repo: Repository }) {
   const byId = useMemo(() => new Map(files.map((file) => [file.id, file])), [files]);
-  const found = useMemo(() => findInsights(files, graph.edges, graph.packages ?? {}), [files, graph]);
+  const found = useMemo(() => findInsights(files, graph.edges, partIndex(partsOf(files))), [files, graph]);
   const row = (note: (file: FileRecord) => string) => (file: FileRecord) => (
     <FileRow key={file.id} id={file.id} path={file.path} note={note(file)} connected={file.in_degree + file.out_degree > 0} badge={file.is_entry ? <Badge>Entry</Badge> : null} />
   );
@@ -158,17 +159,16 @@ function LoopRow({ loop, files, edges }: { loop: Loop; files: Map<string, FileRe
 }
 
 function PartRow({ link, files }: { link: PartLink; files: Map<string, FileRecord> }) {
-  const name = (part: string) => (part === "." ? "Files at the top" : part);
   return (
     <li>
       <details className="py-1">
         <summary className="min-h-6 cursor-pointer rounded-control hover:bg-surface-hover">
-          <span className="break-all font-mono text-[12px] text-text">{name(link.from)} <span aria-label="imports from" role="img">→</span> {name(link.to)}</span>
+          <span className="break-all font-mono text-[12px] text-text">{partName(link.from)} <span aria-label="imports from" role="img">→</span> {partName(link.to)}</span>
           <span className="ml-2 text-[12px] text-secondary">{plural(link.edges.length, "import")}</span>
           {link.mutual ? <span className="ml-2"><Badge tone="info">Both directions</Badge></span> : null}
         </summary>
         <div className="pl-4">
-          <ShowMore items={link.edges} first={8} label={`Imports from ${name(link.from)} to ${name(link.to)}`}>
+          <ShowMore items={link.edges} first={8} label={`Imports from ${partName(link.from)} to ${partName(link.to)}`}>
             {(edge) => <ConnectionRow key={edge.id} from={{ id: edge.source, path: files.get(edge.source)?.path ?? edge.source }} to={{ id: edge.target, path: files.get(edge.target)?.path ?? edge.target }} evidence={edge.data} />}
           </ShowMore>
         </div>
