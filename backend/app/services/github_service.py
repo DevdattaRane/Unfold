@@ -176,7 +176,6 @@ def import_github_repository(
         run_analysis(repository_id)
         result = store.get(repository_id)
         if result and result["status"] != "ready":
-            remove_tree(extract_dir.parent)
             logger.warning(
                 "GitHub repository analysis failed for %s/%s: %s",
                 owner,

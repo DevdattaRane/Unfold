@@ -115,20 +115,21 @@ def run_analysis(repo_id: str) -> None:
             )
             obsolete_shards = previous_shards - set(source_shards.values())
             if obsolete_shards:
-                delete_blob_paths(obsolete_shards)
-            if settings.is_vercel:
                 try:
-                    remove_tree(root.parent)
-                except OSError:
-                    logger.warning("Could not remove temporary source files for repository %s", repo_id)
+                    delete_blob_paths(obsolete_shards)
+                except Exception:  # noqa: BLE001 - the new analysis is already saved
+                    logger.exception("Could not remove old source files for repository %s", repo_id)
         except Exception:  # noqa: BLE001 - surface analysis failures to the client
             logger.exception("Repository analysis failed for repository %s", repo_id)
             error = "Static analysis failed. Check the backend logs for details."
+            store.update(repo_id, status="failed", stage="failed", error=error)
+        # Keep local sources even after a failure, so the project can be analyzed again.
+        # On Vercel this is a temporary copy.
+        if settings.is_vercel:
             try:
                 remove_tree(root.parent)
             except OSError:
-                logger.exception("Could not clean failed analysis files for repository %s", repo_id)
-            store.update(repo_id, status="failed", stage="failed", error=error)
+                logger.warning("Could not remove temporary source files for repository %s", repo_id)
 
 
 def get_analysis(repo_id: str) -> dict[str, Any]:

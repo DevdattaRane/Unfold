@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from app.config import settings
+from app.utils.ids import new_id
 
 
 logger = logging.getLogger(__name__)
@@ -51,12 +52,14 @@ def upload_repository_sources(root: Path, files: list[dict[str, Any]], repositor
     group: list[dict[str, Any]] = []
     group_size = 0
     shard_number = 0
+    # A new folder each time: a failed upload must not touch the files of the previous analysis.
+    folder = f"repositories/{repository_id}/sources/{new_id()}"
 
     def upload_group(items: list[dict[str, Any]]) -> None:
         nonlocal shard_number
         if not items:
             return
-        blob_path = f"repositories/{repository_id}/sources/{shard_number:04d}.zip"
+        blob_path = f"{folder}/{shard_number:04d}.zip"
         with tempfile.TemporaryFile() as archive_file:
             with zipfile.ZipFile(archive_file, "w", compression=zipfile.ZIP_DEFLATED) as archive:
                 for item in items:
