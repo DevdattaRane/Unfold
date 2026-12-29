@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import hashlib
 import os
 from pathlib import Path
 from typing import Any
@@ -230,6 +231,8 @@ def scan_repository(root: Path) -> dict[str, Any]:
             lines_of_code = 0
             with path.open("r", encoding="utf-8", errors="replace") as source:
                 lines_of_code = sum(1 for line in source if line.strip())
+            with path.open("rb") as source:
+                text_hash = hashlib.file_digest(source, "sha256").hexdigest()[:16]
 
             record = {
                 "id": file_id_for(rel_posix),
@@ -238,6 +241,7 @@ def scan_repository(root: Path) -> dict[str, Any]:
                 "extension": ext,
                 "size_bytes": size,
                 "lines_of_code": lines_of_code,
+                "text_hash": text_hash,
                 "analyzed": ext in {".py", ".js", ".jsx", ".ts", ".tsx", ".mjs", ".cjs"},
             }
             files.append(record)

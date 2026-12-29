@@ -98,6 +98,8 @@ function Palette({ initial, repo, onToggleFiles }: { initial: string; repo: Repo
         action("Go to graph", go(`/r/${repo.id}/graph`)),
         action("Go to overview", go(`/r/${repo.id}/dashboard`)),
         action("Go to guided exploration", go(`/r/${repo.id}/explore`)),
+        action("Go to insights", go(`/r/${repo.id}/insights`)),
+        action("Compare versions", go(`/r/${repo.id}/compare`)),
         action("Ask Unfold", () => show({ panel: "chat" })),
         ...(panel ? [action("Close side panel", () => show({ panel: null }))] : []),
         ...(onToggleFiles ? [action("Show or hide files", onToggleFiles)] : []),

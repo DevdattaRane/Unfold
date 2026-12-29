@@ -1,6 +1,7 @@
 import { ArrowLeft, ArrowRight, Check, Circle } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { ConnectionRow } from "../components/graph/ConnectionRow";
 import { FileRow } from "../components/graph/FileRow";
 import { useFileActions } from "../components/graph/useFileActions";
 import { LoadingSkeleton } from "../components/layout/LoadingSkeleton";
@@ -112,16 +113,7 @@ export function ExplorePage() {
             ) : null}
             {step.relations.length ? (
               <ol aria-label="Connections" className="mt-3 divide-y divide-border border-t border-border">
-                {step.relations.map(({ from, to, note }) => (
-                  <li key={`${from.id}>${to.id}`} className="py-1.5">
-                    <span className="flex flex-wrap items-center gap-x-1.5 font-mono text-[12px]">
-                      <button type="button" title={`Open ${from.path}`} onClick={() => actions.openSource(from.id)} className="cursor-pointer break-all text-left text-accent hover:underline">{from.path}</button>
-                      <ArrowRight size={12} className="shrink-0 text-muted" aria-label="imports" />
-                      <button type="button" title={`Open ${to.path}`} onClick={() => actions.openSource(to.id)} className="cursor-pointer break-all text-left text-accent hover:underline">{to.path}</button>
-                    </span>
-                    <span className="text-[12px] text-secondary">{note}</span>
-                  </li>
-                ))}
+                {step.relations.map((relation) => <ConnectionRow key={`${relation.from.id}>${relation.to.id}`} {...relation} />)}
               </ol>
             ) : null}
             {error ? <p role="alert" className="mt-3 text-danger">{error}</p> : null}

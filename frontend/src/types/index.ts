@@ -129,7 +129,7 @@ export interface AnalysisOverview {
   skipped?: Record<string, number> | null;
 }
 
-interface FileLink {
+export interface FileLink {
   id: string;
   path: string;
 }
@@ -144,4 +144,28 @@ export interface ExplorationStep {
   relations: Array<{ from: FileLink; to: FileLink; note: string }>;
   action: { kind?: "source" | "focus" | "folders" | "trace" | "impact"; label?: string; file?: string; line?: number; from?: string; to?: string };
   completed?: boolean;
+}
+
+/** Why an import is only in one version. "unreadable", "unknown" and "analysis" are not proof of a change in the code. */
+export type ImportReason = "file" | "text" | "target" | "unreadable" | "unknown" | "analysis";
+export interface ImportChange {
+  from: FileLink;
+  to: FileLink;
+  reason: ImportReason;
+}
+
+/** What changed from an older version, base, to the open one. */
+export interface Comparison {
+  base: Repository;
+  files: {
+    added: FileLink[];
+    /** The ids belong to the base. */
+    removed: FileLink[];
+    changed: FileLink[];
+    unchanged: number;
+    /** Not known, because one of the versions was analyzed before texts were compared. */
+    unknown: number;
+  };
+  imports: { added: ImportChange[]; removed: ImportChange[]; unchanged: number };
+  folders: Array<{ name: string; added: number; removed: number; changed: number; imports_added: number; imports_removed: number }>;
 }

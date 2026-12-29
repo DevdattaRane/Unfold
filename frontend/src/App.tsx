@@ -9,6 +9,8 @@ import { usePanelStore } from "./workspace/usePanelStore";
 
 const DashboardPage = lazy(() => import("./pages/DashboardPage").then((module) => ({ default: module.DashboardPage })));
 const ExplorePage = lazy(() => import("./pages/ExplorePage").then((module) => ({ default: module.ExplorePage })));
+const InsightsPage = lazy(() => import("./pages/InsightsPage").then((module) => ({ default: module.InsightsPage })));
+const ComparePage = lazy(() => import("./pages/ComparePage").then((module) => ({ default: module.ComparePage })));
 const ProfilePage = lazy(() => import("./pages/ProfilePage").then((module) => ({ default: module.ProfilePage })));
 const PublicSearchPage = lazy(() => import("./pages/PublicSearch").then((module) => ({ default: module.PublicSearchPage })));
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then((module) => ({ default: module.SettingsPage })));
@@ -28,6 +30,8 @@ export default function App() {
         <Route index element={<Navigate to="graph" replace />} />
         <Route path="dashboard" element={<Suspense fallback={<LoadingView />}><DashboardPage /></Suspense>} />
         <Route path="explore" element={<Suspense fallback={<LoadingView />}><ExplorePage /></Suspense>} />
+        <Route path="insights" element={<Suspense fallback={<LoadingView />}><InsightsPage /></Suspense>} />
+        <Route path="compare" element={<Suspense fallback={<LoadingView />}><ComparePage /></Suspense>} />
         <Route path="syllabus" element={<OldExploreAddress />} />
         <Route path="graph" element={<Suspense fallback={<LoadingView />}><GraphPage /></Suspense>} />
       </Route>

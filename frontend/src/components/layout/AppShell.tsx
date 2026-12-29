@@ -22,6 +22,8 @@ const RepositoryDrawer = lazy(() =>
   import("./RepositoryDrawer").then((module) => ({ default: module.RepositoryDrawer })),
 );
 
+const TITLES: Record<string, string> = { graph: "Graph", explore: "Guided exploration", insights: "Insights", compare: "Compare versions" };
+
 function onWindowResize(callback: () => void) {
   window.addEventListener("resize", callback);
   return () => window.removeEventListener("resize", callback);
@@ -34,7 +36,7 @@ export function AppShell() {
   const setRepo = useAppStore((s) => s.setRepo);
   const { pathname } = useLocation();
   const graphPage = pathname.endsWith("/graph");
-  useTitle(graphPage ? "Graph" : pathname.endsWith("/explore") ? "Guided exploration" : "Overview", repo?.name);
+  useTitle(TITLES[pathname.split("/")[3]] ?? "Overview", repo?.name);
   const { fileId, panel, full, focus, section, from, to, show } = useWorkspace();
   const special = Boolean(focus || (section === "trace" && from && to));
   const panels = usePanelStore();

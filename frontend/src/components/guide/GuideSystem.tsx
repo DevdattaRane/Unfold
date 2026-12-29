@@ -84,7 +84,7 @@ const GUIDES: Record<GuideId, GuideDefinition> = {
       },
       {
         title: "Move around Unfold",
-        description: "Overview, graph and guided exploration are here. Files shows or hides the file list. Ask is in the bar at the top.",
+        description: "Overview, graph, guided exploration and insights are here. Files shows or hides the file list. Ask is in the bar at the top.",
         target: "app-navigation",
       },
     ],

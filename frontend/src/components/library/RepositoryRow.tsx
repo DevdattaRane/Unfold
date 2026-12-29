@@ -66,6 +66,7 @@ export function RepositoryRow({ repo, signedIn, onChange }: { repo: Repository; 
           {repo.status === "ready" ? (
             <>
               <Link to={`/r/${repo.id}/dashboard`} className={`${buttonClass("ghost", "sm")} ${item}`}>Open overview</Link>
+              <Link to={`/r/${repo.id}/compare`} className={`${buttonClass("ghost", "sm")} ${item}`}>Compare versions</Link>
               <Button variant="ghost" size="sm" className={item} data-close onClick={() => run(() => api.saveRepo(repo.id, !repo.saved))}>{repo.saved ? "Remove from saved" : "Save"}</Button>
             </>
           ) : null}

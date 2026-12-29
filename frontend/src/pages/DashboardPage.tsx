@@ -7,10 +7,13 @@ import { LoadingSkeleton } from "../components/layout/LoadingSkeleton";
 import { Badge } from "../components/ui/Badge";
 import { Button } from "../components/ui/Button";
 import { buttonClass } from "../components/ui/buttonClass";
+import { Section } from "../components/ui/Section";
+import { ShowMore } from "../components/ui/ShowMore";
 import { ErrorState } from "../components/ui/states";
 import { api } from "../services/api";
 import { cached, projectKeyFor } from "../services/projectCache";
 import { ago, fullName, githubUrl, revisionOf, sourceOf } from "../services/repository";
+import { plural } from "../services/text";
 import { useAppStore } from "../store/useAppStore";
 import type { AnalysisOverview, FileRecord, GraphPayload, Repository } from "../types";
 
@@ -21,7 +24,6 @@ const SKIPPED: Record<string, string> = {
   large: "over the size limit",
   secret: "that may hold passwords or keys",
 };
-const plural = (count: number, word: string) => `${count.toLocaleString("en")} ${word}${count === 1 ? "" : "s"}`;
 
 interface Loaded {
   projectKey: string;
@@ -136,16 +138,6 @@ function Overview({ repo, analysis, files, folders, projectKey }: Loaded & { rep
   );
 }
 
-function Section({ title, note, target, children }: { title: string; note?: string; target?: string; children: ReactNode }) {
-  return (
-    <section data-guide-target={target} className="min-w-0 rounded-card border border-border bg-surface px-4 py-3">
-      <h2 className="text-[14px] font-semibold text-text">{title}</h2>
-      {note ? <p className="mb-1 text-[12px] text-secondary">{note}</p> : null}
-      {children}
-    </section>
-  );
-}
-
 function Row({ file, ...rest }: { file: FileRecord; note: string; icon?: ReactNode; badge?: ReactNode }) {
   return <FileRow id={file.id} path={file.path} connected={file.in_degree + file.out_degree > 0} {...rest} />;
 }
@@ -213,21 +205,11 @@ function Limits({ repo, files, skipped }: { repo: Repository; files: FileRecord[
         {skipped && Object.keys(skipped).length ? (
           <li>Left out during import: {Object.entries(skipped).map(([reason, count]) => `${count.toLocaleString("en")} ${SKIPPED[reason] ?? reason}`).join("; ")}.</li>
         ) : skipped === null && sourceOf(repo) !== "sample" ? <li>Files left out during import were not counted for this older project.</li> : null}
-        {broken.length ? <li>These files could not be parsed, so their connections are missing:<Few files={broken} note={(file) => file.parse_error ?? ""} /></li> : null}
-        {unresolved.length ? <li>These files import something that was not found in the project:<Few files={unresolved} note={(file) => file.unresolved_dependencies.join(", ")} /></li> : null}
+        {broken.length ? <li>These files could not be parsed, so their connections are missing:<ShowMore items={broken}>{(file) => <Row key={file.id} file={file} note={file.parse_error ?? ""} />}</ShowMore></li> : null}
+        {unresolved.length ? <li>These files import something that was not found in the project:<ShowMore items={unresolved}>{(file) => <Row key={file.id} file={file} note={file.unresolved_dependencies.join(", ")} />}</ShowMore></li> : null}
         <li>The code was read, not run. Connections made only while the program runs, such as imports by a computed name, are not shown.</li>
       </ul>
     </Section>
-  );
-}
-
-function Few({ files, note }: { files: FileRecord[]; note: (file: FileRecord) => string }) {
-  const [all, setAll] = useState(false);
-  return (
-    <>
-      <ul className="mt-1 divide-y divide-border">{(all ? files : files.slice(0, 5)).map((file) => <Row key={file.id} file={file} note={note(file)} />)}</ul>
-      {files.length > 5 ? <Button variant="accent" size="sm" className="-ml-2" onClick={() => setAll(!all)}>{all ? "Show fewer" : `Show all ${files.length}`}</Button> : null}
-    </>
   );
 }
 

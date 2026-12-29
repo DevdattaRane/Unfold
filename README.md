@@ -161,6 +161,13 @@ Powered by an optional Google-hosted Gemma integration.
 - What the analysis could not read.
 - Guided exploration: a way through the project in up to eight steps, made from its own files and imports.
 
+### Insights, comparison and export
+
+- Insights: import loops, imports between the parts, files that many others use, source files without connections, long files, imports that were not found. Each one names its files, says why it matters and what to keep in mind. There is no score.
+- Compare two versions of a project: files and imports that were added, removed or changed. For GitHub projects, name a branch, tag or commit to import and compare it. Differences that may come only from the analysis are listed apart.
+- Export the graph as it is shown, with version, filters and date: SVG, PNG, Mermaid or JSON. Save the insights as a Markdown report. Exports are made in the browser.
+- A link to a file, view or comparison opens the same place for everyone who may see the project. There are no public links to projects of an account.
+
 ### Settings and accessibility
 
 - Light, dark and system theme, source text size, less motion, first graph view and graph direction, kept in the browser.
@@ -666,8 +673,8 @@ AI features may send selected repository context to Google's hosted AI service. 
 - [ ] More advanced dependency resolution.
 - [x] Function-level relationships for Python.
 - [ ] Function-level relationships for other languages.
-- [ ] Architecture comparison between versions.
-- [ ] Exportable architecture reports.
+- [x] Architecture comparison between versions.
+- [x] Exportable graphs and architecture reports.
 - [ ] Expanded testing and security validation.
 
 ---

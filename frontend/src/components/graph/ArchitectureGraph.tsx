@@ -21,11 +21,14 @@ import { usePanelStore } from "../../workspace/usePanelStore";
 import { useWorkspace } from "../../workspace/useWorkspace";
 import { Button } from "../ui/Button";
 import { Camera } from "./Camera";
+import { edgePath } from "./edgePath";
+import { ExportMenu } from "./ExportMenu";
+import type { ExportGraph } from "./exportGraph";
 import { categoryColor } from "./categoryColor";
 import { FileNode } from "./FileNode";
 import { FilterPanel } from "./FilterPanel";
 import { GraphToolbar } from "./GraphToolbar";
-import { LARGE, layoutGraph } from "./layout";
+import { LARGE, layoutGraph, NODE_HEIGHT, NODE_WIDTH } from "./layout";
 import { Legend } from "./Legend";
 import { NodeMenu, type MenuPlace } from "./NodeMenu";
 import { RoutedEdge } from "./RoutedEdge";
@@ -169,6 +172,8 @@ export function ArchitectureGraph({ projectKey, graph, symbols }: { projectKey: 
         return {
           ...edge,
           type: "routed",
+          relation,
+          spec: edge.data?.spec,
           data: { passes: laidOut.passes.get(edge.id) },
           // Arrows stay behind the files. On top they would catch the clicks.
           zIndex: 0,
@@ -181,6 +186,37 @@ export function ArchitectureGraph({ projectKey, graph, symbols }: { projectKey: 
     // Drawn last means on top of the other arrows.
     return [...edges.filter((edge) => edge.className === "edge-none"), ...edges.filter((edge) => edge.className !== "edge-none")];
   }, [filters.hiddenRelations, filters.hideHubs, graph.edges, hubs, laidOut, marked, symbols, visibleIds]);
+
+  /** The view as it is now, with moved files where they were moved to. */
+  function readForExport(): ExportGraph {
+    const places = new Map(displayNodes.map((node) => [node.id, node.position]));
+    const style = getComputedStyle(document.documentElement);
+    return {
+      view: `${symbols ? "Functions and classes" : "File graph"}, ${shown}`,
+      arrows: symbols ? "An arrow points from a function or class to what it uses. Dashed lines mean that it extends or contains the other." : "An arrow points from a file to a file it imports. Dashed lines mean that a class extends one with that name.",
+      filters: [
+        ...(filters.path.trim() ? [`path contains "${filters.path.trim()}"`] : []),
+        ...filters.hiddenTypes.filter((type) => types[type]).map((type) => `without type ${type}`),
+        ...filters.hiddenRelations.filter((relation) => relations[relation]).map((relation) => `without "${relation}"`),
+        ...(filters.hideHubs ? ["without arrows to the most used files"] : []),
+      ],
+      down,
+      nodeWidth: NODE_WIDTH,
+      nodeHeight: NODE_HEIGHT,
+      nodes: displayNodes.map((node) => {
+        const data = byId.get(node.id)!.data;
+        return { id: node.id, name: data.name, path: data.path, type: data.category, lines: data.linesOfCode, ...node.position, selected: node.selected };
+      }),
+      edges: displayEdges.map((edge) => {
+        const from = places.get(edge.source)!;
+        const to = places.get(edge.target)!;
+        const start = down ? { x: from.x + NODE_WIDTH / 2, y: from.y + NODE_HEIGHT } : { x: from.x + NODE_WIDTH, y: from.y + NODE_HEIGHT / 2 };
+        const end = down ? { x: to.x + NODE_WIDTH / 2, y: to.y } : { x: to.x, y: to.y + NODE_HEIGHT / 2 };
+        const relation = edge.relation;
+        return { from: edge.source, to: edge.target, relation, spec: edge.spec, line: edgePath(start, end, edge.data.passes, down)[0], color: style.getPropertyValue(edge.markerEnd.color.slice(4, -1)).trim(), dash: DASHES[relation] };
+      }),
+    };
+  }
 
   function open(node: GraphNode | Node, extra: Parameters<typeof show>[0] = {}) {
     if ("fileId" in node.data) setSymbolId(node.id);
@@ -213,6 +249,7 @@ export function ArchitectureGraph({ projectKey, graph, symbols }: { projectKey: 
         >
           <FilterPanel symbols={symbols} types={types} relations={relations} hubCount={hubs.size} unconnectedCount={unconnectedCount} showUnconnected={showUnconnected} active={active} />
           <Legend symbols={symbols} types={Object.keys(types).sort()} stats={graph.stats} visibleNodes={displayNodes.length} visibleEdges={displayEdges.length} />
+          <ExportMenu count={displayNodes.length} things={thing} edges={displayEdges.length} read={readForExport} />
         </GraphToolbar>
         <DetailLevel>
           <ReactFlow

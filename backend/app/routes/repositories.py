@@ -12,6 +12,7 @@ from fastapi import APIRouter, Depends, BackgroundTasks, File, HTTPException, Re
 from fastapi.responses import StreamingResponse
 from starlette.concurrency import run_in_threadpool
 
+from app.analyzers.comparison import compare_analyses
 from app.analyzers.syllabus import build_syllabus
 from app.config import settings
 from app.limits import limit_imports, limit_uploads, upload_ticket
@@ -312,6 +313,21 @@ async def analysis(repository_id: str):
         "description": data.get("description"),
         "skipped": repo.get("skipped"),
     }
+
+
+@router.get("/{repository_id}/compare")
+def compare(repository_id: str, base: str, user=Depends(session)):
+    """What changed from the version stored as base to this one."""
+    # The guard of the router only checks the project in the path.
+    if not store.visible(base, user["account"] if user else None):
+        raise HTTPException(404, "Repository not found.")
+    if base == repository_id:
+        raise HTTPException(400, "Choose two different versions.")
+    old, new = _ready_repository(base), _ready_repository(repository_id)
+    return _stream_json({
+        "base": store.public(base),
+        **compare_analyses(old["analysis"], new["analysis"]),
+    })
 
 
 @router.get("/{repository_id}/packages")

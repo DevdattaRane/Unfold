@@ -41,6 +41,20 @@ export function findImported(repos: Repository[], link: string, ref: string): Re
   return repos.find((repo) => canOpen(repo) && sourceOf(repo) === "github" && fullName(repo).toLowerCase() === name && (repo.ref ?? "") === ref.trim());
 }
 
+/** Other analyzed versions of the same project, and other uploads, which can be versions too because a ZIP says nothing about that. */
+export function otherVersions(repos: Repository[], repo: Repository): { same: Repository[]; uploads: Repository[] } {
+  const others = repos.filter((item) => item.id !== repo.id && item.status === "ready");
+  const name = (item: Repository) => fullName(item).toLowerCase();
+  const same = others.filter((item) => sourceOf(item) === sourceOf(repo) && name(item) === name(repo));
+  return { same, uploads: others.filter((item) => !same.includes(item) && (sourceOf(item) === "zip" || (sourceOf(repo) === "zip" && item.name.toLowerCase() === repo.name.toLowerCase()))) };
+}
+
+/** What changed on GitHub between two analyzed commits, or null when that cannot be known. */
+export function githubCompareUrl(from: Repository, to: Repository): string | null {
+  const url = githubUrl(to);
+  return url && url.toLowerCase() === githubUrl(from)?.toLowerCase() && from.commit && to.commit && from.commit !== to.commit ? `${url}/compare/${from.commit}...${to.commit}` : null;
+}
+
 const UNITS = [["year", 31536000], ["month", 2592000], ["day", 86400], ["hour", 3600], ["minute", 60]] as const;
 
 export function ago(time: string | number, now = Date.now()): string {
