@@ -6,7 +6,8 @@
       "framework": "fastapi"
     },
     "blob-upload": {
-      "root": "blob-upload"
+      "root": "blob-upload",
+      "entrypoint": "api/blob-upload.ts"
     },
     "frontend": {
       "root": "frontend",
