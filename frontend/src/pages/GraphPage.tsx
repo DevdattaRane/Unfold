@@ -9,9 +9,13 @@ import { api } from "../services/api";
 import { cached, projectKeyFor } from "../services/projectCache";
 import { useAppStore } from "../store/useAppStore";
 import type { GraphPayload } from "../types";
+import { usePanelStore } from "../workspace/usePanelStore";
 import { useWorkspace } from "../workspace/useWorkspace";
 import { SegmentedControl } from "../components/ui/SegmentedControl";
 import { EmptyState, ErrorState } from "../components/ui/states";
+
+/** With more files than this, the names in the full graph are too small to read, so the folders come first. */
+const READABLE = 60;
 
 export function GraphPage() {
   const { repoId = "" } = useParams();
@@ -20,8 +24,16 @@ export function GraphPage() {
   const [loadedKey, setLoadedKey] = useState("");
   const [error, setError] = useState("");
   const version = useAppStore((state) => state.repo?.graph_version);
-  const large = useAppStore(state => (state.repo?.analyzed_files ?? 0) > 500);
-  const mode = chosenMode ?? (large ? "overview" : "files");
+  const loaded = useAppStore(state => state.repo?.id === repoId);
+  const analyzed = useAppStore(state => state.repo?.analyzed_files ?? 0);
+  const remembered = usePanelStore(state => state.graphViews[repoId]);
+  const setPanels = usePanelStore(state => state.set);
+  const mode = chosenMode ?? remembered ?? (analyzed > READABLE ? "overview" : "files");
+  const large = analyzed > 500;
+  // A shared link has to open the same view for someone who last used another one.
+  useEffect(() => {
+    if (loaded && !chosenMode) show({ mode }, true);
+  }, [chosenMode, loaded, mode, show]);
   const packageView = mode === "overview" && large;
   const projectKey = projectKeyFor(repoId, version);
   const requestKey = `${projectKey}:${mode}`;
@@ -53,12 +65,15 @@ export function GraphPage() {
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-4 py-2">
         <div>
           <h1 className="text-[13px] font-semibold text-text">Architecture</h1>
-          <p className="text-[12px] text-secondary">{mode === "symbols" ? "Python functions, classes and methods · calls, containment and inheritance" : mode === "overview" ? (large ? "Choose a package and a starting file to trace its dependencies." : "Choose a folder to explore its files and dependencies.") : "Follow arrows from each file to the files it depends on."}</p>
+          <p className="text-[12px] text-secondary">{mode === "symbols" ? "Python functions, classes and methods · calls, containment and inheritance" : mode === "overview" ? (large ? "Choose a package and a starting file to trace its dependencies." : "Choose a folder to explore its files and dependencies.") : "An arrow points from a file to a file it imports."}</p>
         </div>
         <SegmentedControl
           label="Graph view"
           value={mode}
-          onChange={(next) => show({ mode: next, fileId: null })}
+          onChange={(next) => {
+            setPanels({ graphViews: { ...usePanelStore.getState().graphViews, [repoId]: next } });
+            show({ mode: next });
+          }}
           options={[
             { value: "overview", label: large ? "Package map" : "Folders", icon: <FolderTree size={13} /> },
             { value: "files", label: large ? "Full graph" : "File graph", icon: <Network size={13} /> },
@@ -81,7 +96,7 @@ export function GraphPage() {
         ) : graph && !loading ? (
           mode === "overview"
             ? <FolderOverview key={projectKey} projectKey={projectKey} graph={graph} repoId={repoId} openFile={(fileId) => show({ fileId })} />
-            : <Suspense fallback={<LoadingSkeleton label="Loading graph" />}><ArchitectureGraph repoId={repoId} graph={graph} symbols={mode === "symbols"} /></Suspense>
+            : <Suspense fallback={<LoadingSkeleton label="Loading graph" />}><ArchitectureGraph key={mode} projectKey={projectKey} graph={graph} symbols={mode === "symbols"} /></Suspense>
         ) : null}
       </div>
     </section>

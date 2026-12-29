@@ -28,6 +28,7 @@
   --graph-dot: #DADAD7;
   --edge-default: #8E8E97;
   --edge-active: #6941C6;
+  --edge-in: #0F766E;
 
   --success: #14793A;
   --success-soft: #E8F5EB;
@@ -77,6 +78,7 @@
   --graph-dot: #303036;
   --edge-default: #61616C;
   --edge-active: #A78BFA;
+  --edge-in: #2DD4BF;
 
   --success: #4ADE80;
   --success-soft: #183525;
@@ -180,8 +182,35 @@
   --xy-edge-label-color: var(--text-secondary);
 }
 
-.react-flow__edge-path {
-  transition: opacity 150ms ease;
+/* Two classes, because the stylesheet of the library loads later. The svg is a line in the legend. */
+.react-flow .react-flow__edge-path,
+svg .react-flow__edge-path {
+  /* No fade: on hundreds of arrows it makes the large graph stutter. */
+  stroke: var(--edge-default);
+}
+
+[data-zoom="far"] .react-flow__edge-path {
+  stroke-width: 2;
+}
+
+.react-flow .edge-out .react-flow__edge-path,
+.react-flow .edge-path .react-flow__edge-path,
+.react-flow__edge:hover .react-flow__edge-path,
+svg.edge-out path,
+svg.edge-path path {
+  stroke: var(--edge-active);
+  stroke-width: 2;
+}
+
+.react-flow .edge-path .react-flow__edge-path,
+svg.edge-path path {
+  stroke-width: 4;
+}
+
+.react-flow .edge-in .react-flow__edge-path,
+svg.edge-in path {
+  stroke: var(--edge-in);
+  stroke-width: 2;
 }
 
 .react-flow__controls,
@@ -244,21 +273,60 @@
   animation: guide-card-enter 160ms ease-out;
 }
 
+.react-flow__node {
+  border-radius: var(--radius-control);
+  transition: opacity 150ms ease;
+}
+
+/* The library hides the outline of a focused file. */
+.react-flow .react-flow__node:focus-visible {
+  outline: 3px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
 .file-node {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 200px;
+  height: 48px;
+  padding: 0 10px;
   border: 1px solid var(--border-strong);
-  border-radius: var(--radius-card);
+  border-radius: var(--radius-control);
   background: var(--surface);
-  color: var(--text);
+}
+
+.file-node-name {
+  font-size: 13px;
+}
+
+[data-zoom="far"] .react-flow__node:focus-visible {
+  outline-width: 8px;
+}
+
+/* From far away only the name counts, so it takes the whole card. */
+[data-zoom="far"] .file-node-name {
+  font-size: 22px;
+}
+
+[data-zoom="far"] :is(.file-icon, .file-node-more),
+[data-zoom="middle"] .file-node-extra {
+  display: none;
 }
 
 .file-node.is-selected {
   border-color: var(--accent);
+  background: var(--accent-soft);
   box-shadow: 0 0 0 2px var(--accent);
 }
 
+/* Arrows start and end at the edge of a file. The dots themselves have no use. */
 .file-node .react-flow__handle {
-  border: 2px solid var(--surface);
-  background: var(--node-color);
+  min-width: 0;
+  width: 1px;
+  height: 1px;
+  border: 0;
+  opacity: 0;
 }
 
 @keyframes guide-card-enter {

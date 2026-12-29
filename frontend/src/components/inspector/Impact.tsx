@@ -1,0 +1,58 @@
+import { Route } from "lucide-react";
+import type { GraphPayload } from "../../types";
+import { useWorkspace } from "../../workspace/useWorkspace";
+import { importLinks, reach } from "../graph/paths";
+import { IconButton } from "../ui/IconButton";
+import { SegmentedControl } from "../ui/SegmentedControl";
+import { FileLink, Listing, type FileNode } from "./lists";
+
+const DEPTHS = [
+  { value: "1", label: "1" },
+  { value: "2", label: "2" },
+  { value: "3", label: "3" },
+  { value: "all", label: "All" },
+] as const;
+
+export function Impact({ graph, nodes, fileId }: { graph: GraphPayload; nodes: Map<string, FileNode>; fileId: string }) {
+  const { depth, show } = useWorkspace();
+  const reached = [...reach(importLinks(graph.edges), fileId, "in", depth ?? Infinity)].slice(1);
+  const direct = reached.filter(([, { steps }]) => steps === 1).length;
+  const packages = new Map<string, typeof reached>();
+  for (const item of reached) {
+    const name = graph.packages?.[item[0]] ?? ".";
+    packages.set(name, [...(packages.get(name) ?? []), item]);
+  }
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-secondary">Steps to follow</span>
+        <SegmentedControl label="Steps to follow" value={depth ? (String(depth) as "1" | "2" | "3") : "all"} options={DEPTHS} onChange={(value) => show({ depth: value === "all" ? null : Number(value) })} />
+      </div>
+      <p role="status">
+        {reached.length
+          ? <><strong>{reached.length} {reached.length === 1 ? "file" : "files"}</strong> could be affected: {direct} directly, {reached.length - direct} through other files.</>
+          : "No file in this repository imports this one."}
+      </p>
+      {[...packages].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])).map(([name, items]) => (
+        <Listing
+          key={name}
+          title={name === "." ? "Top folder" : name}
+          items={items}
+          empty=""
+          render={([id, { steps, edge }]) => (
+            <li key={id}>
+              <FileLink node={nodes.get(id)!} note={steps === 1 ? "Imports this file" : `${steps} steps, through ${nodes.get(edge!.target)!.data.name}`}>
+                {steps > 1 ? (
+                  <IconButton label={`Show the path from ${nodes.get(id)!.data.name}`} onClick={() => show({ section: "trace", from: id, to: fileId, anyDirection: false })}>
+                    <Route size={14} />
+                  </IconButton>
+                ) : null}
+              </FileLink>
+            </li>
+          )}
+        />
+      ))}
+      <p className="text-[12px] text-secondary">Based on static imports. Not every change breaks these files, and connections made while the program runs are not seen.</p>
+    </>
+  );
+}

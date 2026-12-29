@@ -1,5 +1,6 @@
 export type GraphMode = "files" | "overview" | "symbols";
 export type Panel = "details" | "source" | "chat";
+export type Section = "relations" | "symbols" | "impact" | "trace" | "about";
 
 export interface Place {
   fileId: string | null;
@@ -7,34 +8,67 @@ export interface Place {
   panel: Panel | null;
   /** null when the address does not say; the project's size then decides. */
   mode: GraphMode | null;
+  /** The part of the file panel that is open. */
+  section: Section;
+  /** Show only the files within this many steps of the open file. */
+  focus: number | null;
+  /** How many steps the impact list follows, or null for all. */
+  depth: number | null;
+  /** The two ends of a traced path. */
+  from: string | null;
+  to: string | null;
+  /** Trace connections in any direction, not only from a file to what it imports. */
+  anyDirection: boolean;
 }
 
 const PANELS: readonly string[] = ["details", "source", "chat"];
 const MODES: readonly string[] = ["files", "overview", "symbols"];
+const SECTIONS: readonly string[] = ["relations", "symbols", "impact", "trace", "about"];
+const CLOSED = "none";
+
+function readSteps(value: string | null) {
+  return value && /^[1-3]$/.test(value) ? Number(value) : null;
+}
 
 /** Reads the open file, panel and graph view from the address, for example ?file=main-py-1a2b&panel=source. */
 export function readPlace(params: URLSearchParams): Place {
   const fileId = params.get("file") || null;
   const panel = params.get("panel") ?? "";
   const mode = params.get("view") ?? "";
+  const section = params.get("tab") ?? "";
   return {
     fileId,
-    panel: PANELS.includes(panel) ? (panel as Panel) : fileId ? "details" : null,
+    panel: PANELS.includes(panel) ? (panel as Panel) : fileId && panel !== CLOSED ? "details" : null,
     mode: MODES.includes(mode) ? (mode as GraphMode) : null,
+    section: SECTIONS.includes(section) ? (section as Section) : "relations",
+    focus: readSteps(params.get("focus")),
+    depth: readSteps(params.get("depth")),
+    from: params.get("from") || null,
+    to: params.get("to") || null,
+    anyDirection: params.get("any") === "1",
   };
 }
 
 /** The address after a change. Parameters that are not named in the change stay as they are. */
 export function writePlace(params: URLSearchParams, change: Partial<Place>): URLSearchParams {
   const place = { ...readPlace(params), ...change };
-  if (change.fileId && !change.panel) place.panel ??= "details";
-  if (change.panel === null) place.fileId = null;
+  if (change.fileId && change.panel === undefined) place.panel ??= "details";
+  // A focused or traced graph needs its file, so closing the panel then only gives the room back.
+  const keepsFile = Boolean(place.focus || (place.section === "trace" && place.from && place.to));
+  if (change.panel === null && !keepsFile) place.fileId = null;
   // Without a file only the chat has something to show.
   if (change.fileId === null && place.panel !== "chat") place.panel = null;
+  if (!place.fileId) Object.assign(place, { section: "relations", focus: null, depth: null, from: null, to: null, anyDirection: false });
   const next = new URLSearchParams(params);
   const set = (name: string, value: string | null) => (value ? next.set(name, value) : next.delete(name));
   set("file", place.fileId);
-  set("panel", place.fileId && place.panel === "details" ? null : place.panel);
+  set("panel", !place.fileId ? place.panel : place.panel === "details" ? null : place.panel ?? CLOSED);
   set("view", place.mode);
+  set("tab", place.section === "relations" ? null : place.section);
+  set("focus", place.focus ? String(place.focus) : null);
+  set("depth", place.depth ? String(place.depth) : null);
+  set("from", place.from);
+  set("to", place.to);
+  set("any", place.anyDirection ? "1" : null);
   return next;
 }

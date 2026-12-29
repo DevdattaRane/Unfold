@@ -29,7 +29,8 @@ export function AppShell() {
   const repo = repository?.id === repoId ? repository : null;
   const setRepo = useAppStore((s) => s.setRepo);
   const graphPage = useLocation().pathname.endsWith("/graph");
-  const { fileId, panel, show } = useWorkspace();
+  const { fileId, panel, focus, section, from, to, show } = useWorkspace();
+  const special = Boolean(focus || (section === "trace" && from && to));
   const panels = usePanelStore();
   const [overlayOpen, setOverlayOpen] = useState(false);
   const [loadError, setLoadError] = useState<{ repoId: string; message: string } | null>(null);
@@ -68,6 +69,23 @@ export function AppShell() {
       active = false;
     };
   }, [repoId, setRepo]);
+
+  // Escape goes back one step: first out of a focused or traced graph, then out of the panel.
+  useEffect(() => {
+    if (!panel && !special) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if ((event.target as Element).closest?.("input, textarea, #file-explorer, .monaco-editor")) return;
+      if (document.querySelector("[role=dialog], [role=menu], :popover-open")) return;
+      if (special) show({ focus: null, from: null, to: null, ...(section === "trace" ? { section: "relations" } : {}) });
+      else {
+        show({ panel: null });
+        document.querySelector<HTMLElement>(`.react-flow__node[data-id="${CSS.escape(fileId ?? "")}"]`)?.focus();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [panel, special, section, fileId, show]);
 
   return (
     <div className="flex h-dvh flex-col bg-bg">

@@ -130,33 +130,23 @@ const GUIDES: Record<GuideId, GuideDefinition> = {
     steps: [
       {
         title: "Selected file",
-        description: "The panel header identifies the selected node by its file name and repository-relative path.",
+        description: "The top shows the file, its type, its size and how many files are connected to it.",
         target: "details-file",
       },
       {
-        title: "File statistics",
-        description: "Review the file type, lines of code, detected imports, and graph rank.",
-        target: "details-stats",
+        title: "What you can do",
+        description: "Read the source, show only the files around this one in the graph, or trace how it reaches another file.",
+        target: "details-actions",
       },
       {
-        title: "Imports and relationships",
-        description: "These lists show detected internal imports, dependents, and external dependencies. They are static relationships.",
-        target: "details-imports",
+        title: "Five views of a file",
+        description: "Relations lists imports. Impact lists what could be affected by a change. Trace finds the path between two files. Details has the AI summary.",
+        target: "details-views",
       },
       {
-        title: "Detected exports",
-        description: "The analyzer lists functions, classes, and other exports when it can identify them.",
-        target: "details-exports",
-      },
-      {
-        title: "AI summary",
-        description: "Generate an optional Gemma explanation for this file. It uses selected repository context and requires configured AI access.",
-        target: "details-summary",
-      },
-      {
-        title: "Open the source",
-        description: "Open the read-only source of this file. The Source tab above shows the same.",
-        target: "details-code-viewer",
+        title: "Follow the connections",
+        description: "Click a file in a list to open it. These are static relationships, not proof of what happens while the program runs.",
+        target: "details-content",
       },
     ],
   },

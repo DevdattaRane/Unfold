@@ -6,10 +6,10 @@ import { readPlace, writePlace, type Place } from "./address";
 export function useWorkspace() {
   const [params, setParams] = useSearchParams();
   const show = useCallback(
-    (change: Partial<Place>) =>
+    (change: Partial<Place>, replace?: boolean) =>
       setParams((current) => writePlace(current, change), {
         // A new file or view, or a closed panel, is a step the back button undoes. Switching panel tabs is not.
-        replace: !("fileId" in change || "mode" in change || change.panel === null),
+        replace: replace ?? (!["fileId", "mode", "focus", "from", "to"].some((name) => name in change) && change.panel !== null),
       }),
     [setParams],
   );

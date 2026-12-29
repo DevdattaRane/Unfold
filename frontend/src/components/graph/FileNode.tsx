@@ -1,31 +1,25 @@
 import { Handle, Position, type NodeProps } from "@xyflow/react";
+import { memo } from "react";
 import type { FileNodeData } from "../../types";
-import type { CSSProperties } from "react";
-import { categoryColor } from "./categoryColor";
+import { CategoryIcon } from "./CategoryIcon";
 
-export function FileNode({ data, selected }: NodeProps) {
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
+
+/** What is shown depends on the zoom: only the name from far away, more from close by. See .file-node in index.css. */
+export const FileNode = memo(function FileNode({ data, selected }: NodeProps) {
   const node = data as FileNodeData;
-
+  const folder = node.path.split("/").slice(-3, -1).join("/");
   return (
-    <div
-      className={`file-node w-[220px] px-3 py-2.5 ${selected ? "is-selected" : ""}`}
-      style={{ "--node-color": categoryColor(node.category) } as CSSProperties}
-      title={node.path}
-    >
-      <Handle type="target" position={Position.Left} className="!h-2 !w-2 !border-0" />
-      <div className="flex items-center justify-between gap-2">
-        <div className="min-w-0 truncate text-[13px] font-medium text-text" title={node.name}>
-          {node.name}
+    <div className={`file-node ${selected ? "is-selected" : ""}`} title={`${node.path} · ${node.category}`}>
+      <Handle type="target" position={Position.Left} />
+      <CategoryIcon category={node.category} size={15} />
+      <div className="min-w-0 flex-1">
+        <div className="file-node-name truncate font-medium text-text">{node.name}</div>
+        <div className="file-node-more truncate text-[11px] text-secondary">
+          {node.fileId ? node.path : <>{folder || "Top folder"}<span className="file-node-extra"> · {plural(node.linesOfCode, "line")}</span></>}
         </div>
-        <span className="flex shrink-0 items-center gap-1 text-[11px] text-secondary">
-          <span className="size-2 rounded-pill bg-(--node-color)" />
-          {node.category}
-        </span>
       </div>
-      <div className="mt-1 truncate text-[11px] text-secondary">
-        {node.fileId ? node.path : `${node.linesOfCode} LOC · ${node.dependencyCount} internal imports`}
-      </div>
-      <Handle type="source" position={Position.Right} className="!h-2 !w-2 !border-0" />
+      <Handle type="source" position={Position.Right} />
     </div>
   );
-}
+});

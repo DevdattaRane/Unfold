@@ -3,11 +3,11 @@ import type { Panel } from "../../workspace/address";
 import { useWorkspace } from "../../workspace/useWorkspace";
 import { ChatPanel } from "../chat/ChatPanel";
 import { SourceView } from "../explorer/SourceView";
-import { NodeDetails } from "../graph/NodeDetails";
+import { FilePanel } from "../inspector/FilePanel";
 import { IconButton } from "../ui/IconButton";
 
 const TABS: [Panel, string, LucideIcon][] = [
-  ["details", "Details", Info],
+  ["details", "File", Info],
   ["source", "Source", FileCode2],
   ["chat", "Chat", MessageSquare],
 ];
@@ -46,7 +46,7 @@ export function RepositoryDrawer({ repoId }: { repoId: string }) {
           <SourceView repoId={repoId} fileId={fileId} />
         ) : (
           <div className="min-h-0 flex-1 overflow-auto p-4">
-            <NodeDetails repoId={repoId} />
+            <FilePanel repoId={repoId} />
           </div>
         )}
       </div>

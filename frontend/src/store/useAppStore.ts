@@ -1,14 +1,25 @@
 import { create } from "zustand";
 import type { ChatMessage, MapPlace, Repository } from "../types";
 
+export interface GraphFilters {
+  hiddenTypes: string[];
+  hiddenRelations: string[];
+  /** Only files whose path contains this text. */
+  path: string;
+  hideHubs: boolean;
+  /** null follows the view: functions without connections are shown, files are not. */
+  unconnected: boolean | null;
+}
+
+export const NO_FILTERS: GraphFilters = { hiddenTypes: [], hiddenRelations: [], path: "", hideHubs: false, unconnected: null };
+
 interface AppState {
   repo: Repository | null;
-  hiddenCategories: string[];
+  filters: GraphFilters;
   mapPlace: MapPlace;
   conversations: Record<string, ChatMessage[]>;
   setRepo: (repo: Repository) => void;
-  toggleCategory: (category: string) => void;
-  resetFilters: () => void;
+  setFilters: (change: Partial<GraphFilters>) => void;
   setMapPlace: (place: MapPlace) => void;
   setConversation: (repoId: string, messages: ChatMessage[]) => void;
   clearConversation: (repoId: string) => void;
@@ -16,18 +27,12 @@ interface AppState {
 
 export const useAppStore = create<AppState>((set) => ({
   repo: null,
-  hiddenCategories: [],
+  filters: NO_FILTERS,
   mapPlace: { projectKey: "", group: "", steps: [] },
   conversations: {},
   // Filters belong to one project, so another project starts without them.
-  setRepo: (repo) => set((state) => (state.repo?.id === repo.id ? { repo } : { repo, hiddenCategories: [] })),
-  toggleCategory: (category) =>
-    set((state) => ({
-      hiddenCategories: state.hiddenCategories.includes(category)
-        ? state.hiddenCategories.filter((item) => item !== category)
-        : [...state.hiddenCategories, category],
-    })),
-  resetFilters: () => set({ hiddenCategories: [] }),
+  setRepo: (repo) => set((state) => (state.repo?.id === repo.id ? { repo } : { repo, filters: NO_FILTERS })),
+  setFilters: (change) => set((state) => ({ filters: { ...state.filters, ...change } })),
   setMapPlace: (mapPlace) => set({ mapPlace }),
   setConversation: (repoId, messages) =>
     set((state) => ({ conversations: { ...state.conversations, [repoId]: messages } })),

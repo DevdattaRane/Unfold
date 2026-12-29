@@ -6,10 +6,25 @@ import { panelSizes, RAIL_WIDTH } from "../src/workspace/panelSizes.ts";
 const read = (query: string) => readPlace(new URLSearchParams(query));
 const change = (query: string, next: Partial<Place>) => writePlace(new URLSearchParams(query), next).toString();
 
+const nothing: Place = { fileId: null, panel: null, mode: null, section: "relations", focus: null, depth: null, from: null, to: null, anyDirection: false };
+
 test("reads the address and ignores values it does not know", () => {
-  assert.deepEqual(read(""), { fileId: null, panel: null, mode: null });
-  assert.deepEqual(read("file=a&panel=source&view=symbols"), { fileId: "a", panel: "source", mode: "symbols" });
-  assert.deepEqual(read("file=a&panel=nope&view=nope"), { fileId: "a", panel: "details", mode: null });
+  assert.deepEqual(read(""), nothing);
+  assert.deepEqual(read("file=a&panel=source&view=symbols"), { ...nothing, fileId: "a", panel: "source", mode: "symbols" });
+  assert.deepEqual(read("file=a&panel=nope&view=nope&tab=nope&focus=9&depth=x"), { ...nothing, fileId: "a", panel: "details" });
+  assert.deepEqual(read("file=a&tab=trace&from=a&to=b&any=1&focus=2"), { ...nothing, fileId: "a", panel: "details", section: "trace", from: "a", to: "b", anyDirection: true, focus: 2 });
+});
+
+test("a focused or traced graph keeps its file when the panel closes", () => {
+  assert.equal(change("file=a&focus=2", { panel: null }), "file=a&focus=2&panel=none");
+  assert.equal(read("file=a&focus=2&panel=none").panel, null);
+  assert.equal(change("file=a&focus=2&panel=none", { fileId: "b" }), "file=b&focus=2");
+  assert.equal(change("file=a", { focus: 1, panel: null }), "file=a&panel=none&focus=1");
+});
+
+test("closing the file also ends focus, impact and trace", () => {
+  assert.equal(change("file=a&tab=impact&depth=2", { panel: null }), "");
+  assert.equal(change("panel=chat&file=a&focus=1&tab=trace&from=a&to=b&any=1", { fileId: null }), "panel=chat");
 });
 
 test("opening a file keeps the panel tab that is open", () => {
