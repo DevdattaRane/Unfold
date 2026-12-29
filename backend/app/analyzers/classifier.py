@@ -1,10 +1,11 @@
 from __future__ import annotations
 
+import re
+import tomllib
 from pathlib import Path
+from typing import Any
 
 from app.services.repository_files import read_repository_text
-
-from pathlib import Path
 
 
 CATEGORY_COLORS = {
@@ -70,20 +71,51 @@ def classify_file(path: str, name: str, extension: str, exports: list[str] | Non
     return "File"
 
 
-def detect_entry_points(files: list[dict], package_scripts: dict[str, str] | None = None) -> list[dict]:
+# Package names that show a technology is used.
+FRAMEWORKS = {
+    "React": {"react"},
+    "Vite": {"vite"},
+    "FastAPI": {"fastapi"},
+    "Flask": {"flask"},
+    "Django": {"django"},
+    "Express": {"express"},
+    "Next.js": {"next"},
+}
+LIBRARIES = {
+    "Zustand": {"zustand"},
+    "React Router": {"react-router", "react-router-dom"},
+    "Tailwind CSS": {"tailwindcss"},
+    "Pydantic": {"pydantic"},
+    "Uvicorn": {"uvicorn"},
+    "SQLAlchemy": {"sqlalchemy"},
+    "Prisma": {"prisma", "@prisma/client"},
+    "Supabase": {"supabase", "@supabase/supabase-js"},
+}
+START_SCRIPT = re.compile(r"(start|dev|serve)(:|$)")
+REQUIREMENT = re.compile(r"\s*([A-Za-z0-9][\w.-]*)")
+
+
+def read_source(file: dict, root: Path | None) -> str:
+    return file.get("content") or (read_repository_text(root, file["path"]) if root else "")
+
+
+def detect_entry_points(files: list[dict], packages: list[tuple[str, Any]]) -> list[dict]:
+    """packages: path and content of every package.json"""
     entries: list[dict] = []
     script_targets = set()
-    for value in (package_scripts or {}).values():
-        for token in value.replace("&&", " ").split():
-            if "/" in token or token.endswith((".js", ".ts", ".py")):
-                script_targets.add(token.lstrip("./"))
+    for package_path, package in packages:
+        scripts = package.get("scripts") if isinstance(package, dict) else None
+        for name, command in (scripts.items() if isinstance(scripts, dict) else ()):
+            if START_SCRIPT.match(name) and isinstance(command, str):
+                folder = package_path.rpartition("/")[0]
+                script_targets.update(f"{folder}/{token.removeprefix('./')}".lstrip("/") for token in command.split())
 
     for file in files:
         path = file["path"]
         name = file["name"].lower()
         confidence = None
         reason = None
-        if path in script_targets or path.endswith(tuple(script_targets)):
+        if path in script_targets and file["category"] != "Config":
             confidence = "confirmed"
             reason = "Referenced by a package script"
         elif name in ENTRY_NAMES and any(
@@ -98,7 +130,7 @@ def detect_entry_points(files: list[dict], package_scripts: dict[str, str] | Non
                 continue
             confidence = "likely"
             reason = f"Common entry-point filename ({name})"
-        elif file.get("has_main_guard"):
+        elif file.get("has_main_guard") and not name.startswith("test_") and not name.endswith("_test.py"):
             confidence = "likely"
             reason = "Contains a Python __main__ guard"
         if confidence:
@@ -113,13 +145,8 @@ def detect_entry_points(files: list[dict], package_scripts: dict[str, str] | Non
     return entries
 
 
-def detect_frameworks(files: list[dict], root: Path | None = None) -> dict[str, list[str]]:
+def detect_frameworks(files: list[dict], packages: list[tuple[str, Any]], root: Path | None = None) -> dict[str, Any]:
     languages: dict[str, int] = {}
-    frameworks: set[str] = set()
-    libraries: set[str] = set()
-
-    package_json = next((f for f in files if f["name"] == "package.json"), None)
-    requirements = next((f for f in files if f["name"] in {"requirements.txt", "pyproject.toml"}), None)
 
     for file in files:
         ext = file.get("extension")
@@ -139,51 +166,47 @@ def detect_frameworks(files: list[dict], root: Path | None = None) -> dict[str, 
         if lang:
             languages[lang] = languages.get(lang, 0) + 1
 
-    blob = ""
-    if package_json:
-        content = package_json.get("content", "")
-        if not content and root:
-            try:
-                content = read_repository_text(root, package_json["path"])
-            except OSError:
-                content = ""
-        blob += content
-    if requirements:
-        content = requirements.get("content", "")
-        if not content and root:
-            try:
-                content = read_repository_text(root, requirements["path"])
-            except OSError:
-                content = ""
-        blob += "\n" + content
-
-    checks = {
-        "React": ["react"],
-        "Vite": ["vite"],
-        "FastAPI": ["fastapi"],
-        "Flask": ["flask"],
-        "Django": ["django"],
-        "Express": ["express"],
-        "Next.js": ["next"],
-        "Zustand": ["zustand"],
-        "React Router": ["react-router"],
-        "Tailwind CSS": ["tailwindcss"],
-        "Pydantic": ["pydantic"],
-        "Uvicorn": ["uvicorn"],
-        "SQLAlchemy": ["sqlalchemy"],
-        "Prisma": ["prisma"],
-        "Supabase": ["supabase"],
-    }
-    lower = blob.lower()
-    for label, needles in checks.items():
-        if any(needle in lower for needle in needles):
-            if label in {"React", "Vite", "FastAPI", "Flask", "Django", "Express", "Next.js"}:
-                frameworks.add(label)
-            else:
-                libraries.add(label)
-
+    dependencies = _dependencies(files, packages, root)
     return {
         "languages": languages,
-        "frameworks": sorted(frameworks),
-        "libraries": sorted(libraries),
+        "frameworks": sorted(label for label, names in FRAMEWORKS.items() if names & dependencies),
+        "libraries": sorted(label for label, names in LIBRARIES.items() if names & dependencies),
     }
+
+
+def _dependencies(files: list[dict], packages: list[tuple[str, Any]], root: Path | None) -> set[str]:
+    found: set[str] = set()
+    for _, package in packages:
+        for section in ("dependencies", "devDependencies", "peerDependencies"):
+            listed = package.get(section) if isinstance(package, dict) else None
+            if isinstance(listed, dict):
+                found.update(listed)
+
+    requirements: list[Any] = []
+    for file in files:
+        name = file["name"].lower()
+        try:
+            if name.startswith("requirements") and name.endswith(".txt"):
+                requirements += read_source(file, root).splitlines()
+            elif name == "pyproject.toml":
+                requirements += _pyproject_requirements(tomllib.loads(read_source(file, root)))
+        except (OSError, ValueError, RecursionError):
+            continue
+    for requirement in requirements:
+        if isinstance(requirement, str) and (match := REQUIREMENT.match(requirement)):
+            found.add(re.sub(r"[-_.]+", "-", match[1]).lower())
+    return found
+
+
+def _pyproject_requirements(data: dict) -> list[Any]:
+    def table(parent: Any, key: str) -> dict:
+        value = parent.get(key) if isinstance(parent, dict) else None
+        return value if isinstance(value, dict) else {}
+
+    project = table(data, "project")
+    poetry = table(table(data, "tool"), "poetry")
+    lists = [project.get("dependencies"), *table(project, "optional-dependencies").values(), *table(data, "dependency-groups").values()]
+    found = [item for listed in lists if isinstance(listed, list) for item in listed]
+    for group in (poetry, *table(poetry, "group").values()):
+        found += table(group, "dependencies")
+    return found

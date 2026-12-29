@@ -1,12 +1,11 @@
 from __future__ import annotations
 
-import json
 import logging
 from collections import defaultdict
 from pathlib import Path
 from typing import Any
 
-from app.analyzers.classifier import CATEGORY_COLORS, classify_file, detect_entry_points, detect_frameworks
+from app.analyzers.classifier import CATEGORY_COLORS, classify_file, detect_entry_points, detect_frameworks, read_source
 from app.analyzers.js_parser import JsAliases, parse_javascript, parse_json_with_comments, resolve_js_import
 from app.analyzers.parse_cache import parse_cached
 from app.analyzers.python_parser import parse_python, resolve_python_import, resolve_python_name
@@ -61,8 +60,9 @@ def build_analysis(
         file["parse_error"] = parsed[file["id"]].get("parse_error")
         file["category"] = classify_file(file["path"], file["name"], file["extension"], file["exports"])
 
-    package_scripts = _package_scripts(files, repository_root)
-    entry_points = detect_entry_points(files, package_scripts)
+    configs = _js_configs(files, repository_root)
+    packages = [(path, data) for path, data in configs if path.rpartition("/")[2] == "package.json"]
+    entry_points = detect_entry_points(files, packages)
     entry_ids = {item["file_id"] for item in entry_points}
     symbol_index: dict[str, str] = {}
     for file in files:
@@ -73,7 +73,7 @@ def build_analysis(
             if name:
                 symbol_index.setdefault(name, file["id"])
 
-    js_aliases = JsAliases(_js_configs(files, repository_root), path_index)
+    js_aliases = JsAliases(configs, path_index)
     nodes: list[dict[str, Any]] = []
     edges: list[dict[str, Any]] = []
     inbound: dict[str, list[str]] = defaultdict(list)
@@ -193,7 +193,7 @@ def build_analysis(
         )
 
     overview = _build_overview(files, edges)
-    tech = detect_frameworks(files, repository_root)
+    tech = detect_frameworks(files, packages, repository_root)
     categories = defaultdict(int)
     for file in files:
         categories[file["category"]] += 1
@@ -264,26 +264,10 @@ def _js_configs(files: list[dict[str, Any]], root: Path | None) -> list[tuple[st
         if name != "package.json" and not (name.startswith(("tsconfig", "jsconfig")) and name.endswith(".json")):
             continue
         try:
-            content = file.get("content") or (read_repository_text(root, file["path"]) if root else "")
-            configs.append((file["path"], parse_json_with_comments(content or "{}")))
+            configs.append((file["path"], parse_json_with_comments(read_source(file, root))))
         except (OSError, ValueError, RecursionError):
             continue
     return configs
-
-
-def _package_scripts(files: list[dict[str, Any]], root: Path | None = None) -> dict[str, str]:
-    for file in files:
-        if file["name"] == "package.json":
-            try:
-                content = file.get("content") or ""
-                if not content and root:
-                    content = read_repository_text(root, file["path"])
-                data = json.loads(content or "{}")
-                scripts = data.get("scripts") if isinstance(data, dict) else None
-                return {str(k): str(v) for k, v in scripts.items()} if isinstance(scripts, dict) else {}
-            except (OSError, json.JSONDecodeError, RecursionError):
-                return {}
-    return {}
 
 
 def _build_overview(files: list[dict[str, Any]], edges: list[dict[str, Any]]) -> dict[str, Any]:
